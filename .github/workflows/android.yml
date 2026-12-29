@@ -49,13 +49,22 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
             <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-            <application android:label="KK Farm Thailand" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <application android:label="KK Farm Thailand" android:icon="@drawable/farm_mark" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
               <provider android:name=".FarmUpdater$ApkProvider" android:authorities="app.rimthan.farm.updates" android:exported="false" android:grantUriPermissions="true"/>
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
               </activity>
             </application>
           </manifest>
+          EOF
+          mkdir -p app/src/main/res/drawable
+          cat >app/src/main/res/drawable/farm_mark.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+          <path android:fillColor="#163F43" android:pathData="M9,2H39Q46,2 46,9V39Q46,46 39,46H9Q2,46 2,39V9Q2,2 9,2Z"/>
+          <path android:fillColor="#F4C971" android:pathData="M11,12H15V22L24,12H29L19,24L30,36H24L15,27V36H11Z"/>
+          <path android:fillColor="#96CF82" android:pathData="M26,25Q27,12 40,10Q39,24 26,25ZM28,27Q38,22 42,29Q35,37 28,27Z"/>
+          <path android:fillColor="#FFEEE0" android:pathData="M10,40H37V42H10Z"/>
+          </vector>
           EOF
           mkdir -p app/src/main/assets "$RUNNER_TEMP/farm-audio"
           assets=app/src/main/assets
@@ -70,7 +79,13 @@ jobs:
           copy_sound 'clothBelt' harvest
           curl -fsSL --retry 3 'https://cdn.freesound.org/previews/739/739415_6617261-hq.mp3' -o "$assets/water.mp3"
           printf '%s\n' 'CC0: Kenney 50 RPG Sound Effects https://opengameart.org/content/50-rpg-sound-effects' 'CC0: Watering Plant, om.satalkar https://freesound.org/people/om.satalkar/sounds/739415/' > "$assets/audio-license.txt"
+          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/390/390434_1661766-hq.mp3' -o "$assets/farm-day.mp3"
+          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/175/175020_2979997-hq.mp3' -o "$assets/farm-night.mp3"
+          for audio in "$assets/farm-day.mp3" "$assets/farm-night.mp3"; do ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$audio" | grep -qx mp3; done
+          printf '%s\n' 'CC0: Felix Blume https://freesound.org/people/felix.blume/sounds/390434/' 'CC0: sengjinn https://freesound.org/people/sengjinn/sounds/175020/?downloaders=1' >> "$assets/audio-license.txt"
           gradle :app:assembleRelease --no-daemon
+          unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -Fx 'assets/farm-day.mp3'
+          unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -Fx 'assets/farm-night.mp3'
       - name: Sign and verify release APK
         if: github.event_name == 'workflow_dispatch' && inputs.sign_release
         env:
