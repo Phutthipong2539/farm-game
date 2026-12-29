@@ -53,16 +53,17 @@ jobs:
           EOF
           mkdir -p app/src/main/assets "$RUNNER_TEMP/farm-audio"
           assets=app/src/main/assets
-          temp="$RUNNER_TEMP/farm-audio"
-          curl -fsSL --retry 3 'https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip' -o "$temp/rpg.zip"
-          curl -fsSL --retry 3 'https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip' -o "$temp/impact.zip"
-          unzip -p "$temp/rpg.zip" 'Audio/metalLatch.ogg' > "$assets/button.ogg"
-          unzip -p "$temp/rpg.zip" 'Audio/handleCoins2.ogg' > "$assets/sell.ogg"
+          zip="$RUNNER_TEMP/farm-audio/rpg.zip"
+          curl -fsSL --retry 3 'https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip' -o "$zip"
+          copy_sound() { entry=$(unzip -Z1 "$zip" | grep -iE "(^|/)$1[.]ogg$" | head -n1); test -n "$entry"; unzip -p "$zip" "$entry" > "$assets/$2.ogg"; test -s "$assets/$2.ogg"; }
+          copy_sound 'creak1' launch
+          copy_sound 'metalLatch' button
+          copy_sound 'handleCoins2?' sell
           cp "$assets/sell.ogg" "$assets/buy.ogg"
-          unzip -p "$temp/impact.zip" 'Audio/impactWood_heavy_000.ogg' > "$assets/plant.ogg"
-          unzip -p "$temp/impact.zip" 'Audio/impactTin_medium_000.ogg' > "$assets/harvest.ogg"
+          copy_sound 'bookFlip1' plant
+          copy_sound 'clothBelt' harvest
           curl -fsSL --retry 3 'https://cdn.freesound.org/previews/579/579752_329215-hq.mp3' -o "$assets/water.mp3"
-          printf '%s\n' 'CC0: Kenney RPG Audio (button, buy, sell) https://kenney.nl/assets/rpg-audio' 'CC0: Kenney Impact Sounds (plant, harvest) https://kenney.nl/assets/impact-sounds' 'CC0: Pouring water in a glass, DenysFontanarosa https://freesound.org/people/DenysFontanarosa/sounds/579752/' > "$assets/audio-license.txt"
+          printf '%s\n' 'CC0: Kenney 50 RPG Sound Effects https://opengameart.org/content/50-rpg-sound-effects' 'CC0: Pouring water in a glass, DenysFontanarosa https://freesound.org/people/DenysFontanarosa/sounds/579752/' > "$assets/audio-license.txt"
           gradle :app:assembleRelease --no-daemon
       - name: Sign and verify release APK
         if: github.event_name == 'workflow_dispatch' && inputs.sign_release
