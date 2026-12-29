@@ -8,7 +8,10 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: farm-android-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   compile:
     runs-on: ubuntu-latest
@@ -37,8 +40,8 @@ jobs:
               applicationId 'app.rimthan.farm'
               minSdk 26
               targetSdk 35
-              versionCode 2
-              versionName '0.2-dev'
+              versionCode 3
+              versionName '0.3-dev'
             }
           }
           EOF
@@ -83,8 +86,22 @@ jobs:
           trap 'rm -f "$jks"' EXIT
           printf '%s' "$FARM_KEYSTORE_B64" | base64 --decode > "$jks"
           apktool="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.2-dev.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$apktool" verify --verbose --print-certs farm-game-0.2-dev.apk > "$RUNNER_TEMP/farm-verify.txt"
+          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.3-dev.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$apktool" verify --verbose --print-certs farm-game-0.3-dev.apk > "$RUNNER_TEMP/farm-verify.txt"
           actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/farm-verify.txt")
           expected=$(printf '%s' "$FARM_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$expected"
+      - name: Publish verified APK to release branch
+        if: github.event_name == 'workflow_dispatch' && inputs.sign_release && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/release
+          release_dir="$RUNNER_TEMP/farm-release"
+          git worktree add --detach "$release_dir" FETCH_HEAD
+          git -C "$release_dir" rm -r --ignore-unmatch -- .
+          cp farm-game-0.3-dev.apk "$release_dir/"
+          git -C "$release_dir" add farm-game-0.3-dev.apk
+          git -C "$release_dir" -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Publish KK Farm Thailand 0.3-dev'
+          git -C "$release_dir" push origin HEAD:refs/heads/release
+          curl -fsSL --retry 4 --retry-all-errors 'https://raw.githubusercontent.com/Phutthipong2539/farm-game/release/farm-game-0.3-dev.apk' -o "$RUNNER_TEMP/farm-public.apk"
+          cmp farm-game-0.3-dev.apk "$RUNNER_TEMP/farm-public.apk"
