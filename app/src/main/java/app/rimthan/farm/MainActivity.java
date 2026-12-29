@@ -76,7 +76,7 @@ case 3:
 label("ตลาดขายผลผลิต");add(root,"ขายผลผลิตทั้งหมดตามราคาของแต่ละชนิด",()->{if(crop==0){notice("ยังไม่มีผลผลิตให้ขาย");return;}int sold=crop,total=0;for(int i=0;i<goods.length;i++){total+=goods[i]*value(i);goods[i]=0;}money+=total;crop=0;save();fx("sell.ogg");notice("ขาย "+sold+" ชิ้น ได้ "+total+" เหรียญ");});add(root,"กลับไปซื้อเมล็ด",()->browse(1,-1,0));break;
 case 5: label("เลือกเมล็ดสำหรับแปลง "+(pos+1));add(root,"กลับไปจัดการแปลง",()->page(2));choose(5);break;
 default:
-label("ตั้งค่า");Button amb=add(root,"เสียงฟาร์ม",()->{toggleAmbience();page(4);});ambienceButton(amb);musicButton(add(root,"เพลง",()->{toggleMusic();page(4);}));add(root,"ออกจากระบบ",this::signOut);label("ซื้อเมล็ด ปลูก รดน้ำ รอเก็บ แล้วขาย");LinearLayout levels=row();add(levels,"ลดเสียงเกม",()->vol(-0.2f));add(levels,"เพิ่มเสียงเกม",()->vol(0.2f));break;
+label("ตั้งค่า");Button amb=add(root,"เสียงฟาร์ม",()->{toggleAmbience();page(4);});ambienceButton(amb);add(root,"ออกจากระบบ",this::signOut);label("ซื้อเมล็ด ปลูก รดน้ำ รอเก็บ แล้วขาย");LinearLayout levels=row();add(levels,"ลดเสียงเกม",()->vol(-0.2f));add(levels,"เพิ่มเสียงเกม",()->vol(0.2f));break;
 }feedback=label("");draw();}
 void vol(float delta){volume=Math.max(0f,Math.min(1f,volume+delta));p.edit().putFloat("volume",volume).apply();notice("ระดับเสียงเกม "+Math.round(volume*100)+" เปอร์เซ็นต์");}
 String plotLabel(int i){return "แปลง "+(i+1)+" แถว "+(1+i/3)+" ช่อง "+(1+i%3)+(i==pos?" เลือกอยู่":"")+(plots[i]==0?"":" "+plants[growing[i]])+" "+(plots[i]==0?"ว่าง":plots[i]==1?"รอน้ำ":ready(i)?"เก็บได้":"กำลังโต");}
