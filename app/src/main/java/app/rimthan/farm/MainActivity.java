@@ -9,28 +9,28 @@ void fx(String f){Integer id=sample.get(f);if(id!=null&&volume>0)audio.play(id,v
 public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();h.post(tick);} protected void onDestroy(){h.removeCallbacks(tick);if(audio!=null)audio.release();super.onDestroy();}
 void screen(){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("button.ogg");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
 String hash(String code,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(code.toCharArray(),salt,210000,256);try{return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),2);}finally{spec.clearPassword();}}
-LinearLayout loginKeyboard; boolean pinStage, registering; Button inputTarget; TextView loginError;
+LinearLayout keypad; boolean pinStage, newUser; Button input; TextView loginError;
 void login(){phone="";pin="";showLoginStep(false);}
 void signOut(){p.edit().remove("signed_in").commit();login();}
 void showLoginStep(boolean pass){
-inFarm=false;stats=null;pinStage=pass;registering=!p.contains("key");
+inFarm=false;stats=null;pinStage=pass;newUser=!p.contains("key");
 LinearLayout frame=new LinearLayout(this);frame.setOrientation(LinearLayout.VERTICAL);
 ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(20,20,20,20);scroll.addView(root);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 TextView title=label("KK Farm Thailand");brand(title);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
-TextView step=label(pass?(registering?"ตั้งรหัสผ่าน 6 หลัก":"ใส่รหัสผ่าน 6 หลัก"):(registering?"สมัครด้วยเบอร์โทร 10 หลัก":"เข้าสู่เกมด้วยเบอร์โทร 10 หลัก"));if(Build.VERSION.SDK_INT>=28)step.setAccessibilityHeading(true);
-inputTarget=add(root,"",()->{loginKeyboard.setVisibility(View.VISIBLE);refreshLoginInput();});
+TextView step=label(pass?(newUser?"ตั้งรหัสผ่าน 6 หลัก":"ใส่รหัสผ่าน 6 หลัก"):(newUser?"สมัครด้วยเบอร์โทร 10 หลัก":"เข้าสู่เกมด้วยเบอร์โทร 10 หลัก"));if(Build.VERSION.SDK_INT>=28)step.setAccessibilityHeading(true);
+input=add(root,"",()->{keypad.setVisibility(View.VISIBLE);refreshInput();});
 loginError=label("");loginError.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-if(pass){add(root,registering?"สมัครและเข้าเกม":"เข้าสู่เกม",this::submitLogin);add(root,"กลับไปแก้เบอร์โทร",()->{pin="";showLoginStep(false);});}
-loginKeyboard=new LinearLayout(this);loginKeyboard.setOrientation(LinearLayout.VERTICAL);loginKeyboard.setPadding(12,4,12,8);loginKeyboard.setBackgroundColor(0xffe7f0da);
-for(int i=0;i<12;i+=3){LinearLayout rr=new LinearLayout(this);loginKeyboard.addView(rr);for(int j=i;j<i+3;j++){final String d=j<9?""+(j+1):j==9?"ลบ":j==10?"0":"ซ่อนแป้น";add(rr,d,()->loginDigit(d));}}
-frame.addView(loginKeyboard,new LinearLayout.LayoutParams(-1,-2));loginKeyboard.setVisibility(View.GONE);setContentView(frame);refreshLoginInput();
+if(pass){add(root,newUser?"สมัครและเข้าเกม":"เข้าสู่เกม",this::submitLogin);add(root,"กลับไปแก้เบอร์โทร",()->{pin="";showLoginStep(false);});}
+keypad=new LinearLayout(this);keypad.setOrientation(LinearLayout.VERTICAL);keypad.setPadding(12,4,12,8);keypad.setBackgroundColor(0xffe7f0da);
+for(int i=0;i<12;i+=3){LinearLayout rr=new LinearLayout(this);keypad.addView(rr);for(int j=i;j<i+3;j++){final String d=j<9?""+(j+1):j==9?"ลบ":j==10?"0":"ซ่อนแป้น";add(rr,d,()->loginDigit(d));}}
+frame.addView(keypad,new LinearLayout.LayoutParams(-1,-2));keypad.setVisibility(View.GONE);setContentView(frame);refreshInput();
 if(pass){step.setFocusableInTouchMode(true);step.requestFocus();step.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED);}
 }
-void refreshLoginInput(){String display=pinStage?(pin.isEmpty()?"แตะเพื่อใส่รหัสผ่าน":"••••••".substring(0,pin.length())):(phone.isEmpty()?"แตะเพื่อใส่เบอร์โทร":phone);inputTarget.setText(display);inputTarget.setContentDescription(pinStage?"ช่องรหัสผ่าน กรอก "+pin.length()+" จาก 6 หลัก แตะเพื่อเปิดแป้นตัวเลข":"ช่องเบอร์โทร "+(phone.isEmpty()?"ยังไม่กรอก":phone)+" แตะเพื่อเปิดแป้นตัวเลข");}
-void loginDigit(String d){if(d.equals("ซ่อนแป้น")){loginKeyboard.setVisibility(View.GONE);inputTarget.requestFocus();return;}loginError.setText("");if(pinStage){pin=edit(pin,d,6);}else{phone=edit(phone,d,10);if(phone.length()==10&&!d.equals("ลบ")){showLoginStep(true);return;}}refreshLoginInput();}
+void refreshInput(){String display=pinStage?(pin.isEmpty()?"แตะเพื่อใส่รหัสผ่าน":"••••••".substring(0,pin.length())):(phone.isEmpty()?"แตะเพื่อใส่เบอร์โทร":phone);input.setText(display);input.setContentDescription(pinStage?"ช่องรหัสผ่าน กรอก "+pin.length()+" จาก 6 หลัก แตะเพื่อเปิดแป้นตัวเลข":"ช่องเบอร์โทร "+(phone.isEmpty()?"ยังไม่กรอก":phone)+" แตะเพื่อเปิดแป้นตัวเลข");}
+void loginDigit(String d){if(d.equals("ซ่อนแป้น")){keypad.setVisibility(View.GONE);input.requestFocus();return;}loginError.setText("");if(pinStage){pin=edit(pin,d,6);}else{phone=edit(phone,d,10);if(phone.length()==10&&!d.equals("ลบ")){showLoginStep(true);return;}}refreshInput();}
 void submitLogin(){if(phone.length()!=10||pin.length()!=6){loginError.setText("กรุณาใส่รหัสตัวเลขให้ครบ 6 หลัก");return;}
-try{android.content.SharedPreferences.Editor out=p.edit();if(registering){byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);out.putString("phone",phone).putString("salt",Base64.encodeToString(salt,2)).putString("key",hash(pin,salt));}
-else if(!phone.equals(p.getString("phone",""))||!MessageDigest.isEqual(hash(pin,Base64.decode(p.getString("salt",""),2)).getBytes(java.nio.charset.StandardCharsets.UTF_8),p.getString("key","").getBytes(java.nio.charset.StandardCharsets.UTF_8))){pin="";refreshLoginInput();loginError.setText("เบอร์โทรหรือรหัสไม่ถูกต้อง");return;}
+try{android.content.SharedPreferences.Editor out=p.edit();if(newUser){byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);out.putString("phone",phone).putString("salt",Base64.encodeToString(salt,2)).putString("key",hash(pin,salt));}
+else if(!phone.equals(p.getString("phone",""))||!MessageDigest.isEqual(hash(pin,Base64.decode(p.getString("salt",""),2)).getBytes(java.nio.charset.StandardCharsets.UTF_8),p.getString("key","").getBytes(java.nio.charset.StandardCharsets.UTF_8))){pin="";refreshInput();loginError.setText("เบอร์โทรหรือรหัสไม่ถูกต้อง");return;}
 if(!out.putBoolean("signed_in",true).commit()){loginError.setText("บันทึกการเข้าสู่ระบบไม่ได้");return;}pin="";phone="";farm();}
 catch(Exception ex){loginError.setText("เข้าเกมไม่ได้");}}
 String edit(String s,String d,int max){return d.equals("ลบ")?s.substring(0,Math.max(0,s.length()-1)):s.length()<max?s+d:s;}
@@ -39,14 +39,14 @@ final String[] plants={"ข้าวโพด","คะน้า","ผักบ�
 final int[] stock=new int[plants.length], goods=new int[plants.length], growing=new int[6];
 int group=-1, sheet=0;
 int cost(int i){return PRICE+i;} int value(int i){return SALE+2*i;} int seconds(int i){return (int)(GROW/1000)+i;}
-void loadSpecies(){for(int i=0;i<plants.length;i++){stock[i]=p.getInt("stock_"+i,i==0?seeds:0);goods[i]=p.getInt("goods_"+i,i==0?crop:0);}for(int i=0;i<6;i++)growing[i]=p.getInt("growing_"+i,0);}
-void rememberSpecies(android.content.SharedPreferences.Editor e){for(int i=0;i<plants.length;i++)e.putInt("stock_"+i,stock[i]).putInt("goods_"+i,goods[i]);for(int i=0;i<6;i++)e.putInt("growing_"+i,growing[i]);}
-void browse(int mode,int cat,int page){group=cat;sheet=page;openSection(mode);}
+void loadKinds(){for(int i=0;i<plants.length;i++){stock[i]=p.getInt("stock_"+i,i==0?seeds:0);goods[i]=p.getInt("goods_"+i,i==0?crop:0);}for(int i=0;i<6;i++)growing[i]=p.getInt("growing_"+i,0);}
+void saveKinds(android.content.SharedPreferences.Editor e){for(int i=0;i<plants.length;i++)e.putInt("stock_"+i,stock[i]).putInt("goods_"+i,goods[i]);for(int i=0;i<6;i++)e.putInt("growing_"+i,growing[i]);}
+void browse(int mode,int cat,int page){group=cat;sheet=page;page(mode);}
 void choose(int mode){
 if(group<0){for(int i=0;i<4;i++){final int k=i;int count=0;for(int j=i*25;j<i*25+25;j++)if(mode==1||stock[j]>0||(mode==0&&goods[j]>0))count++;if(count>0)add(root,categories[i]+" "+count+" ชนิด",()->browse(mode,k,0));}return;}
 add(root,"กลับหมวดหมู่",()->browse(mode,-1,0));java.util.ArrayList<Integer> ids=new java.util.ArrayList<>();for(int i=group*25;i<group*25+25;i++)if(mode==1||stock[i]>0||(mode==0&&goods[i]>0))ids.add(i);
 label(categories[group]+" หน้า "+(sheet+1)+" จาก "+Math.max(1,(ids.size()+4)/5));
-int from=sheet*5;for(int n=from;n<Math.min(from+5,ids.size());n++){final int i=ids.get(n);if(mode==0)label(plants[i]+" เมล็ด "+stock[i]+" ผลผลิต "+goods[i]);else if(mode==1)add(root,plants[i]+" ซื้อ "+cost(i)+" เหรียญ โต "+seconds(i)+" วินาที ขาย "+value(i)+" เหรียญ",()->{if(money<cost(i)){notice("เงินไม่พอซื้อเมล็ด");return;}money-=cost(i);stock[i]++;seeds++;save();fx("buy.ogg");notice("ซื้อเมล็ด"+plants[i]+" 1 เมล็ดแล้ว");});else add(root,"ปลูก"+plants[i]+" มี "+stock[i]+" เมล็ด",()->{if(plots[pos]!=0||stock[i]<=0)return;stock[i]--;seeds--;growing[pos]=i;plots[pos]=1;save();fx("plant.ogg");openSection(2);notice("ปลูก"+plants[i]+" แล้ว ขั้นต่อไปคือรดน้ำ");});}
+int from=sheet*5;for(int n=from;n<Math.min(from+5,ids.size());n++){final int i=ids.get(n);if(mode==0)label(plants[i]+" เมล็ด "+stock[i]+" ผลผลิต "+goods[i]);else if(mode==1)add(root,plants[i]+" ซื้อ "+cost(i)+" เหรียญ โต "+seconds(i)+" วินาที ขาย "+value(i)+" เหรียญ",()->{if(money<cost(i)){notice("เงินไม่พอซื้อเมล็ด");return;}money-=cost(i);stock[i]++;seeds++;save();fx("buy.ogg");notice("ซื้อเมล็ด"+plants[i]+" 1 เมล็ดแล้ว");});else add(root,"ปลูก"+plants[i]+" มี "+stock[i]+" เมล็ด",()->{if(plots[pos]!=0||stock[i]<=0)return;stock[i]--;seeds--;growing[pos]=i;plots[pos]=1;save();fx("plant.ogg");page(2);notice("ปลูก"+plants[i]+" แล้ว ขั้นต่อไปคือรดน้ำ");});}
 if(sheet>0)add(root,"หน้าก่อน",()->browse(mode,group,sheet-1));if(from+5<ids.size())add(root,"หน้าถัดไป",()->browse(mode,group,sheet+1));
 }
 boolean inFarm; int section; TextView feedback; float volume=0.85f;
@@ -55,33 +55,33 @@ FrameLayout frame=new FrameLayout(this);frame.addView(scroll,new FrameLayout.Lay
 LinearLayout dock=new LinearLayout(this);dock.setGravity(Gravity.BOTTOM);FrameLayout.LayoutParams at=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.LEFT);at.setMargins(dp(6),0,dp(6),dp(6));frame.addView(dock,at);
 Button toggle=new Button(this);toggle.setText("☰");toggle.setContentDescription("เปิดเมนูหลัก");toggle.setSoundEffectsEnabled(false);android.graphics.drawable.GradientDrawable circle=new android.graphics.drawable.GradientDrawable();circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);circle.setColor(0xffd6e8b3);toggle.setBackground(circle);toggle.setTextColor(0xff233f2e);dock.addView(toggle,new LinearLayout.LayoutParams(dp(48),dp(48)));
 LinearLayout fan=new LinearLayout(this);fan.setGravity(Gravity.BOTTOM);dock.addView(fan,new LinearLayout.LayoutParams(0,dp(92),1));fan.setVisibility(View.GONE);
-String[] names={"กระเป๋า","ฟาร์ม","ร้านค้า","ตั้งค่า"};int[] pages={0,2,6,4};for(int j=0;j<4;j++){final int page=pages[j];Button b=add(fan,names[j],()->{group=-1;sheet=0;openSection(page);});b.setAllCaps(false);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);b.setTextSize(12);LinearLayout.LayoutParams bp=(LinearLayout.LayoutParams)b.getLayoutParams();bp.bottomMargin=dp(new int[]{35,24,12,0}[j]);b.setLayoutParams(bp);}
+String[] names={"กระเป๋า","ฟาร์ม","ร้านค้า","ตั้งค่า"};int[] pages={0,2,6,4};for(int j=0;j<4;j++){final int page=pages[j];Button b=add(fan,names[j],()->{group=-1;sheet=0;page(page);});b.setAllCaps(false);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);b.setTextSize(12);LinearLayout.LayoutParams bp=(LinearLayout.LayoutParams)b.getLayoutParams();bp.bottomMargin=dp(new int[]{35,24,12,0}[j]);b.setLayoutParams(bp);}
 toggle.setOnClickListener(z->{fx("button.ogg");boolean opening=fan.getVisibility()!=View.VISIBLE;fan.setVisibility(opening?View.VISIBLE:View.GONE);toggle.setContentDescription(opening?"ปิดเมนูหลัก":"เปิดเมนูหลัก");android.view.accessibility.AccessibilityManager am=(android.view.accessibility.AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);if(opening&&!am.isTouchExplorationEnabled())for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.setTranslationX(-dp(18));b.setTranslationY(dp(12));b.setAlpha(0);b.animate().translationX(0).translationY(0).alpha(1).setStartDelay(j*38L).setDuration(180).start();}else for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.animate().cancel();b.setTranslationX(0);b.setTranslationY(0);b.setAlpha(1);}});setContentView(frame);
 }
 int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-void farm(){money=p.getInt("money",START);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<6;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadSpecies();inFarm=true;openSection(0);}
+void farm(){money=p.getInt("money",START);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<6;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadKinds();inFarm=true;page(0);}
 void notice(String text){feedback.setText(text);}
-void navBack(){group=-1;sheet=0;openSection(0);}
-void openSection(int page){section=page;board=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);stats=label("");switch(page){
+void navBack(){group=-1;sheet=0;page(0);}
+void page(int page){section=page;board=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);stats=label("");switch(page){
 case 0:
 label("กระเป๋า");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
-case 6: label("ร้านค้า");add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->openSection(3));break;
+case 6: label("ร้านค้า");add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->page(3));break;
 case 1:
-label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->openSection(2));break;
+label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
 case 2:
 label("จัดการแปลง");board=new Board(this);board.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);root.addView(board,new LinearLayout.LayoutParams(-1,dp(230)));
 for(int i=0;i<6;i+=3){LinearLayout r=row();for(int j=i;j<i+3;j++){final int k=j;spots[j]=add(r,"แปลง "+(j+1),()->{pos=k;draw();notice("เลือกแปลง "+(k+1));});}}
-LinearLayout r=row();add(r,"ปลูก",()->{if(plots[pos]!=0||seeds==0){notice("เลือกแปลงว่างและใช้เมล็ด");return;}browse(5,-1,0);});add(r,"รดน้ำ",()->{if(plots[pos]!=1){notice("เลือกแปลงที่ปลูกแล้วและยังไม่ได้รดน้ำ");return;}plots[pos]=System.currentTimeMillis()+1000L*seconds(growing[pos]);save();fx("water.mp3");notice("รดน้ำแล้ว รอ "+seconds(growing[pos])+" วินาที");});add(r,"เก็บเกี่ยว",()->{if(!ready(pos)){notice("แปลงนี้ยังไม่พร้อมเก็บ");return;}int i=growing[pos];plots[pos]=0;goods[i]++;crop++;save();fx("harvest.ogg");notice("เก็บ"+plants[i]+" 1 ชิ้นแล้ว");});add(root,"ดูสถานะแปลงที่เลือก",()->notice(plotLabel(pos)));add(root,"ไปขายผลผลิต",()->openSection(3));break;
+LinearLayout r=row();add(r,"ปลูก",()->{if(plots[pos]!=0||seeds==0){notice("เลือกแปลงว่างและใช้เมล็ด");return;}browse(5,-1,0);});add(r,"รดน้ำ",()->{if(plots[pos]!=1){notice("เลือกแปลงที่ปลูกแล้วและยังไม่ได้รดน้ำ");return;}plots[pos]=System.currentTimeMillis()+1000L*seconds(growing[pos]);save();fx("water.mp3");notice("รดน้ำแล้ว รอ "+seconds(growing[pos])+" วินาที");});add(r,"เก็บเกี่ยว",()->{if(!ready(pos)){notice("แปลงนี้ยังไม่พร้อมเก็บ");return;}int i=growing[pos];plots[pos]=0;goods[i]++;crop++;save();fx("harvest.ogg");notice("เก็บ"+plants[i]+" 1 ชิ้นแล้ว");});add(root,"ดูสถานะแปลงที่เลือก",()->notice(plotLabel(pos)));add(root,"ไปขายผลผลิต",()->page(3));break;
 case 3:
 label("ตลาดขายผลผลิต");add(root,"ขายผลผลิตทั้งหมดตามราคาของแต่ละชนิด",()->{if(crop==0){notice("ยังไม่มีผลผลิตให้ขาย");return;}int sold=crop,total=0;for(int i=0;i<goods.length;i++){total+=goods[i]*value(i);goods[i]=0;}money+=total;crop=0;save();fx("sell.ogg");notice("ขาย "+sold+" ชิ้น ได้ "+total+" เหรียญ");});add(root,"กลับไปซื้อเมล็ด",()->browse(1,-1,0));break;
-case 5: label("เลือกเมล็ดสำหรับแปลง "+(pos+1));add(root,"กลับไปจัดการแปลง",()->openSection(2));choose(5);break;
+case 5: label("เลือกเมล็ดสำหรับแปลง "+(pos+1));add(root,"กลับไปจัดการแปลง",()->page(2));choose(5);break;
 default:
-label("ตั้งค่า");Button amb=add(root,"เสียงฟาร์ม",()->{toggleAmbience();openSection(4);});ambienceButton(amb);add(root,"ออกจากระบบ",this::signOut);label("ซื้อเมล็ด ปลูก รดน้ำ รอเก็บ แล้วขาย");LinearLayout levels=row();add(levels,"ลดเสียงเกม",()->changeVolume(-0.2f));add(levels,"เพิ่มเสียงเกม",()->changeVolume(0.2f));break;
+label("ตั้งค่า");Button amb=add(root,"เสียงฟาร์ม",()->{toggleAmbience();page(4);});ambienceButton(amb);add(root,"ออกจากระบบ",this::signOut);label("ซื้อเมล็ด ปลูก รดน้ำ รอเก็บ แล้วขาย");LinearLayout levels=row();add(levels,"ลดเสียงเกม",()->changeVolume(-0.2f));add(levels,"เพิ่มเสียงเกม",()->changeVolume(0.2f));break;
 }feedback=label("");draw();}
 void changeVolume(float delta){volume=Math.max(0f,Math.min(1f,volume+delta));p.edit().putFloat("volume",volume).apply();notice("ระดับเสียงเกม "+Math.round(volume*100)+" เปอร์เซ็นต์");}
 String plotLabel(int i){return "แปลง "+(i+1)+" แถว "+(1+i/3)+" ช่อง "+(1+i%3)+(i==pos?" เลือกอยู่":"")+(plots[i]==0?"":" "+plants[growing[i]])+" "+(plots[i]==0?"ว่าง":plots[i]==1?"รอน้ำ":ready(i)?"เก็บได้":"กำลังโต");}
-@Override public void onBackPressed(){if(inFarm&&section!=0)navBack();else if(!inFarm&&loginKeyboard!=null&&loginKeyboard.getVisibility()==View.VISIBLE)loginKeyboard.setVisibility(View.GONE);else if(!inFarm&&pinStage){pin="";showLoginStep(false);}else super.onBackPressed();}
-boolean ready(int i){return plots[i]>1&&plots[i]<=System.currentTimeMillis();} void save(){android.content.SharedPreferences.Editor e=p.edit().putInt("money",money).putInt("seeds",seeds).putInt("crop",crop);for(int i=0;i<6;i++)e.putLong("plot"+i,plots[i]);rememberSpecies(e);e.apply();draw();}
+@Override public void onBackPressed(){if(inFarm&&section!=0)navBack();else if(!inFarm&&keypad!=null&&keypad.getVisibility()==View.VISIBLE)keypad.setVisibility(View.GONE);else if(!inFarm&&pinStage){pin="";showLoginStep(false);}else super.onBackPressed();}
+boolean ready(int i){return plots[i]>1&&plots[i]<=System.currentTimeMillis();} void save(){android.content.SharedPreferences.Editor e=p.edit().putInt("money",money).putInt("seeds",seeds).putInt("crop",crop);for(int i=0;i<6;i++)e.putLong("plot"+i,plots[i]);saveKinds(e);e.apply();draw();}
 void draw(){String s="เงิน "+money+" เหรียญ · เมล็ด "+seeds+" · ผลผลิต "+crop;if(!s.contentEquals(stats.getText()))stats.setText(s);if(board==null)return;for(int i=0;i<6;i++){String a=plotLabel(i);if(!a.contentEquals(spots[i].getContentDescription()))spots[i].setContentDescription(a);spots[i].setSelected(i==pos);}board.invalidate();}
 class Board extends View {
 final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
