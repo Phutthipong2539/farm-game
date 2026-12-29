@@ -47,7 +47,10 @@ jobs:
           EOF
           cat >app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
             <application android:label="KK Farm Thailand" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <provider android:name=".FarmUpdater$ApkProvider" android:authorities="app.rimthan.farm.updates" android:exported="false" android:grantUriPermissions="true"/>
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
               </activity>
@@ -100,8 +103,12 @@ jobs:
           git worktree add --detach "$release_dir" FETCH_HEAD
           git -C "$release_dir" rm -r --ignore-unmatch -- .
           cp farm-game-0.3-dev.apk "$release_dir/"
-          git -C "$release_dir" add farm-game-0.3-dev.apk
+          sha=$(sha256sum farm-game-0.3-dev.apk | cut -d' ' -f1)
+          printf '{"versionCode":3,"versionName":"0.3-dev","apk":"farm-game-0.3-dev.apk","sha256":"%s"}\n' "$sha" > "$release_dir/version.json"
+          git -C "$release_dir" add farm-game-0.3-dev.apk version.json
           git -C "$release_dir" -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Publish KK Farm Thailand 0.3-dev'
           git -C "$release_dir" push origin HEAD:refs/heads/release
           curl -fsSL --retry 4 --retry-all-errors 'https://raw.githubusercontent.com/Phutthipong2539/farm-game/release/farm-game-0.3-dev.apk' -o "$RUNNER_TEMP/farm-public.apk"
           cmp farm-game-0.3-dev.apk "$RUNNER_TEMP/farm-public.apk"
+          curl -fsSL --retry 4 --retry-all-errors 'https://raw.githubusercontent.com/Phutthipong2539/farm-game/release/version.json' -o "$RUNNER_TEMP/farm-public.json"
+          cmp "$release_dir/version.json" "$RUNNER_TEMP/farm-public.json"
