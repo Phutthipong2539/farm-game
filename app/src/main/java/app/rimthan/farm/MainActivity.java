@@ -35,5 +35,17 @@ public class MainActivity extends Activity{
 
  boolean ready(int i){return plots[i]>1&&plots[i]<=System.currentTimeMillis();} void save(){android.content.SharedPreferences.Editor e=p.edit().putInt("money",money).putInt("seeds",seeds).putInt("crop",crop);for(int i=0;i<6;i++)e.putLong("plot"+i,plots[i]);e.apply();draw();}
  void draw(){String s="เงิน "+money+" เหรียญ · เมล็ด "+seeds+" · ผลผลิต "+crop;if(!s.contentEquals(stats.getText()))stats.setText(s);if(board==null)return;for(int i=0;i<6;i++){String a=plotLabel(i);if(!a.contentEquals(spots[i].getContentDescription()))spots[i].setContentDescription(a);spots[i].setSelected(i==pos);}board.invalidate();}
- class Board extends View {Paint ink=new Paint(3);Board(Context c){super(c);}protected void onDraw(Canvas c){super.onDraw(c);c.drawColor(0xffd6efcf);float w=getWidth()/5f,h=w*.44f;for(int i=0;i<6;i++){float x=getWidth()*.40f+(i%3-i/3)*w,y=getHeight()*.28f+(i%3+i/3)*h;Path d=new Path();d.moveTo(x,y-h);d.lineTo(x+w,y);d.lineTo(x,y+h);d.lineTo(x-w,y);d.close();c.save();c.translate(0,9);ink.setColor(0xff543e2d);c.drawPath(d,ink);c.restore();ink.setColor(i==pos?0xffb87b41:0xff846045);c.drawPath(d,ink);if(plots[i]>0){ink.setStrokeWidth(6);ink.setColor(0xff367445);c.drawLine(x,y,x,y-h,ink);ink.setColor(ready(i)?0xffffc741:0xff67a148);c.drawOval(x-12,y-h*1.4f,x+12,y-h*.55f,ink);}}}}
+ class Board extends View {
+ final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+ final float[] px={.38f,.60f,.79f,.20f,.46f,.68f},py={.24f,.35f,.55f,.47f,.66f,.81f};
+ Board(Context c){super(c);}
+ protected void onDraw(Canvas c){super.onDraw(c);c.drawColor(0xffa8bf7e);float w=getWidth(),h=getHeight();java.util.Random rng=new java.util.Random(29);
+ for(int j=0;j<85;j++){float x=rng.nextFloat()*w,y=rng.nextFloat()*h;ink.setColor(j%3==0?0xff738e4b:0xff93ab65);c.drawOval(x,y,x+w*(.006f+rng.nextFloat()*.012f),y+h*.018f,ink);}
+ for(int i:new int[]{0,1,3,2,4,5}){float x=px[i]*w,y=py[i]*h,rx=w*(.114f+(i%3)*.016f),ry=h*(.072f+(i%2)*.018f);Path pth=new Path();
+ for(int k=0;k<11;k++){double a=k*Math.PI*2/11;float mul=.78f+rng.nextFloat()*.33f;float xx=x+(float)Math.cos(a)*rx*mul,yy=y+(float)Math.sin(a)*ry*mul;if(k==0)pth.moveTo(xx,yy);else pth.lineTo(xx,yy);}pth.close();c.save();c.translate(0,h*.023f);ink.setColor(0xff4d3c27);c.drawPath(pth,ink);c.restore();ink.setColor(plots[i]>1?0xff6b4830:0xff88623e);c.drawPath(pth,ink);
+ c.save();c.clipPath(pth);for(int j=0;j<24;j++){float xx=x+(rng.nextFloat()*2-1)*rx,yy=y+(rng.nextFloat()*2-1)*ry;ink.setColor(j%4==0?0xffb09c75:0xff745236);c.drawOval(xx,yy,xx+w*.012f,yy+h*.021f,ink);}c.restore();
+ if(i==pos){ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(Math.max(2,w*.006f));ink.setColor(0xffffdf7a);c.drawPath(pth,ink);ink.setStyle(Paint.Style.FILL);}
+ if(plots[i]>0){for(int j=0;j<3;j++){float xx=x+(j-1)*rx*.32f,yy=y+ry*(rng.nextFloat()-.5f),top=yy-ry*(.6f+rng.nextFloat()*.75f);ink.setStrokeWidth(w*.009f);ink.setColor(0xff306436);c.drawLine(xx,yy,xx,top,ink);ink.setColor(ready(i)?0xfff6bd41:0xff4f873f);c.drawOval(xx-w*.013f,top-h*.012f,xx+w*.013f,top+h*.033f,ink);}}
+ ink.setColor(0xfffff4d3);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(h*.063f);c.drawText(String.valueOf(i+1),x,y+ry*.64f,ink);
+ }}}
 }
