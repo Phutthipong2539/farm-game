@@ -1,6 +1,7 @@
 package app.rimthan.farm;
 import android.app.*;import android.os.*;import android.content.*;import android.view.*;import android.widget.*;import android.graphics.*;import android.text.method.PasswordTransformationMethod;import java.security.SecureRandom;import java.security.MessageDigest;import javax.crypto.SecretKeyFactory;import javax.crypto.spec.PBEKeySpec;import android.util.Base64;
-public class MainActivity extends FarmUpdater{
+public class MainActivity extends FarmSound{
+@Override boolean farmPlaying(){return inFarm;}
 static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;Board board;Button[] spots=new Button[6];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[6];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(stats!=null)draw();h.postDelayed(this,1000);}};
 android.media.SoundPool audio; final java.util.HashMap<String,Integer> sample=new java.util.HashMap<>();
 void initAudio(){audio=new android.media.SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build()).build(); audio.setOnLoadCompleteListener((pool,id,status)->{Integer launch=sample.get("launch.ogg");if(status==0&&launch!=null&&id==launch)fx("launch.ogg");}); for(String f:new String[]{"launch.ogg","button.ogg","plant.ogg","water.mp3","harvest.ogg","buy.ogg","sell.ogg"})try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f)){sample.put(f,audio.load(fd,1));}catch(java.io.IOException ex){android.util.Log.w("FarmAudio","Missing asset: "+f,ex);}}
@@ -15,7 +16,7 @@ void showLoginStep(boolean pass){
 inFarm=false;stats=null;pinStage=pass;registering=!p.contains("key");
 LinearLayout frame=new LinearLayout(this);frame.setOrientation(LinearLayout.VERTICAL);
 ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(20,20,20,20);scroll.addView(root);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-TextView title=label("KK Farm Thailand");if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
+TextView title=label("KK Farm Thailand");brand(title);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
 TextView step=label(pass?(registering?"ตั้งรหัสผ่าน 6 หลัก":"ใส่รหัสผ่าน 6 หลัก"):(registering?"สมัครด้วยเบอร์โทร 10 หลัก":"เข้าสู่เกมด้วยเบอร์โทร 10 หลัก"));if(Build.VERSION.SDK_INT>=28)step.setAccessibilityHeading(true);
 inputTarget=add(root,"",()->{loginKeyboard.setVisibility(View.VISIBLE);refreshLoginInput();});
 loginError=label("");loginError.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -61,7 +62,7 @@ int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
 void farm(){money=p.getInt("money",START);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<6;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadSpecies();inFarm=true;openSection(0);}
 void notice(String text){feedback.setText(text);}
 void navBack(){group=-1;sheet=0;openSection(0);}
-void openSection(int page){section=page;board=null;screen();TextView header=label("KK Farm Thailand");if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);stats=label("");switch(page){
+void openSection(int page){section=page;board=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);stats=label("");switch(page){
 case 0:
 label("กระเป๋า");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
 case 6: label("ร้านค้า");add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->openSection(3));break;
@@ -70,12 +71,12 @@ label("ร้านเมล็ด");choose(1);add(root,"ไปจัดกา�
 case 2:
 label("จัดการแปลง");board=new Board(this);board.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);root.addView(board,new LinearLayout.LayoutParams(-1,dp(230)));
 for(int i=0;i<6;i+=3){LinearLayout r=row();for(int j=i;j<i+3;j++){final int k=j;spots[j]=add(r,"แปลง "+(j+1),()->{pos=k;draw();notice("เลือกแปลง "+(k+1));});}}
-LinearLayout r=row();add(r,"ปลูก",()->{if(plots[pos]!=0||seeds==0){notice("ต้องมีเมล็ดและเลือกแปลงว่าง");return;}browse(5,-1,0);});add(r,"รดน้ำ",()->{if(plots[pos]!=1){notice("เลือกแปลงที่ปลูกแล้วและยังไม่ได้รดน้ำ");return;}plots[pos]=System.currentTimeMillis()+1000L*seconds(growing[pos]);save();fx("water.mp3");notice("รดน้ำแล้ว รอ "+seconds(growing[pos])+" วินาที");});add(r,"เก็บเกี่ยว",()->{if(!ready(pos)){notice("แปลงนี้ยังไม่พร้อมเก็บ");return;}int i=growing[pos];plots[pos]=0;goods[i]++;crop++;save();fx("harvest.ogg");notice("เก็บ"+plants[i]+" 1 ชิ้นแล้ว");});add(root,"ดูสถานะแปลงที่เลือก",()->notice(plotLabel(pos)));add(root,"ไปขายผลผลิต",()->openSection(3));break;
+LinearLayout r=row();add(r,"ปลูก",()->{if(plots[pos]!=0||seeds==0){notice("เลือกแปลงว่างและใช้เมล็ด");return;}browse(5,-1,0);});add(r,"รดน้ำ",()->{if(plots[pos]!=1){notice("เลือกแปลงที่ปลูกแล้วและยังไม่ได้รดน้ำ");return;}plots[pos]=System.currentTimeMillis()+1000L*seconds(growing[pos]);save();fx("water.mp3");notice("รดน้ำแล้ว รอ "+seconds(growing[pos])+" วินาที");});add(r,"เก็บเกี่ยว",()->{if(!ready(pos)){notice("แปลงนี้ยังไม่พร้อมเก็บ");return;}int i=growing[pos];plots[pos]=0;goods[i]++;crop++;save();fx("harvest.ogg");notice("เก็บ"+plants[i]+" 1 ชิ้นแล้ว");});add(root,"ดูสถานะแปลงที่เลือก",()->notice(plotLabel(pos)));add(root,"ไปขายผลผลิต",()->openSection(3));break;
 case 3:
 label("ตลาดขายผลผลิต");add(root,"ขายผลผลิตทั้งหมดตามราคาของแต่ละชนิด",()->{if(crop==0){notice("ยังไม่มีผลผลิตให้ขาย");return;}int sold=crop,total=0;for(int i=0;i<goods.length;i++){total+=goods[i]*value(i);goods[i]=0;}money+=total;crop=0;save();fx("sell.ogg");notice("ขาย "+sold+" ชิ้น ได้ "+total+" เหรียญ");});add(root,"กลับไปซื้อเมล็ด",()->browse(1,-1,0));break;
 case 5: label("เลือกเมล็ดสำหรับแปลง "+(pos+1));add(root,"กลับไปจัดการแปลง",()->openSection(2));choose(5);break;
 default:
-label("ตั้งค่า");add(root,"ออกจากระบบ",this::signOut);label("ซื้อเมล็ด เลือกแปลงว่าง ปลูก รดน้ำ รอตามเวลาของเมล็ด เก็บเกี่ยว แล้วขายที่ตลาด");LinearLayout levels=row();add(levels,"ลดเสียงเกม",()->changeVolume(-0.2f));add(levels,"เพิ่มเสียงเกม",()->changeVolume(0.2f));break;
+label("ตั้งค่า");Button amb=add(root,"เสียงฟาร์ม",()->{toggleAmbience();openSection(4);});ambienceButton(amb);add(root,"ออกจากระบบ",this::signOut);label("ซื้อเมล็ด ปลูก รดน้ำ รอเก็บ แล้วขาย");LinearLayout levels=row();add(levels,"ลดเสียงเกม",()->changeVolume(-0.2f));add(levels,"เพิ่มเสียงเกม",()->changeVolume(0.2f));break;
 }feedback=label("");draw();}
 void changeVolume(float delta){volume=Math.max(0f,Math.min(1f,volume+delta));p.edit().putFloat("volume",volume).apply();notice("ระดับเสียงเกม "+Math.round(volume*100)+" เปอร์เซ็นต์");}
 String plotLabel(int i){return "แปลง "+(i+1)+" แถว "+(1+i/3)+" ช่อง "+(1+i%3)+(i==pos?" เลือกอยู่":"")+(plots[i]==0?"":" "+plants[growing[i]])+" "+(plots[i]==0?"ว่าง":plots[i]==1?"รอน้ำ":ready(i)?"เก็บได้":"กำลังโต");}
@@ -99,7 +100,7 @@ for(int[] p:new int[][]{{95,266},{903,279},{88,697},{958,596},{894,948}}){int x=
 for(int[] p:new int[][]{{73,382},{884,365},{124,829},{325,895},{522,935},{923,695}}){for(int j=0;j<4;j++){int x=p[0]+j*10,y=p[1]+(j%2)*12;ink.setColor(0xff497743);ink.setStrokeWidth(3);c.drawLine(x,y+16,x,y,ink);oval(c,j%2==0?0xffffdc7f:0xfff2a5a9,x,y,6,7);}}
 ink.setColor(0xff79593f);ink.setStrokeWidth(8);c.drawLine(98,590,98,673,ink);c.drawLine(68,610,128,610,ink);ink.setColor(0xffd37959);c.drawRect(82,603,114,636,ink);oval(c,0xffffdb91,98,592,12,14);oval(c,0xffa96f40,98,580,21,6);c.restore();
 }
-protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();scenery(c,w,h);java.util.Random rng=new java.util.Random(29);
+protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();scenery(c,w,h);if(night())c.drawColor(0x66334070);java.util.Random rng=new java.util.Random(29);
 
 for(int i:new int[]{0,1,3,2,4,5}){rng.setSeed(810L+i*97L);float x=px[i]*w,y=py[i]*h,rx=w*(.114f+(i%3)*.016f),ry=h*(.072f+(i%2)*.018f);Path pth=new Path();
 for(int k=0;k<11;k++){double a=k*Math.PI*2/11;float mul=.78f+rng.nextFloat()*.33f;float xx=x+(float)Math.cos(a)*rx*mul,yy=y+(float)Math.sin(a)*ry*mul;if(k==0)pth.moveTo(xx,yy);else pth.lineTo(xx,yy);}pth.close();c.save();c.translate(0,h*.023f);ink.setColor(0xff4d3c27);c.drawPath(pth,ink);c.restore();ink.setColor(plots[i]>1?0xff6b4830:0xff88623e);c.drawPath(pth,ink);
