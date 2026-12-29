@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sign_release:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -47,4 +51,39 @@ jobs:
             </application>
           </manifest>
           EOF
+          mkdir -p app/src/main/assets "$RUNNER_TEMP/farm-audio"
+          assets=app/src/main/assets
+          temp="$RUNNER_TEMP/farm-audio"
+          curl -fsSL --retry 3 'https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip' -o "$temp/rpg.zip"
+          curl -fsSL --retry 3 'https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip' -o "$temp/impact.zip"
+          unzip -p "$temp/rpg.zip" 'Audio/metalLatch.ogg' > "$assets/button.ogg"
+          unzip -p "$temp/rpg.zip" 'Audio/handleCoins2.ogg' > "$assets/sell.ogg"
+          cp "$assets/sell.ogg" "$assets/buy.ogg"
+          unzip -p "$temp/impact.zip" 'Audio/impactWood_heavy_000.ogg' > "$assets/plant.ogg"
+          unzip -p "$temp/impact.zip" 'Audio/impactTin_medium_000.ogg' > "$assets/harvest.ogg"
+          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/579/579752_329215-hq.mp3' -o "$assets/water.mp3"
+          printf '%s\n' 'CC0: Kenney RPG Audio (button, buy, sell) https://kenney.nl/assets/rpg-audio' 'CC0: Kenney Impact Sounds (plant, harvest) https://kenney.nl/assets/impact-sounds' 'CC0: Pouring water in a glass, DenysFontanarosa https://freesound.org/people/DenysFontanarosa/sounds/579752/' > "$assets/audio-license.txt"
           gradle :app:assembleRelease --no-daemon
+      - name: Sign and verify release APK
+        if: github.event_name == 'workflow_dispatch' && inputs.sign_release
+        env:
+          FARM_KEYSTORE_B64: ${{ secrets.FARM_KEYSTORE_B64 }}
+          FARM_STORE_PASSWORD: ${{ secrets.FARM_STORE_PASSWORD }}
+          FARM_KEY_PASSWORD: ${{ secrets.FARM_KEY_PASSWORD }}
+          FARM_CERT_SHA256: ${{ vars.FARM_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${FARM_KEYSTORE_B64:?Signing keystore is not configured}"
+          : "${FARM_STORE_PASSWORD:?Store password is not configured}"
+          : "${FARM_KEY_PASSWORD:?Key password is not configured}"
+          : "${FARM_CERT_SHA256:?Expected signer fingerprint is not configured}"
+          umask 077
+          jks=$(mktemp)
+          trap 'rm -f "$jks"' EXIT
+          printf '%s' "$FARM_KEYSTORE_B64" | base64 --decode > "$jks"
+          apktool="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.1-dev.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$apktool" verify --verbose --print-certs farm-game-0.1-dev.apk > "$RUNNER_TEMP/farm-verify.txt"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/farm-verify.txt")
+          expected=$(printf '%s' "$FARM_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test "$actual" = "$expected"
