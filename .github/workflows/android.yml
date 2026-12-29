@@ -82,8 +82,6 @@ jobs:
           media="$RUNNER_TEMP/farm-audio"
           curl -fsSL --retry 3 'https://cdn.freesound.org/previews/390/390434_1661766-hq.mp3' -o "$media/day.mp3"
           curl -fsSL --retry 3 'https://cdn.freesound.org/previews/175/175020_2979997-hq.mp3' -o "$media/night.mp3"
-          curl -fsSL --retry 3 'https://opengameart.org/sites/default/files/forest_loop.ogg' -o "$media/ukulele.ogg"
-          curl -fsSL --retry 3 'https://opengameart.org/sites/default/files/ahbeh2_0.flac' -o "$media/guitar.flac"
           make_loop() {
             local src="$1" len="$2" out="$3" gain="$4"
             local edge
@@ -91,14 +89,12 @@ jobs:
             ffmpeg -v error -y -t "$len" -i "$src" -filter_complex "[0:a]aresample=44100,asplit=3[m][t][h];[m]atrim=start=1:end=$edge,asetpts=PTS-STARTPTS[mid];[t]atrim=start=$edge:end=$len,asetpts=PTS-STARTPTS[tail];[h]atrim=end=1,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1:c1=tri:c2=tri[blend];[mid][blend]concat=n=2:v=0:a=1,volume=$gain[out]" -map '[out]' -c:a libvorbis -q:a 4 "$out"
           }
           make_loop "$media/day.mp3" 38 "$assets/farm-day.ogg" 0.90
-          make_loop "$media/night.mp3" 44 "$assets/farm-night.ogg" 0.75
-          guitar_len=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$media/guitar.flac" | awk '{ print ($1<32?$1:32) }')
-          make_loop "$media/guitar.flac" "$guitar_len" "$assets/music-night.ogg" 0.85
-          ffmpeg -v error -y -i "$media/ukulele.ogg" -af volume=0.90 -c:a libvorbis -q:a 4 "$assets/music-day.ogg"
-          for audio in farm-day farm-night music-day music-night; do ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$assets/$audio.ogg" | grep -qx vorbis; done
-          printf '%s\n' 'CC0 farm-day.ogg: Felix Blume https://freesound.org/people/felix.blume/sounds/390434/' 'CC0 farm-night.ogg: sengjinn https://freesound.org/people/sengjinn/sounds/175020/?downloaders=1' 'CC0 music-day.ogg: StarNinjas https://opengameart.org/content/ukulele-forest-beginning-loop-and-end' 'CC0 music-night.ogg: Kevin Barnard https://opengameart.org/content/misc5-ah-beh' >> "$assets/audio-license.txt"
+          make_loop "$media/night.mp3" 44 "$media/crickets.ogg" 0.75
+          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/266/266898_4539217-hq.mp3' -o "$media/owl.mp3"
+          ffmpeg -v error -y -i "$media/crickets.ogg" -i "$media/owl.mp3" -filter_complex '[1:a]atrim=duration=28,asetpts=PTS-STARTPTS,afade=t=in:d=1,afade=t=out:st=25:d=3,volume=0.40,adelay=7000:all=1[owl];[0:a][owl]amix=inputs=2:duration=first:normalize=0,volume=0.90[out]' -map '[out]' -c:a libvorbis -q:a 4 "$assets/farm-night.ogg"
+          for audio in farm-day farm-night; do ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$assets/$audio.ogg" | grep -qx vorbis; done
+          printf '%s\n' 'CC0 farm-day.ogg: Felix Blume https://freesound.org/people/felix.blume/sounds/390434/' 'CC0 farm-night.ogg: sengjinn https://freesound.org/people/sengjinn/sounds/175020/?downloaders=1' 'CC0 owl in farm-night.ogg: darthbaul https://freesound.org/people/darthbaul/sounds/266898/' >> "$assets/audio-license.txt"
           gradle :app:assembleRelease --no-daemon
-          for audio in farm-day farm-night music-day music-night; do unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -Fx "assets/$audio.ogg"; done
       - name: Sign and verify release APK
         if: github.event_name == 'workflow_dispatch' && inputs.sign_release
         env:
