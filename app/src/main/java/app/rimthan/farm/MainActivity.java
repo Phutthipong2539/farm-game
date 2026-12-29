@@ -2,6 +2,11 @@ package app.rimthan.farm;
 import android.app.*;import android.os.*;import android.content.*;import android.view.*;import android.widget.*;import android.graphics.*;import android.text.method.PasswordTransformationMethod;import java.security.SecureRandom;import java.security.MessageDigest;import javax.crypto.SecretKeyFactory;import javax.crypto.spec.PBEKeySpec;import android.util.Base64;
 public class MainActivity extends FarmSound{
 @Override boolean farmPlaying(){return inFarm;}
+TextView farmClock;
+static final int[] FARM_TIMES={360,720,780,960,1140,1440,1800};
+int farmPhase(){long epoch=p.getLong("ambience_epoch",0);return epoch==0?0:(int)Math.floorMod(System.currentTimeMillis()-epoch,1800000L);}
+@Override boolean night(){return p!=null&&farmPhase()>=1200000;}
+void drawClock(){int phase=farmPhase(),slot=phase/300000;int minute=(FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440;String time=String.format(java.util.Locale.ROOT,"เวลาในเกม %02d:%02d น.",minute/60,minute%60);if(!time.contentEquals(farmClock.getText()))farmClock.setText(time);}
 static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;Board board;Button[] spots=new Button[6];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[6];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(stats!=null)draw();h.postDelayed(this,1000);}};
 android.media.SoundPool audio; final java.util.HashMap<String,Integer> sample=new java.util.HashMap<>();
 void initAudio(){audio=new android.media.SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build()).build(); audio.setOnLoadCompleteListener((pool,id,status)->{Integer launch=sample.get("launch.ogg");if(status==0&&launch!=null&&id==launch)fx("launch.ogg");}); for(String f:new String[]{"launch.ogg","button.ogg","plant.ogg","water.mp3","harvest.ogg","buy.ogg","sell.ogg"})try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f)){sample.put(f,audio.load(fd,1));}catch(java.io.IOException ex){android.util.Log.w("FarmAudio","Missing asset: "+f,ex);}}
@@ -62,7 +67,7 @@ int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
 void farm(){money=p.getInt("money",START);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<6;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadKinds();inFarm=true;page(0);}
 void notice(String text){feedback.setText(text);}
 void navBack(){group=-1;sheet=0;page(0);}
-void page(int page){section=page;board=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);stats=label("");switch(page){
+void page(int page){section=page;board=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);farmClock=label("");stats=label("");switch(page){
 case 0:
 label("กระเป๋า");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
 case 6: label("ร้านค้า");add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->page(3));break;
@@ -82,7 +87,7 @@ void vol(float delta){volume=Math.max(0f,Math.min(1f,volume+delta));p.edit().put
 String plotLabel(int i){return "แปลง "+(i+1)+" แถว "+(1+i/3)+" ช่อง "+(1+i%3)+(i==pos?" เลือกอยู่":"")+(plots[i]==0?"":" "+plants[growing[i]])+" "+(plots[i]==0?"ว่าง":plots[i]==1?"รอน้ำ":ready(i)?"เก็บได้":"กำลังโต");}
 @Override public void onBackPressed(){if(inFarm&&section!=0)navBack();else if(!inFarm&&keypad!=null&&keypad.getVisibility()==View.VISIBLE)keypad.setVisibility(View.GONE);else if(!inFarm&&pinStage){pin="";showLoginStep(false);}else super.onBackPressed();}
 boolean ready(int i){return plots[i]>1&&plots[i]<=System.currentTimeMillis();} void save(){android.content.SharedPreferences.Editor e=p.edit().putInt("money",money).putInt("seeds",seeds).putInt("crop",crop);for(int i=0;i<6;i++)e.putLong("plot"+i,plots[i]);saveKinds(e);e.apply();draw();}
-void draw(){String s="เงิน "+money+" เหรียญ · เมล็ด "+seeds+" · ผลผลิต "+crop;if(!s.contentEquals(stats.getText()))stats.setText(s);if(board==null)return;for(int i=0;i<6;i++){String a=plotLabel(i);if(!a.contentEquals(spots[i].getContentDescription()))spots[i].setContentDescription(a);spots[i].setSelected(i==pos);}board.invalidate();}
+void draw(){drawClock();String s="เงิน "+money+" เหรียญ · เมล็ด "+seeds+" · ผลผลิต "+crop;if(!s.contentEquals(stats.getText()))stats.setText(s);if(board==null)return;for(int i=0;i<6;i++){String a=plotLabel(i);if(!a.contentEquals(spots[i].getContentDescription()))spots[i].setContentDescription(a);spots[i].setSelected(i==pos);}board.invalidate();}
 class Board extends View {
 final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
 final float[] px={.38f,.60f,.79f,.20f,.46f,.68f},py={.24f,.35f,.55f,.47f,.66f,.81f};
