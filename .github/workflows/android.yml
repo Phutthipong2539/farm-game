@@ -37,8 +37,8 @@ jobs:
               applicationId 'app.rimthan.farm'
               minSdk 26
               targetSdk 35
-              versionCode 1
-              versionName '0.1-dev'
+              versionCode 2
+              versionName '0.2-dev'
             }
           }
           EOF
@@ -62,8 +62,9 @@ jobs:
           cp "$assets/sell.ogg" "$assets/buy.ogg"
           copy_sound 'bookFlip1' plant
           copy_sound 'clothBelt' harvest
-          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/579/579752_329215-hq.mp3' -o "$assets/water.mp3"
-          printf '%s\n' 'CC0: Kenney 50 RPG Sound Effects https://opengameart.org/content/50-rpg-sound-effects' 'CC0: Pouring water in a glass, DenysFontanarosa https://freesound.org/people/DenysFontanarosa/sounds/579752/' > "$assets/audio-license.txt"
+          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/739/739415_6617261-hq.mp3' -o "$temp/water-source.mp3"
+          ffmpeg -hide_banner -loglevel error -i "$temp/water-source.mp3" -t 3.5 -ac 1 -ar 24000 -codec:a libmp3lame -q:a 4 "$assets/water.mp3"
+          printf '%s\n' 'CC0: Kenney 50 RPG Sound Effects https://opengameart.org/content/50-rpg-sound-effects' 'CC0: Watering Plant, om.satalkar https://freesound.org/people/om.satalkar/sounds/739415/' > "$assets/audio-license.txt"
           gradle :app:assembleRelease --no-daemon
       - name: Sign and verify release APK
         if: github.event_name == 'workflow_dispatch' && inputs.sign_release
@@ -83,8 +84,8 @@ jobs:
           trap 'rm -f "$jks"' EXIT
           printf '%s' "$FARM_KEYSTORE_B64" | base64 --decode > "$jks"
           apktool="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.1-dev.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$apktool" verify --verbose --print-certs farm-game-0.1-dev.apk > "$RUNNER_TEMP/farm-verify.txt"
+          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.2-dev.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$apktool" verify --verbose --print-certs farm-game-0.2-dev.apk > "$RUNNER_TEMP/farm-verify.txt"
           actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/farm-verify.txt")
           expected=$(printf '%s' "$FARM_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$expected"
