@@ -61,8 +61,22 @@ public class MainActivity extends Activity{
  final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
  final float[] px={.38f,.60f,.79f,.20f,.46f,.68f},py={.24f,.35f,.55f,.47f,.66f,.81f};
  Board(Context c){super(c);}
- protected void onDraw(Canvas c){super.onDraw(c);c.drawColor(0xffa8bf7e);float w=getWidth(),h=getHeight();java.util.Random rng=new java.util.Random(29);
- for(int j=0;j<85;j++){float x=rng.nextFloat()*w,y=rng.nextFloat()*h;ink.setColor(j%3==0?0xff738e4b:0xff93ab65);c.drawOval(x,y,x+w*(.006f+rng.nextFloat()*.012f),y+h*.018f,ink);}
+
+ void oval(Canvas c,int color,float x,float y,float rx,float ry){ink.setColor(color);c.drawOval(x-rx,y-ry,x+rx,y+ry,ink);}
+ void scenery(Canvas c,float w,float h){
+ c.save();c.scale(w/1000f,h/1000f);
+ ink.setShader(new LinearGradient(0,0,0,1000,new int[]{0xff8dd8eb,0xffffedbd,0xff9ec26b,0xff729b50},new float[]{0,.15f,.16f,1},Shader.TileMode.CLAMP));c.drawRect(0,0,1000,1000,ink);ink.setShader(null);
+ oval(c,0xffffe397,795,48,34,34);for(int x:new int[]{150,480,885}){oval(c,0xfff4fbf2,x,68,75,17);oval(c,0xfff4fbf2,x-20,55,32,23);}
+ oval(c,0xff80a975,180,148,290,68);oval(c,0xff659976,640,148,370,58);oval(c,0xff8eb568,520,190,630,61);
+ Path trail=new Path();trail.moveTo(320,170);trail.cubicTo(130,300,470,390,420,540);trail.cubicTo(320,720,750,740,800,1000);ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(40);ink.setColor(0xffc6a66d);c.drawPath(trail,ink);ink.setStrokeWidth(29);ink.setColor(0xffe2c58b);c.drawPath(trail,ink);ink.setStyle(Paint.Style.FILL);
+ for(int x:new int[]{27,970}){ink.setColor(0xff9a6d49);ink.setStrokeWidth(13);c.drawLine(x,240,x,940,ink);for(int y=242;y<970;y+=85){c.drawRect(x-11,y-21,x+11,y+18,ink);oval(c,0xffedcb92,x,y-21,12,7);}}
+ oval(c,0xff507e4b,847,839,108,76);oval(c,0xffd9c695,847,831,104,74);oval(c,0xff438f9e,847,831,92,64);oval(c,0xff65bbc0,847,823,77,49);ink.setColor(0xffc5ebe0);ink.setStrokeWidth(3);for(int y=808;y<859;y+=18)c.drawLine(823,y,876,y,ink);
+ for(int[] p:new int[][]{{95,266},{903,279},{88,697},{958,596},{894,948}}){int x=p[0],y=p[1];oval(c,0xff578449,x,y+3,37,13);ink.setColor(0xff78543b);c.drawRect(x-7,y-54,x+7,y,ink);oval(c,0xff306c4c,x,y-61,40,40);oval(c,0xff509452,x-10,y-76,29,30);oval(c,0xff7bb05a,x-18,y-86,16,17);}
+ for(int[] p:new int[][]{{73,382},{884,365},{124,829},{325,895},{522,935},{923,695}}){for(int j=0;j<4;j++){int x=p[0]+j*10,y=p[1]+(j%2)*12;ink.setColor(0xff497743);ink.setStrokeWidth(3);c.drawLine(x,y+16,x,y,ink);oval(c,j%2==0?0xffffdc7f:0xfff2a5a9,x,y,6,7);}}
+ ink.setColor(0xff79593f);ink.setStrokeWidth(8);c.drawLine(98,590,98,673,ink);c.drawLine(68,610,128,610,ink);ink.setColor(0xffd37959);c.drawRect(82,603,114,636,ink);oval(c,0xffffdb91,98,592,12,14);oval(c,0xffa96f40,98,580,21,6);c.restore();
+ }
+ protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();scenery(c,w,h);java.util.Random rng=new java.util.Random(29);
+ for(int j=0;j<85;j++){float x=rng.nextFloat()*w,y=(.21f+rng.nextFloat()*.79f)*h;ink.setColor(j%3==0?0xff738e4b:0xff93ab65);c.drawOval(x,y,x+w*(.006f+rng.nextFloat()*.012f),y+h*.018f,ink);}
  for(int i:new int[]{0,1,3,2,4,5}){rng.setSeed(810L+i*97L);float x=px[i]*w,y=py[i]*h,rx=w*(.114f+(i%3)*.016f),ry=h*(.072f+(i%2)*.018f);Path pth=new Path();
  for(int k=0;k<11;k++){double a=k*Math.PI*2/11;float mul=.78f+rng.nextFloat()*.33f;float xx=x+(float)Math.cos(a)*rx*mul,yy=y+(float)Math.sin(a)*ry*mul;if(k==0)pth.moveTo(xx,yy);else pth.lineTo(xx,yy);}pth.close();c.save();c.translate(0,h*.023f);ink.setColor(0xff4d3c27);c.drawPath(pth,ink);c.restore();ink.setColor(plots[i]>1?0xff6b4830:0xff88623e);c.drawPath(pth,ink);
  c.save();c.clipPath(pth);for(int j=0;j<24;j++){float xx=x+(rng.nextFloat()*2-1)*rx,yy=y+(rng.nextFloat()*2-1)*ry;ink.setColor(j%4==0?0xffb09c75:0xff745236);c.drawOval(xx,yy,xx+w*.012f,yy+h*.021f,ink);}c.restore();
