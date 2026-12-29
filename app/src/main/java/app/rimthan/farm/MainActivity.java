@@ -2,12 +2,25 @@ package app.rimthan.farm;
 import android.app.*;import android.os.*;import android.content.*;import android.view.*;import android.widget.*;import android.graphics.*;import android.text.method.PasswordTransformationMethod;import java.security.SecureRandom;import java.security.MessageDigest;import javax.crypto.SecretKeyFactory;import javax.crypto.spec.PBEKeySpec;import android.util.Base64;
 public class MainActivity extends FarmSound{
 @Override boolean farmPlaying(){return inFarm;}
-TextView farmClock;
+TextView farmClock, progress;
+int xp, owned;
+int level(){return 1+xp/25;}
+void earn(int amount){xp+=(int)Math.min(amount,Integer.MAX_VALUE-(long)xp);}
+int seedLevel(int i){return 1+(i%25)/5;}
+int plotLevel(int i){return i-4;}
+int plotCost(int i){return 25+15*(i-6);}
+void selectPlot(int i){
+ if(i<owned){pos=i;draw();notice("เลือกแปลง "+(i+1));return;}
+ if(i!=owned||level()<plotLevel(i)){notice("ต้องมีเลเวล "+plotLevel(i)+" และซื้อแปลงก่อนหน้าก่อน");return;}
+ if(money<plotCost(i)){notice("เหรียญไม่พอซื้อแปลง");return;}
+ money-=plotCost(i);owned++;pos=i;save();fx("buy.ogg");notice("ซื้อแปลง "+(i+1)+" แล้ว");
+}
+
 static final int[] FARM_TIMES={360,720,780,960,1140,1440,1800};
 int farmPhase(){long epoch=p.getLong("ambience_epoch",0);return epoch==0?0:(int)Math.floorMod(System.currentTimeMillis()-epoch,1800000L);}
 @Override boolean night(){return p!=null&&farmPhase()>=1200000;}
 void drawClock(){int phase=farmPhase(),slot=phase/300000;int minute=(FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440;String time=String.format(java.util.Locale.ROOT,"เวลาในเกม %02d:%02d น.",minute/60,minute%60);if(!time.contentEquals(farmClock.getText()))farmClock.setText(time);}
-static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;Board board;Button[] spots=new Button[6];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[6];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(inFarm&&stats!=null){checkThreats();draw();}h.postDelayed(this,1000);}};
+static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;Board board;Button[] spots=new Button[9];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[9];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(inFarm&&stats!=null){checkThreats();draw();}h.postDelayed(this,1000);}};
 android.media.SoundPool audio; final java.util.HashMap<String,Integer> sample=new java.util.HashMap<>();
 void initAudio(){audio=new android.media.SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build()).build(); audio.setOnLoadCompleteListener((pool,id,status)->{Integer launch=sample.get("launch.ogg");if(status==0&&launch!=null&&id==launch)fx("launch.ogg");}); for(String f:new String[]{"launch.ogg","button.ogg","plant.ogg","water.mp3","harvest.ogg","buy.ogg","sell.ogg","fertilize.ogg","weed.ogg","pest.ogg"})try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f)){sample.put(f,audio.load(fd,1));}catch(java.io.IOException ex){android.util.Log.w("FarmAudio","Missing asset: "+f,ex);}}
 void fx(String f){Integer id=sample.get(f);if(id!=null&&volume>0)audio.play(id,volume,volume,1,0,1f);}
@@ -41,17 +54,17 @@ catch(Exception ex){loginError.setText("เข้าเกมไม่ได้"
 String edit(String s,String d,int max){return d.equals("ลบ")?s.substring(0,Math.max(0,s.length()-1)):s.length()<max?s+d:s;}
 final String[] categories={"ผัก","ผลไม้","ดอกไม้","สมุนไพร"};
 final String[] plants={"ข้าวโพด","คะน้า","ผักบุ้ง","กวางตุ้ง","ผักกาดขาว","ผักกาดหอม","บรอกโคลี","กะหล่ำปลี","กะหล่ำดอก","แครอต","หัวไชเท้า","บีตรูต","แตงกวา","บวบ","ฟักทอง","มะเขือเปราะ","มะเขือยาว","พริกหวาน","มะเขือเทศ","ถั่วฝักยาว","ถั่วลันเตา","กระเจี๊ยบเขียว","หน่อไม้ฝรั่ง","ปวยเล้ง","ขึ้นฉ่าย","แตงโม","แคนตาลูป","มะละกอ","กล้วยน้ำว้า","สับปะรด","มะม่วง","ชมพู่","ฝรั่ง","ส้มเขียวหวาน","ส้มโอ","มะนาว","แก้วมังกร","เสาวรส","ทับทิม","หม่อน","สตรอว์เบอร์รี","บลูเบอร์รี","ราสป์เบอร์รี","องุ่น","ลิ้นจี่","ลำไย","เงาะ","มังคุด","ลองกอง","มะเฟือง","ดาวเรือง","ทานตะวัน","บานชื่น","คอสมอส","บานไม่รู้โรย","หงอนไก่","แพงพวย","บานเย็น","พุด","มะลิ","กุหลาบ","ดาวกระจายเหลือง","เบญจมาศ","พิทูเนีย","เวอร์บีนา","เดซี่","คาร์เนชัน","แอสเตอร์","ลิลลี่","ทิวลิป","ไอริส","ไฮเดรนเยีย","กล้วยไม้","บัว","อัญชัน","กะเพรา","โหระพา","แมงลัก","สะระแหน่","ตะไคร้","ข่า","ขิง","ขมิ้น","กระชาย","ฟ้าทะลายโจร","บัวบก","ว่านหางจระเข้","เตยหอม","ใบมะกรูด","โรสแมรี","ไทม์","ออริกาโน","เสจ","ดิลล์","ผักชี","ผักชีฝรั่ง","ยี่หร่า","เลมอนบาล์ม","คาโมมายล์","ลาเวนเดอร์"};
-final int[] stock=new int[plants.length], goods=new int[plants.length], growing=new int[6];
+final int[] stock=new int[plants.length], goods=new int[plants.length], growing=new int[9];
 int group=-1, sheet=0;
 int cost(int i){return PRICE+i;} int value(int i){return SALE+2*i;} int seconds(int i){return (int)(GROW/1000)+i;}
-void loadKinds(){for(int i=0;i<plants.length;i++){stock[i]=p.getInt("stock_"+i,i==0?seeds:0);goods[i]=p.getInt("goods_"+i,i==0?crop:0);}for(int i=0;i<6;i++)growing[i]=p.getInt("growing_"+i,0);}
-void saveKinds(android.content.SharedPreferences.Editor e){for(int i=0;i<plants.length;i++)e.putInt("stock_"+i,stock[i]).putInt("goods_"+i,goods[i]);for(int i=0;i<6;i++)e.putInt("growing_"+i,growing[i]);}
+void loadKinds(){for(int i=0;i<plants.length;i++){stock[i]=p.getInt("stock_"+i,i==0?seeds:0);goods[i]=p.getInt("goods_"+i,i==0?crop:0);}for(int i=0;i<9;i++)growing[i]=p.getInt("growing_"+i,0);}
+void saveKinds(android.content.SharedPreferences.Editor e){for(int i=0;i<plants.length;i++)e.putInt("stock_"+i,stock[i]).putInt("goods_"+i,goods[i]);for(int i=0;i<9;i++)e.putInt("growing_"+i,growing[i]);}
 void browse(int mode,int cat,int page){group=cat;sheet=page;page(mode);}
 void choose(int mode){
 if(group<0){for(int i=0;i<4;i++){final int k=i;int count=0;for(int j=i*25;j<i*25+25;j++)if(mode==1||stock[j]>0||(mode==0&&goods[j]>0))count++;if(count>0)add(root,categories[i]+" "+count+" ชนิด",()->browse(mode,k,0));}return;}
 add(root,"กลับหมวดหมู่",()->browse(mode,-1,0));java.util.ArrayList<Integer> ids=new java.util.ArrayList<>();for(int i=group*25;i<group*25+25;i++)if(mode==1||stock[i]>0||(mode==0&&goods[i]>0))ids.add(i);
 label(categories[group]+" หน้า "+(sheet+1)+" จาก "+Math.max(1,(ids.size()+4)/5));
-int from=sheet*5;for(int n=from;n<Math.min(from+5,ids.size());n++){final int i=ids.get(n);if(mode==0)label(plants[i]+" เมล็ด "+stock[i]+" ผลผลิต "+goods[i]);else if(mode==1)add(root,plants[i]+" ซื้อ "+cost(i)+" เหรียญ โต "+seconds(i)+" วินาที ขาย "+value(i)+" เหรียญ",()->{if(money<cost(i)){notice("เงินไม่พอซื้อเมล็ด");return;}money-=cost(i);stock[i]++;seeds++;save();fx("buy.ogg");notice("ซื้อเมล็ด"+plants[i]+" 1 เมล็ดแล้ว");});else add(root,"ปลูก"+plants[i]+" มี "+stock[i]+" เมล็ด",()->{if(plots[pos]!=0||stock[i]<=0)return;stock[i]--;seeds--;growing[pos]=i;plots[pos]=1;save();fx("plant.ogg");page(2);notice("ปลูก"+plants[i]+" แล้ว ขั้นต่อไปคือรดน้ำ");});}
+int from=sheet*5;for(int n=from;n<Math.min(from+5,ids.size());n++){final int i=ids.get(n);if(mode==0)label(plants[i]+" เมล็ด "+stock[i]+" ผลผลิต "+goods[i]);else if(mode==1&&level()<seedLevel(i))label(plants[i]+" ปลดล็อกที่เลเวล "+seedLevel(i));else if(mode==1)add(root,plants[i]+" ซื้อ "+cost(i)+" เหรียญ โต "+seconds(i)+" วินาที ขาย "+value(i)+" เหรียญ",()->{if(money<cost(i)){notice("เงินไม่พอซื้อเมล็ด");return;}money-=cost(i);stock[i]++;seeds++;save();fx("buy.ogg");notice("ซื้อเมล็ด"+plants[i]+" 1 เมล็ดแล้ว");});else add(root,"ปลูก"+plants[i]+" มี "+stock[i]+" เมล็ด",()->{if(plots[pos]!=0||stock[i]<=0)return;stock[i]--;seeds--;growing[pos]=i;plots[pos]=1;earn(4);save();fx("plant.ogg");page(2);notice("ปลูก"+plants[i]+" แล้ว ขั้นต่อไปคือรดน้ำ");});}
 if(sheet>0)add(root,"หน้าก่อน",()->browse(mode,group,sheet-1));if(from+5<ids.size())add(root,"หน้าถัดไป",()->browse(mode,group,sheet+1));
 }
 boolean inFarm; int section; TextView feedback; float volume=0.85f;
@@ -64,10 +77,10 @@ String[] names={"กระเป๋า","ฟาร์ม","ร้านค้า
 toggle.setOnClickListener(z->{fx("button.ogg");boolean opening=fan.getVisibility()!=View.VISIBLE;fan.setVisibility(opening?View.VISIBLE:View.GONE);toggle.setContentDescription(opening?"ปิดเมนูหลัก":"เปิดเมนูหลัก");android.view.accessibility.AccessibilityManager am=(android.view.accessibility.AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);if(opening&&!am.isTouchExplorationEnabled())for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.setTranslationX(-dp(18));b.setTranslationY(dp(12));b.setAlpha(0);b.animate().translationX(0).translationY(0).alpha(1).setStartDelay(j*38L).setDuration(180).start();}else for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.animate().cancel();b.setTranslationX(0);b.setTranslationY(0);b.setAlpha(1);}});setContentView(frame);
 }
 int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-void farm(){money=p.getInt("money",START);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<6;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadKinds();loadCare();inFarm=true;page(0);}
+void farm(){xp=p.getInt("player_xp",0);owned=Math.max(6,Math.min(9,p.getInt("owned_plots",6)));if(pos>=owned)pos=0;money=p.getInt("money",START);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<9;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadKinds();loadCare();inFarm=true;page(0);}
 void notice(String text){feedback.setText(text);}
 void navBack(){group=-1;sheet=0;page(0);}
-void page(int page){section=page;board=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);farmClock=label("");stats=label("");switch(page){
+void page(int page){section=page;board=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);farmClock=label("");stats=label("");progress=label("");progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);switch(page){
 case 0:
 label("กระเป๋า");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
 case 6: label("ร้านค้า");add(root,"ซื้อปุ๋ย 5 เหรียญ",this::buyFertilizer);add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->page(3));break;
@@ -75,37 +88,37 @@ case 1:
 label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
 case 2:
 label("จัดการแปลง");board=new Board(this);board.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);root.addView(board,new LinearLayout.LayoutParams(-1,dp(230)));
-for(int i=0;i<6;i+=3){LinearLayout r=row();for(int j=i;j<i+3;j++){final int k=j;spots[j]=add(r,"แปลง "+(j+1),()->{pos=k;draw();notice("เลือกแปลง "+(k+1));});}}
-LinearLayout r=row();add(r,"ปลูก",()->{if(plots[pos]!=0||seeds==0){notice("เลือกแปลงว่างและใช้เมล็ด");return;}browse(5,-1,0);});add(r,"รดน้ำ",()->{if(plots[pos]!=1){notice("เลือกแปลงที่ปลูกแล้วและยังไม่ได้รดน้ำ");return;}plots[pos]=System.currentTimeMillis()+(fertilized[pos]?650L:1000L)*seconds(growing[pos]);scheduleThreats(pos);save();fx("water.mp3");notice("รดน้ำแล้ว");});add(r,"เก็บเกี่ยว",()->{if(!ready(pos)){notice("แปลงนี้ยังไม่พร้อมเก็บ");return;}checkThreats();int i=growing[pos];int yield=threats[pos]==0?1:0;plots[pos]=0;threats[pos]=0;weedAt[pos]=pestAt[pos]=0;fertilized[pos]=false;goods[i]+=yield;crop+=yield;save();fx("harvest.ogg");notice(yield==0?"เสียผลผลิตจากวัชพืชหรือแมลงที่ไม่ได้กำจัด":"เก็บ"+plants[i]+" 1 ชิ้นแล้ว");});add(root,"ใส่ปุ๋ยแปลงที่เลือก",this::fertilize);add(root,"ถอนวัชพืชแปลงที่เลือก",()->removeThreat(1));add(root,"กำจัดแมลงแปลงที่เลือก",()->removeThreat(2));add(root,"ดูสถานะแปลงที่เลือก",()->notice(plotLabel(pos)));add(root,"ไปขายผลผลิต",()->page(3));break;
+for(int i=0;i<9;i+=3){LinearLayout r=row();for(int j=i;j<i+3;j++){final int k=j;spots[j]=add(r,"แปลง "+(j+1),()->selectPlot(k));}}
+LinearLayout r=row();add(r,"ปลูก",()->{if(plots[pos]!=0||seeds==0){notice("เลือกแปลงว่างและใช้เมล็ด");return;}browse(5,-1,0);});add(r,"รดน้ำ",()->{if(plots[pos]!=1){notice("เลือกแปลงที่ปลูกแล้วและยังไม่ได้รดน้ำ");return;}plots[pos]=System.currentTimeMillis()+(fertilized[pos]?650L:1000L)*seconds(growing[pos]);scheduleThreats(pos);earn(3);save();fx("water.mp3");notice("รดน้ำแล้ว");});add(r,"เก็บเกี่ยว",()->{if(!ready(pos)){notice("แปลงนี้ยังไม่พร้อมเก็บ");return;}checkThreats();int i=growing[pos];int yield=threats[pos]==0?1:0;plots[pos]=0;threats[pos]=0;weedAt[pos]=pestAt[pos]=0;fertilized[pos]=false;goods[i]+=yield;crop+=yield;if(yield>0)earn(8);save();fx("harvest.ogg");notice(yield==0?"เสียผลผลิตจากวัชพืชหรือแมลงที่ไม่ได้กำจัด":"เก็บ"+plants[i]+" 1 ชิ้นแล้ว");});add(root,"ใส่ปุ๋ยแปลงที่เลือก",this::fertilize);add(root,"ถอนวัชพืชแปลงที่เลือก",()->removeThreat(1));add(root,"กำจัดแมลงแปลงที่เลือก",()->removeThreat(2));add(root,"ดูสถานะแปลงที่เลือก",()->notice(plotLabel(pos)));add(root,"ไปขายผลผลิต",()->page(3));break;
 case 3:
-label("ตลาดขายผลผลิต");add(root,"ขายผลผลิตทั้งหมดตามราคาของแต่ละชนิด",()->{if(crop==0){notice("ยังไม่มีผลผลิตให้ขาย");return;}int sold=crop,total=0;for(int i=0;i<goods.length;i++){total+=goods[i]*value(i);goods[i]=0;}money+=total;crop=0;save();fx("sell.ogg");notice("ขาย "+sold+" ชิ้น ได้ "+total+" เหรียญ");});add(root,"กลับไปซื้อเมล็ด",()->browse(1,-1,0));break;
+label("ตลาดขายผลผลิต");add(root,"ขายผลผลิตทั้งหมดตามราคาของแต่ละชนิด",()->{if(crop==0){notice("ยังไม่มีผลผลิตให้ขาย");return;}int sold=crop,total=0;for(int i=0;i<goods.length;i++){total+=goods[i]*value(i);goods[i]=0;}money+=total;crop=0;earn((int)Math.min(Integer.MAX_VALUE,5L*sold));save();fx("sell.ogg");notice("ขาย "+sold+" ชิ้น ได้ "+total+" เหรียญ");});add(root,"กลับไปซื้อเมล็ด",()->browse(1,-1,0));break;
 case 5: label("เลือกเมล็ดสำหรับแปลง "+(pos+1));add(root,"กลับไปจัดการแปลง",()->page(2));choose(5);break;
 default:
 label("ตั้งค่า");Button amb=add(root,"เสียงฟาร์ม",()->{toggleAmbience();page(4);});ambienceButton(amb);add(root,"ออกจากระบบ",this::signOut);label("ซื้อเมล็ด ปลูก รดน้ำ รอเก็บ แล้วขาย");LinearLayout levels=row();add(levels,"ลดเสียงเกม",()->vol(-0.2f));add(levels,"เพิ่มเสียงเกม",()->vol(0.2f));break;
 }incident=label("");incident.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);feedback=label("");feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);draw();}
 void vol(float delta){volume=Math.max(0f,Math.min(1f,volume+delta));p.edit().putFloat("volume",volume).apply();notice("ระดับเสียงเกม "+Math.round(volume*100)+" เปอร์เซ็นต์");}
-String plotLabel(int i){return "แปลง "+(i+1)+" แถว "+(1+i/3)+" ช่อง "+(1+i%3)+(i==pos?" เลือกอยู่":"")+(plots[i]==0?"":" "+plants[growing[i]])+" "+(plots[i]==0?"ว่าง":plots[i]==1?"รอน้ำ":ready(i)?"เก็บได้":"กำลังโต")+(fertilized[i]?" ใส่ปุ๋ยแล้ว":"")+threatLabel(i);}
+String plotLabel(int i){if(i>=owned)return "แปลง "+(i+1)+" แถว 3 ช่อง "+(1+i%3)+" ซื้อ "+plotCost(i)+" เหรียญ ต้องเลเวล "+plotLevel(i)+(i>owned?" และต้องซื้อแปลงก่อนหน้า":"");return "แปลง "+(i+1)+" แถว "+(1+i/3)+" ช่อง "+(1+i%3)+(i==pos?" เลือกอยู่":"")+(plots[i]==0?"":" "+plants[growing[i]])+" "+(plots[i]==0?"ว่าง":plots[i]==1?"รอน้ำ":ready(i)?"เก็บได้":"กำลังโต")+(fertilized[i]?" ใส่ปุ๋ยแล้ว":"")+threatLabel(i);}
 @Override public void onBackPressed(){if(inFarm&&section!=0)navBack();else if(!inFarm&&keypad!=null&&keypad.getVisibility()==View.VISIBLE)keypad.setVisibility(View.GONE);else if(!inFarm&&pinStage){pin="";showLoginStep(false);}else super.onBackPressed();}
 int fertilizer;
 TextView incident;
 final java.util.Random farmRandom=new java.util.Random();
-final boolean[] fertilized=new boolean[6];
-final int[] threats=new int[6];
-final long[] weedAt=new long[6], pestAt=new long[6];
-void loadCare(){fertilizer=p.getInt("fertilizer",0);for(int i=0;i<6;i++){fertilized[i]=p.getBoolean("fertilized_"+i,false);threats[i]=p.getInt("threats_"+i,0);weedAt[i]=p.getLong("weed_at_"+i,0);pestAt[i]=p.getLong("pest_at_"+i,0);}}
-void saveCare(SharedPreferences.Editor e){e.putInt("fertilizer",fertilizer);for(int i=0;i<6;i++)e.putBoolean("fertilized_"+i,fertilized[i]).putInt("threats_"+i,threats[i]).putLong("weed_at_"+i,weedAt[i]).putLong("pest_at_"+i,pestAt[i]);}
+final boolean[] fertilized=new boolean[9];
+final int[] threats=new int[9];
+final long[] weedAt=new long[9], pestAt=new long[9];
+void loadCare(){fertilizer=p.getInt("fertilizer",0);for(int i=0;i<9;i++){fertilized[i]=p.getBoolean("fertilized_"+i,false);threats[i]=p.getInt("threats_"+i,0);weedAt[i]=p.getLong("weed_at_"+i,0);pestAt[i]=p.getLong("pest_at_"+i,0);}}
+void saveCare(SharedPreferences.Editor e){e.putInt("fertilizer",fertilizer);for(int i=0;i<9;i++)e.putBoolean("fertilized_"+i,fertilized[i]).putInt("threats_"+i,threats[i]).putLong("weed_at_"+i,weedAt[i]).putLong("pest_at_"+i,pestAt[i]);}
 String threatLabel(int i){return ((threats[i]&1)!=0?" มีวัชพืช":"")+((threats[i]&2)!=0?" มีแมลงศัตรูพืช":"");}
 long randomThreat(long start,long end){return farmRandom.nextInt(100)<45?start+(end-start)*(20+farmRandom.nextInt(46))/100:0;}
 void scheduleThreats(int i){long now=System.currentTimeMillis();weedAt[i]=randomThreat(now,plots[i]);pestAt[i]=randomThreat(now,plots[i]);}
-void checkThreats(){long now=System.currentTimeMillis();boolean changed=false;for(int i=0;i<6;i++){if(plots[i]<=1)continue;if(weedAt[i]!=0&&weedAt[i]<=now){weedAt[i]=0;threats[i]|=1;changed=true;}if(pestAt[i]!=0&&pestAt[i]<=now){pestAt[i]=0;threats[i]|=2;changed=true;}}if(changed)save();}
+void checkThreats(){long now=System.currentTimeMillis();boolean changed=false;for(int i=0;i<9;i++){if(plots[i]<=1)continue;if(weedAt[i]!=0&&weedAt[i]<=now){weedAt[i]=0;threats[i]|=1;changed=true;}if(pestAt[i]!=0&&pestAt[i]<=now){pestAt[i]=0;threats[i]|=2;changed=true;}}if(changed)save();}
 void buyFertilizer(){if(money<5){notice("เงินไม่พอซื้อปุ๋ย");return;}money-=5;fertilizer++;save();fx("buy.ogg");notice("ซื้อปุ๋ย 1 หน่วยแล้ว");}
 void fertilize(){int i=pos;if(plots[i]==0||ready(i)||fertilized[i]){notice("เลือกแปลงที่ปลูกแล้ว ยังไม่โตเต็มที่ และยังไม่ได้ใส่ปุ๋ย");return;}if(fertilizer==0){notice("ไม่มีปุ๋ย ซื้อได้ที่ร้านค้า");return;}fertilizer--;fertilized[i]=true;if(plots[i]>1){long now=System.currentTimeMillis();plots[i]=now+Math.max(1,(plots[i]-now)*65/100);if(weedAt[i]>now)weedAt[i]=now+(weedAt[i]-now)*65/100;if(pestAt[i]>now)pestAt[i]=now+(pestAt[i]-now)*65/100;}save();fx("fertilize.ogg");notice("ใส่ปุ๋ยแล้ว พืชจะโตเร็วขึ้น");}
-void removeThreat(int flag){checkThreats();if((threats[pos]&flag)==0){notice(flag==1?"แปลงนี้ไม่มีวัชพืช":"แปลงนี้ไม่มีแมลงศัตรูพืช");return;}threats[pos]&=~flag;save();fx(flag==1?"weed.ogg":"pest.ogg");notice(flag==1?"ถอนวัชพืชแล้ว":"กำจัดแมลงแล้ว");}
-boolean ready(int i){return plots[i]>1&&plots[i]<=System.currentTimeMillis();} void save(){android.content.SharedPreferences.Editor e=p.edit().putInt("money",money).putInt("seeds",seeds).putInt("crop",crop);for(int i=0;i<6;i++)e.putLong("plot"+i,plots[i]);saveKinds(e);saveCare(e);e.apply();draw();}
-void draw(){drawClock();String s="เงิน "+money+" เหรียญ · เมล็ด "+seeds+" · ผลผลิต "+crop+" · ปุ๋ย "+fertilizer;String warning="";for(int i=0;i<6;i++)if(threats[i]!=0)warning+=(warning.isEmpty()?"พบปัญหาในฟาร์ม: ":"; ")+"แปลง "+(i+1)+threatLabel(i);if(!warning.contentEquals(incident.getText()))incident.setText(warning);if(!s.contentEquals(stats.getText()))stats.setText(s);if(board==null)return;for(int i=0;i<6;i++){String a=plotLabel(i);if(!a.contentEquals(spots[i].getContentDescription()))spots[i].setContentDescription(a);spots[i].setSelected(i==pos);}board.invalidate();}
+void removeThreat(int flag){checkThreats();if((threats[pos]&flag)==0){notice(flag==1?"แปลงนี้ไม่มีวัชพืช":"แปลงนี้ไม่มีแมลงศัตรูพืช");return;}threats[pos]&=~flag;earn(4);save();fx(flag==1?"weed.ogg":"pest.ogg");notice(flag==1?"ถอนวัชพืชแล้ว":"กำจัดแมลงแล้ว");}
+boolean ready(int i){return plots[i]>1&&plots[i]<=System.currentTimeMillis();} void save(){android.content.SharedPreferences.Editor e=p.edit().putInt("money",money).putInt("seeds",seeds).putInt("crop",crop).putInt("player_xp",xp).putInt("owned_plots",owned);for(int i=0;i<9;i++)e.putLong("plot"+i,plots[i]);saveKinds(e);saveCare(e);e.apply();draw();}
+void draw(){drawClock();String levelText="เลเวล "+level()+" · ค่าประสบการณ์ "+(xp%25)+" จาก 25 ถึงเลเวลถัดไป · รวม "+xp;if(!levelText.contentEquals(progress.getText())){progress.setText(levelText);progress.setContentDescription(levelText);}String s="เงิน "+money+" เหรียญ · เมล็ด "+seeds+" · ผลผลิต "+crop+" · ปุ๋ย "+fertilizer;String warning="";for(int i=0;i<9;i++)if(threats[i]!=0)warning+=(warning.isEmpty()?"พบปัญหาในฟาร์ม: ":"; ")+"แปลง "+(i+1)+threatLabel(i);if(!warning.contentEquals(incident.getText()))incident.setText(warning);if(!s.contentEquals(stats.getText()))stats.setText(s);if(board==null)return;for(int i=0;i<9;i++){String a=plotLabel(i);if(!a.contentEquals(spots[i].getContentDescription()))spots[i].setContentDescription(a);spots[i].setSelected(i==pos);}board.invalidate();}
 class Board extends View {
 final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
-final float[] px={.38f,.60f,.79f,.20f,.46f,.68f},py={.24f,.35f,.55f,.47f,.66f,.81f};
+final float[] px={.38f,.60f,.79f,.20f,.46f,.68f,.20f,.43f,.91f},py={.24f,.35f,.55f,.47f,.66f,.81f,.78f,.91f,.43f};
 Board(Context c){super(c);}
 void oval(Canvas c,int color,float x,float y,float rx,float ry){ink.setColor(color);c.drawOval(x-rx,y-ry,x+rx,y+ry,ink);}
 void scenery(Canvas c,float w,float h){
@@ -122,7 +135,7 @@ ink.setColor(0xff79593f);ink.setStrokeWidth(8);c.drawLine(98,590,98,673,ink);c.d
 }
 protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();scenery(c,w,h);if(night())c.drawColor(0x66334070);java.util.Random rng=new java.util.Random(29);
 
-for(int i:new int[]{0,1,3,2,4,5}){rng.setSeed(810L+i*97L);float x=px[i]*w,y=py[i]*h,rx=w*(.114f+(i%3)*.016f),ry=h*(.072f+(i%2)*.018f);Path pth=new Path();
+for(int i:new int[]{0,1,3,2,4,5,6,7,8}){rng.setSeed(810L+i*97L);float x=px[i]*w,y=py[i]*h,rx=w*(.114f+(i%3)*.016f),ry=h*(.072f+(i%2)*.018f);if(i>=6){rx=w*.066f;ry=h*.049f;}if(i>=owned){oval(c,0xff5b6948,x,y,rx,ry);ink.setColor(0xfffff4d3);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(h*.045f);c.drawText(String.valueOf(i+1),x,y+h*.014f,ink);continue;}Path pth=new Path();
 for(int k=0;k<11;k++){double a=k*Math.PI*2/11;float mul=.78f+rng.nextFloat()*.33f;float xx=x+(float)Math.cos(a)*rx*mul,yy=y+(float)Math.sin(a)*ry*mul;if(k==0)pth.moveTo(xx,yy);else pth.lineTo(xx,yy);}pth.close();c.save();c.translate(0,h*.023f);ink.setColor(0xff4d3c27);c.drawPath(pth,ink);c.restore();ink.setColor(plots[i]>1?0xff6b4830:0xff88623e);c.drawPath(pth,ink);
 c.save();c.clipPath(pth);for(int j=0;j<24;j++){float xx=x+(rng.nextFloat()*2-1)*rx,yy=y+(rng.nextFloat()*2-1)*ry;ink.setColor(j%4==0?0xffb09c75:0xff745236);c.drawOval(xx,yy,xx+w*.012f,yy+h*.021f,ink);}c.restore();
 if(i==pos){ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(Math.max(2,w*.006f));ink.setColor(0xffffdf7a);c.drawPath(pth,ink);ink.setStyle(Paint.Style.FILL);}
