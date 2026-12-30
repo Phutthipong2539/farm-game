@@ -4,7 +4,7 @@
 
 | จุดในโค้ด | รายการค้าง |
 |---|---|
-| `MainActivity.submitLogin()` — บันทึกการเข้าสู่ระบบไม่สำเร็จ (`commit()` คืน false) | แสดงข้อความ แต่แขนงนี้ไม่ได้เรียกเสียงตอบกลับโดยตรง; ปุ่มกดใช้เสียงเดิมแยกต่างหาก |
+| `MainActivity.submitLogin()` — บันทึกการเข้าสู่ระบบไม่สำเร็จ (`commit()` คืน false) | แก้แล้วใน `61b591c`: เรียกเสียง `button.ogg` เดิมผ่าน `playFarmFeedbackCue()` |
 | `MainActivity.playOnlineAudioCue(OnlineAudioEvent)` | มีการจับคู่เหตุการณ์กับเสียงเดิม แต่ยังไม่มีตัวเรียกจากบริการออนไลน์ จึงยังยืนยันการเล่นจริงไม่ได้ |
 | `MainActivity.onlineFriendPresence(...)` และ `OnlineFriendPresence.openFriendMap()` / `walkToFriend()` | มีทางส่งเสียงเดิมเข้าแอปแล้ว แต่ยังไม่มีหน้าจอหรือบริการจริงเรียกตัวเชื่อมนี้ |
 
