@@ -613,7 +613,7 @@ void creditDraftAmount(String scope,int audience){
  android.widget.EditText amount=new android.widget.EditText(this);amount.setSingleLine(true);amount.setHint("จำนวนเงินบาทต่อบัญชี");amount.setInputType(8194);
  amount.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});fields.addView(amount);
  android.app.AlertDialog form=new android.app.AlertDialog.Builder(this).setTitle(scope+" · ร่างในเครื่อง").setView(fields).setPositiveButton("ดูร่าง",null).setNegativeButton("ยกเลิก",this::playDialogClose).create();
- form.setOnShowListener(d->form.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+ form.setOnShowListener(d->{Button preview=form.getButton(android.app.AlertDialog.BUTTON_POSITIVE);preview.setSoundEffectsEnabled(false);preview.setFilterTouchesWhenObscured(true);preview.setOnClickListener(v->{
   String value=amount.getText().toString().trim();
   if(!value.matches("[0-9]{1,9}([.][0-9]{1,2})?")){amount.setError("ใช้เลขจำนวนเงินไม่เกินสองตำแหน่งทศนิยม");playFarmFeedbackCue();return;}
   java.math.BigDecimal baht=new java.math.BigDecimal(value).setScale(2);
@@ -622,11 +622,11 @@ void creditDraftAmount(String scope,int audience){
   if(audience==2){form.dismiss();techMessage("ร่าง LINE เท่านั้น",scope+" · "+baht.toPlainString()+" บาท · ไม่ได้เชื่อม LINE หรือแจกเครดิต");return;}
   String account=p.getString("phone","");
   if(account.isEmpty()||(single&&!account.equals(target.getText().toString().trim()))){target.setError("ไม่พบบัญชีนี้ในเครื่อง");playFarmFeedbackCue();return;}
-  form.dismiss();new android.app.AlertDialog.Builder(this).setTitle("ยืนยันแจกเครดิตในเกม")
+  playFarmFeedbackCue();form.dismiss();new android.app.AlertDialog.Builder(this).setTitle("ยืนยันแจกเครดิตในเกม")
    .setMessage(baht.toPlainString()+" บาท · 1 บัญชีในเครื่อง · ไม่ใช่การโอนเงินจริง")
-   .setPositiveButton("ยืนยันด้วยการล็อกหน้าจอ",(dialog,w)->authorizeLocalCredit(baht.movePointRight(2).longValueExact(),account))
+   .setPositiveButton("ยืนยันด้วยการล็อกหน้าจอ",(dialog,w)->{playFarmFeedbackCue();authorizeLocalCredit(baht.movePointRight(2).longValueExact(),account);})
    .setNegativeButton("ยกเลิก",this::playDialogClose).show();
- }));form.show();
+ });});form.show();
 }
 static final int LOCAL_CREDIT_AUTH=4121;
 long pendingCreditSatang;
