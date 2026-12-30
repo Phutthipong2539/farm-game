@@ -377,26 +377,26 @@ void farmProblems(){
 void showFarmProblem(int i){
  android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this).setTitle(PROBLEM_NAMES[i]).setMessage(PROBLEM_HELP[i]).setNegativeButton("กลับ",(d,w)->farmProblems());
  switch(i){
- case 0:dialog.setNeutralButton("ระบายน้ำแฉะ",(d,w)->drainWetPlot()).setMessage(PROBLEM_HELP[i]+"\nแปลงที่เลือก: "+plotLabel(pos)+"\nความชื้น "+plotMoisture(pos)+"% · น้ำสำรอง "+tank()+"/100").setPositiveButton("รดน้ำด้วยระบบเดิม",(d,w)->waterAll());break;
- case 1:dialog.setNeutralButton("ปลูกพืชไล่แมลงรอบแปลง",(d,w)->plantRepellent()).setPositiveButton("เลือกปริมาณสารในเกม",(d,w)->pestDosePanel());break;
- case 2:dialog.setNeutralButton("ไถถอนวัชพืช",(d,w)->tractorWeed()).setPositiveButton("ถอนวัชพืชในแปลงที่พบ",(d,w)->autoRemoveThreat(1));break;
- case 3:dialog.setPositiveButton("วางแผนหมุนเวียนพืช",(d,w)->rotationPanel()).setNeutralButton("ทำปุ๋ยอินทรีย์",(d,w)->recyclePanel());break;
- case 4:dialog.setPositiveButton("สร้างรั้วกันสัตว์ป่า",(d,w)->buildWildFence());break;
- case 5:dialog.setPositiveButton("พาไปพบสัตวแพทย์",(d,w)->vetPanel()).setNeutralButton("จัดคอกแยก",(d,w)->isolationPanel());break;
- case 17:dialog.setPositiveButton("ตรวจอาหารสัตว์",(d,w)->feedQualityPanel()).setNeutralButton("ตรวจสุขภาพ",(d,w)->animalScan());break;
- case 6:dialog.setPositiveButton("ตรวจและซ่อมรถไถ",(d,w)->tractorRepair());break;
- case 7:dialog.setPositiveButton("จัดการบ่อเก็บน้ำ",(d,w)->pondPanel()).setNeutralButton(p.getBoolean("water_saver",false)?"ปิดโหมดประหยัดน้ำ":"เปิดโหมดประหยัดน้ำ",(d,w)->{boolean enabled=!p.getBoolean("water_saver",false);p.edit().putBoolean("water_saver",enabled).apply();notice(enabled?"ประหยัดน้ำ: ใช้ 7 หน่วยต่อแปลง":"กลับมาใช้น้ำ 10 หน่วยต่อแปลง");});break;
- case 8:dialog.setPositiveButton("ย้ายสัตว์ขึ้นที่สูง",(d,w)->elevateAnimals()).setNeutralButton("ยกแปลงที่เลือก",(d,w)->raiseSelectedPlot());break;
- case 9:dialog.setPositiveButton("ห้องเย็น",(d,w)->coldPanel()).setNeutralButton("ไปแปรรูป",(d,w)->walkArea(2));break;
- case 10:dialog.setPositiveButton("ซ่อมโรงเรือน",(d,w)->repairGreenhouse()).setNeutralButton("ย้ายพืชไปแปลงยกสูง",(d,w)->transplantPanel(true));break;
- case 12:dialog.setMessage(PROBLEM_HELP[i]+"\nราคาแปรตามรอบวันในเกม · "+new String[]{"ราคาต่ำ","ราคาปกติ","ราคาสูง"}[(int)Math.floorMod(powerDay(),3L)]).setPositiveButton("เดินไปอาคารแปรรูป",(d,w)->walkArea(2));break;
- case 11:dialog.setPositiveButton("ทำความสะอาดคอก",(d,w)->cleanPens());break;
- case 13:dialog.setPositiveButton("ตรวจการงอก",(d,w)->germinationPanel());break;
- case 14:dialog.setPositiveButton("ตัดกิ่งบังแสง",(d,w)->trimShade()).setNeutralButton("ย้ายไปแปลงที่แสงดีกว่า",(d,w)->transplantPanel(false));break;
- case 15:dialog.setPositiveButton("เครื่องปั่นสำรอง",(d,w)->generatorPanel()).setNeutralButton("ตรวจแบตเตอรี่",(d,w)->powerControls());break;
- case 16:dialog.setPositiveButton("ซ่อมและล้างทางเดิน",(d,w)->repairPath());break;
- case 18:dialog.setPositiveButton("ดูพืชขายเร็ว",(d,w)->fastCashPanel()).setNeutralButton("ดูบัญชี",(d,w)->farmLedger());break;
- case 19:dialog.setNeutralButton("ผังแปลง",(d,w)->plotPlanner()).setMessage(PROBLEM_HELP[i]+"\nใช้งานได้ "+owned+"/"+plots.length+" แปลง · พร้อมปลูก "+plantableCount()+" แปลง").setPositiveButton(owned<plots.length?"ดูแปลงที่ขยายได้":"กลับไปจัดแปลง",(d,w)->{fx("button.ogg");page(2);if(owned<plots.length)selectPlot(owned);});break;
+ case 0:dialog.setNeutralButton("ระบายน้ำแฉะ",(d,w)->{playFarmFeedbackCue();drainWetPlot();}).setMessage(PROBLEM_HELP[i]+"\nแปลงที่เลือก: "+plotLabel(pos)+"\nความชื้น "+plotMoisture(pos)+"% · น้ำสำรอง "+tank()+"/100").setPositiveButton("รดน้ำด้วยระบบเดิม",(d,w)->{playFarmFeedbackCue();waterAll();});break;
+ case 1:dialog.setNeutralButton("ปลูกพืชไล่แมลงรอบแปลง",(d,w)->{playFarmFeedbackCue();plantRepellent();}).setPositiveButton("เลือกปริมาณสารในเกม",(d,w)->{playFarmFeedbackCue();pestDosePanel();});break;
+ case 2:dialog.setNeutralButton("ไถถอนวัชพืช",(d,w)->{playFarmFeedbackCue();tractorWeed();}).setPositiveButton("ถอนวัชพืชในแปลงที่พบ",(d,w)->{playFarmFeedbackCue();autoRemoveThreat(1);});break;
+ case 3:dialog.setPositiveButton("วางแผนหมุนเวียนพืช",(d,w)->{playFarmFeedbackCue();rotationPanel();}).setNeutralButton("ทำปุ๋ยอินทรีย์",(d,w)->{playFarmFeedbackCue();recyclePanel();});break;
+ case 4:dialog.setPositiveButton("สร้างรั้วกันสัตว์ป่า",(d,w)->{playFarmFeedbackCue();buildWildFence();});break;
+ case 5:dialog.setPositiveButton("พาไปพบสัตวแพทย์",(d,w)->{playFarmFeedbackCue();vetPanel();}).setNeutralButton("จัดคอกแยก",(d,w)->{playFarmFeedbackCue();isolationPanel();});break;
+ case 17:dialog.setPositiveButton("ตรวจอาหารสัตว์",(d,w)->{playFarmFeedbackCue();feedQualityPanel();}).setNeutralButton("ตรวจสุขภาพ",(d,w)->{playFarmFeedbackCue();animalScan();});break;
+ case 6:dialog.setPositiveButton("ตรวจและซ่อมรถไถ",(d,w)->{playFarmFeedbackCue();tractorRepair();});break;
+ case 7:dialog.setPositiveButton("จัดการบ่อเก็บน้ำ",(d,w)->{playFarmFeedbackCue();pondPanel();}).setNeutralButton(p.getBoolean("water_saver",false)?"ปิดโหมดประหยัดน้ำ":"เปิดโหมดประหยัดน้ำ",(d,w)->{boolean enabled=!p.getBoolean("water_saver",false);p.edit().putBoolean("water_saver",enabled).apply();notice(enabled?"ประหยัดน้ำ: ใช้ 7 หน่วยต่อแปลง":"กลับมาใช้น้ำ 10 หน่วยต่อแปลง");});break;
+ case 8:dialog.setPositiveButton("ย้ายสัตว์ขึ้นที่สูง",(d,w)->{playFarmFeedbackCue();elevateAnimals();}).setNeutralButton("ยกแปลงที่เลือก",(d,w)->{playFarmFeedbackCue();raiseSelectedPlot();});break;
+ case 9:dialog.setPositiveButton("ห้องเย็น",(d,w)->{playFarmFeedbackCue();coldPanel();}).setNeutralButton("ไปแปรรูป",(d,w)->{playFarmFeedbackCue();walkArea(2);});break;
+ case 10:dialog.setPositiveButton("ซ่อมโรงเรือน",(d,w)->{playFarmFeedbackCue();repairGreenhouse();}).setNeutralButton("ย้ายพืชไปแปลงยกสูง",(d,w)->{playFarmFeedbackCue();transplantPanel(true);});break;
+ case 12:dialog.setMessage(PROBLEM_HELP[i]+"\nราคาแปรตามรอบวันในเกม · "+new String[]{"ราคาต่ำ","ราคาปกติ","ราคาสูง"}[(int)Math.floorMod(powerDay(),3L)]).setPositiveButton("เดินไปอาคารแปรรูป",(d,w)->{playFarmFeedbackCue();walkArea(2);});break;
+ case 11:dialog.setPositiveButton("ทำความสะอาดคอก",(d,w)->{playFarmFeedbackCue();cleanPens();});break;
+ case 13:dialog.setPositiveButton("ตรวจการงอก",(d,w)->{playFarmFeedbackCue();germinationPanel();});break;
+ case 14:dialog.setPositiveButton("ตัดกิ่งบังแสง",(d,w)->{playFarmFeedbackCue();trimShade();}).setNeutralButton("ย้ายไปแปลงที่แสงดีกว่า",(d,w)->{playFarmFeedbackCue();transplantPanel(false);});break;
+ case 15:dialog.setPositiveButton("เครื่องปั่นสำรอง",(d,w)->{playFarmFeedbackCue();generatorPanel();}).setNeutralButton("ตรวจแบตเตอรี่",(d,w)->{playFarmFeedbackCue();powerControls();});break;
+ case 16:dialog.setPositiveButton("ซ่อมและล้างทางเดิน",(d,w)->{playFarmFeedbackCue();repairPath();});break;
+ case 18:dialog.setPositiveButton("ดูพืชขายเร็ว",(d,w)->{playFarmFeedbackCue();fastCashPanel();}).setNeutralButton("ดูบัญชี",(d,w)->{playFarmFeedbackCue();farmLedger();});break;
+ case 19:dialog.setNeutralButton("ผังแปลง",(d,w)->{playFarmFeedbackCue();plotPlanner();}).setMessage(PROBLEM_HELP[i]+"\nใช้งานได้ "+owned+"/"+plots.length+" แปลง · พร้อมปลูก "+plantableCount()+" แปลง").setPositiveButton(owned<plots.length?"ดูแปลงที่ขยายได้":"กลับไปจัดแปลง",(d,w)->{fx("button.ogg");page(2);if(owned<plots.length)selectPlot(owned);});break;
  }dialog.show();
 }
 void isolationPanel(){fx("button.ogg");
