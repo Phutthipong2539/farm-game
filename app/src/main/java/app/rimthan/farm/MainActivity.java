@@ -207,7 +207,7 @@ void addPlotTagDialog(int plot,String tag){
 }
 void walkZones(){
  String[] areas={"แปลงผัก","สวนไม้ผล","กลางทุ่งนา"};int[] pages={2,21,22};
- new android.app.AlertDialog.Builder(this).setTitle("เดินไปพื้นที่ฟาร์ม").setItems(areas,(d,i)->{if(p.getBoolean("farm_path_damaged",false)&&section!=pages[i]){notice("เส้นทางเสียหาย ต้องซ่อมก่อนเดิน");return;}fx("walk.mp3");page(pages[i]);}).setNegativeButton("ปิด",null).show();
+ new android.app.AlertDialog.Builder(this).setTitle("เดินไปพื้นที่ฟาร์ม").setItems(areas,(d,i)->{playFarmFeedbackCue();if(p.getBoolean("farm_path_damaged",false)&&section!=pages[i]){notice("เส้นทางเสียหาย ต้องซ่อมก่อนเดิน");return;}fx("walk.mp3");page(pages[i]);}).setNegativeButton("ปิด",null).show();
 }
 void orchardPage(){
  label("สวนไม้ผล · แปลงที่ปลูกไม้ผลแล้ว");boolean any=false;
@@ -355,7 +355,7 @@ static final String[] PROBLEM_NAMES={"พืชเหี่ยวเฉา","แ
 static final String[] PROBLEM_HELP={"ตรวจดินก่อน หากแห้งให้รดน้ำ หากแฉะให้ระบายน้ำ","พืชไล่แมลงเป็นทางเลือกธรรมชาติ หรือกำจัดแมลงในแปลงที่พบ","ถอนหรือไถถอนวัชพืชก่อนแย่งธาตุอาหาร","หมุนเวียนชนิดพืชและเติมปุ๋ยอินทรีย์","ใช้รั้วหรือสุนัขเฝ้าฟาร์ม","แยกสัตว์ป่วยและพาไปพบสัตวแพทย์","หยุดเครื่องและซ่อมก่อนใช้ใหม่","สำรองน้ำและลดการใช้น้ำ","ระบายน้ำ ยกแปลง และย้ายสัตว์ไปที่สูง","เก็บเย็นหรือแปรรูปทันที","ซ่อมโรงเรือนและย้ายพืชบอบบางไปที่ปลอดภัย","ทำความสะอาดคอกเพื่อป้องกันโรค","แปรรูปหรือรอราคาฟื้น","ตรวจคุณภาพเมล็ด ดิน และอุณหภูมิ","ตัดกิ่งที่บังแสงหรือย้ายไปบริเวณแดดดี","ใช้โซลาร์หรือเครื่องปั่นไฟสำรอง","ซ่อมและทำความสะอาดทางเดิน","ตรวจอาหารและสุขภาพสัตว์","ลดรายจ่ายและเลือกพืชที่ขายได้ไว","จัดสรรแปลงเดิมให้คุ้มก่อนขยายพื้นที่ หากพร้อมจึงซื้อแปลงถัดไป"};
 void farmProblems(){
  String[] entries=new String[PROBLEM_NAMES.length];for(int i=0;i<entries.length;i++)entries[i]=(i+1)+". "+PROBLEM_NAMES[i];
- new android.app.AlertDialog.Builder(this).setTitle("แก้ปัญหาในฟาร์ม ชุดที่ 1").setItems(entries,(d,i)->showFarmProblem(i)).setNegativeButton("ปิด",null).show();
+ new android.app.AlertDialog.Builder(this).setTitle("แก้ปัญหาในฟาร์ม ชุดที่ 1").setItems(entries,(d,i)->{playFarmFeedbackCue();showFarmProblem(i);}).setNegativeButton("ปิด",null).show();
 }
 void showFarmProblem(int i){
  android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this).setTitle(PROBLEM_NAMES[i]).setMessage(PROBLEM_HELP[i]).setNegativeButton("กลับ",(d,w)->farmProblems());
@@ -520,7 +520,7 @@ void settingsCategory(int i,String title){switch(i){
 void profileSettings(){android.widget.EditText input=new android.widget.EditText(this);input.setSingleLine(true);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});input.setHint("ชื่อที่แสดงในเครื่อง");input.setText(p.getString("local_display_name",""));new android.app.AlertDialog.Builder(this).setTitle("โปรไฟล์").setView(input).setPositiveButton("บันทึก",(d,w)->{p.edit().putString("local_display_name",input.getText().toString().trim()).apply();page(4);}).setNegativeButton("ยกเลิก",null).show();}
 void soundSettings(){
  String[] labels=new String[PREF_SOUNDS.length+1];labels[0]="เสียงรวม · "+Math.round(volume*100)+"%";for(int i=0;i<PREF_SOUNDS.length;i++)labels[i+1]=SOUND_LABELS[i]+" · "+(p.getBoolean("sound_on_"+PREF_SOUNDS[i],true)?soundPercent(PREF_SOUNDS[i])+"%":"ปิด");
- new android.app.AlertDialog.Builder(this).setTitle("เสียงบันทึกจริง · ไม่มีดนตรี").setItems(labels,(d,i)->adjustSound(i-1)).setNeutralButton("การส่งเสียง",(d,w)->techMessage("สเตอริโอ / โมโน","ใช้ช่องเสียงซ้ายและขวาของไฟล์ตามที่อุปกรณ์รองรับ ระบบเสียง Android จัดการเอาต์พุตอุปกรณ์ช่องเดียว")).setNegativeButton("ปิด",null).show();
+ new android.app.AlertDialog.Builder(this).setTitle("เสียงบันทึกจริง · ไม่มีดนตรี").setItems(labels,(d,i)->{playFarmFeedbackCue();adjustSound(i-1);}).setNeutralButton("การส่งเสียง",(d,w)->techMessage("สเตอริโอ / โมโน","ใช้ช่องเสียงซ้ายและขวาของไฟล์ตามที่อุปกรณ์รองรับ ระบบเสียง Android จัดการเอาต์พุตอุปกรณ์ช่องเดียว")).setNegativeButton("ปิด",null).show();
 }
 void adjustSound(int index){
  String key=index<0?null:PREF_SOUNDS[index];int current=index<0?Math.round(volume*100):soundPercent(key);
@@ -590,7 +590,7 @@ String localCreditBaht(){return java.math.BigDecimal.valueOf(p.getLong("local_cr
 void creditDraftPanel(){
  playFarmFeedbackCue();
  String[] targets={"รายบัญชีฟาร์ม","ทุกบัญชี","รายบัญชี LINE ที่เชื่อมแล้ว"};
- new android.app.AlertDialog.Builder(this).setTitle("เครดิตในเกม · ยอด "+localCreditBaht()+" บาท").setItems(targets,(d,i)->creditDraftAmount(targets[i],i)).setNegativeButton("ปิด",null).show();
+ new android.app.AlertDialog.Builder(this).setTitle("เครดิตในเกม · ยอด "+localCreditBaht()+" บาท").setItems(targets,(d,i)->{playFarmFeedbackCue();creditDraftAmount(targets[i],i);}).setNegativeButton("ปิด",null).show();
 }
 void creditDraftAmount(String scope,int audience){
  boolean single=audience!=1;
