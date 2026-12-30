@@ -39,12 +39,14 @@ long lastActionCue=-1000L;
 void playDialogClose(android.content.DialogInterface dialog,int which){fx("button.ogg");}
 void fx(String f){
  float v=soundLevel(f);if(v<=0)return;
+ boolean buttonCue="button.ogg".equals(f);
+ if(buttonCue&&android.os.SystemClock.elapsedRealtime()-lastActionCue<=180L)return;
  Integer id=sample.get(f);
  if(id==null||!readyAudioSamples.contains(id)){
   if(f.startsWith("tractor-")&&!f.equals("tractor-done.ogg"))return;
   id=sample.get("button.ogg");v=Math.min(v,soundLevel("button.ogg"));
  }
- if(id!=null&&readyAudioSamples.contains(id)&&v>0&&audio.play(id,v,v,1,0,1f)!=0&&!"button.ogg".equals(f))lastActionCue=android.os.SystemClock.elapsedRealtime();
+ if(id!=null&&readyAudioSamples.contains(id)&&v>0&&audio.play(id,v,v,1,0,1f)!=0)lastActionCue=android.os.SystemClock.elapsedRealtime();
 }
 public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();h.post(tick);} protected void onDestroy(){pin="";h.removeCallbacksAndMessages(null);if(audio!=null)audio.release();super.onDestroy();}
 void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(darkFarm()?0xff242b25:0xfff7eedb);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setTextColor(darkFarm()?0xfff0edde:0xff29372c);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setFilterTouchesWhenObscured(true);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(darkFarm()?0xff425744:0xffd7dfc1));b.setTextColor(darkFarm()?0xfff8f3e6:0xff203624);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("button.ogg");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
@@ -181,7 +183,7 @@ void collectAnimal(int i){if(!gateOpen()){notice("ประตูคอกปิ
 void animalMarket(){for(int i=0;i<petOwned.length;i++){final int n=i;add(root,"ขาย"+PRODUCT[i]+" ชิ้นละ "+PRODUCT_PRICE[i]+" บาทในเกม",()->{if(animalGoods[n]==0){notice("ยังไม่มี"+PRODUCT[n]+"ให้ขาย");return;}if(money>Integer.MAX_VALUE-PRODUCT_PRICE[n]){notice("บาทในเกมเต็ม");return;}animalGoods[n]--;farmMoney((PRODUCT_PRICE[n]));save();fx("sell.ogg");notice("ขาย"+PRODUCT[n]+"แล้ว เหลือ "+animalGoods[n]+" ชิ้น");});}}
 
 void notice(String text){feedback.setText(text);recordFarmEvent(text);}
-void playFarmFeedbackCue(){long now=android.os.SystemClock.elapsedRealtime();if(now-lastActionCue>180L){lastActionCue=now;fx("button.ogg");}}
+void playFarmFeedbackCue(){fx("button.ogg");}
 // Only validated events may use this local audio mapping; no online transport is active.
 enum OnlineAudioEvent { JOIN, LEAVE, MESSAGE, SYNC_DONE, SYNC_ERROR, FRIEND_MAP, WALK_STARTED, WALK_FAILED, LOCK_NOTICE, CREDIT_APPLIED }
 void playOnlineAudioCue(OnlineAudioEvent event){
@@ -894,7 +896,7 @@ void androidAlertPanel(){fx("button.ogg");
  p.edit().putBoolean("farm_android_alerts",!on).apply();if(on)return;
  if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},411);return;}
  postFarmAlert("เปิดแจ้งเตือนฟาร์มแล้ว");
- }).setNeutralButton("ตั้งค่า Android",(d,w)->startActivity(new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()))).setNegativeButton("ปิด",this::playDialogClose).show();
+ }).setNeutralButton("ตั้งค่า Android",(d,w)->{fx("button.ogg");startActivity(new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}).setNegativeButton("ปิด",this::playDialogClose).show();
 }
 @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==411&&results.length>0){fx("button.ogg");if(results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)postFarmAlert("เปิดแจ้งเตือนฟาร์มแล้ว");}}
 void postFarmAlert(String text){
