@@ -615,9 +615,22 @@ void varietyHistory(){
  if(text.length()==0)text.append("ยังไม่มีประวัติหลังเปิดใช้ระบบนี้");
  new android.app.AlertDialog.Builder(this).setTitle("ประวัติพันธุ์พืชที่ปลูก").setMessage(text).setPositiveButton("ปิด",null).show();
 }
+long coinWindowStart=-1,coinWindowIncome;
+int coinWindowCredits;
+boolean coinWindowReported;
+void observeCoinCredit(int delta){
+ if(delta<=0)return;
+ long now=android.os.SystemClock.elapsedRealtime();
+ if(coinWindowStart<0||now-coinWindowStart>=10000L){coinWindowStart=now;coinWindowIncome=0;coinWindowCredits=0;coinWindowReported=false;}
+ coinWindowIncome+=delta;if(coinWindowCredits<Integer.MAX_VALUE)coinWindowCredits++;
+ // Advisory only: legitimate rapid sales must not lock out the player.
+ if(!coinWindowReported&&(coinWindowIncome>=10000L||coinWindowCredits>=40)){
+  coinWindowReported=true;logIncident("LOCAL_COIN_BURST","money","advisory_local_window");
+ }
+}
 void farmMoney(int delta){
  long balance=(long)money+delta;if(balance<0||balance>Integer.MAX_VALUE){logIncident("LOCAL_COIN_RANGE_REJECTED","money","transaction_validation");return;}
- money=(int)balance;
+ money=(int)balance;observeCoinCredit(delta);
  String key=delta>=0?"farm_income":"farm_expense";
  long prior=p.getLong(key,0),amount=Math.abs((long)delta);
  p.edit().putLong(key,prior+Math.min(amount,Long.MAX_VALUE-prior)).apply();
