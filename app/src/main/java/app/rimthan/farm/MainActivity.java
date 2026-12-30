@@ -185,6 +185,9 @@ void animalMarket(){for(int i=0;i<petOwned.length;i++){final int n=i;add(root,"à
 void notice(String text){feedback.setText(text);recordFarmEvent(text);}
 void playFarmFeedbackCue(){fx("button.ogg");}
 // Only validated events may use this local audio mapping; no online transport is active.
+OnlineFriendPresence onlineFriendPresence(OnlineFriendPresence.Feed feed, OnlineFriendPresence.Walker walker){
+ return new OnlineFriendPresence(feed,walker,asset->runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())fx(asset);}));
+}
 enum OnlineAudioEvent { JOIN, LEAVE, MESSAGE, SYNC_DONE, SYNC_ERROR, FRIEND_MAP, WALK_STARTED, WALK_FAILED, LOCK_NOTICE, CREDIT_APPLIED }
 void playOnlineAudioCue(OnlineAudioEvent event){
  if(event==null)return;
