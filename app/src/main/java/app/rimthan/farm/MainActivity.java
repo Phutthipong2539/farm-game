@@ -22,7 +22,7 @@ int farmPhase(){long epoch=p.getLong("ambience_epoch",0);return epoch==0?0:(int)
 void drawClock(){int phase=farmPhase(),slot=phase/300000;int minute=(FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440;String time=String.format(java.util.Locale.ROOT,"เวลาในเกม %02d:%02d น.",minute/60,minute%60);if(!time.contentEquals(farmClock.getText()))farmClock.setText(time);}
 static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;Board board;Button[] spots=new Button[9];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[9];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(inFarm&&stats!=null){tickSoil();checkThreats();tickOrder();draw();}h.postDelayed(this,1000);}};
 android.media.SoundPool audio; final java.util.HashMap<String,Integer> sample=new java.util.HashMap<>();
-void initAudio(){audio=new android.media.SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build()).build(); audio.setOnLoadCompleteListener((pool,id,status)->{Integer launch=sample.get("launch.ogg");if(status==0&&launch!=null&&id==launch)fx("launch.ogg");}); for(String f:new String[]{"chicken.ogg","cow.ogg","launch.ogg","button.ogg","plant.ogg","water.mp3","harvest.ogg","buy.ogg","sell.ogg","fertilize.ogg","weed.ogg","pest.ogg","tractor-start.ogg","tractor-stop.ogg","tractor-engine.ogg","tractor-plow.ogg","tractor-done.ogg","walk.ogg","credit-grant.ogg"})try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f)){sample.put(f,audio.load(fd,1));}catch(java.io.IOException ex){android.util.Log.w("FarmAudio","Missing asset: "+f,ex);}}
+void initAudio(){audio=new android.media.SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build()).build(); audio.setOnLoadCompleteListener((pool,id,status)->{Integer launch=sample.get("launch.ogg");if(status==0&&launch!=null&&id==launch)fx("launch.ogg");}); for(String f:new String[]{"chicken.ogg","cow.ogg","launch.ogg","button.ogg","plant.ogg","water.mp3","harvest.ogg","buy.ogg","sell.ogg","fertilize.ogg","weed.ogg","pest.ogg","tractor-start.ogg","tractor-stop.ogg","tractor-engine.ogg","tractor-plow.mp3","tractor-done.ogg","walk.mp3","credit-grant.ogg"})try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f)){sample.put(f,audio.load(fd,1));}catch(java.io.IOException ex){android.util.Log.w("FarmAudio","Missing asset: "+f,ex);}}
 void fx(String f){Integer id=sample.get(f);if(id!=null&&volume>0)audio.play(id,volume,volume,1,0,1f);}
 public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();h.post(tick);} protected void onDestroy(){h.removeCallbacks(tick);if(audio!=null)audio.release();super.onDestroy();}
 void screen(){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("button.ogg");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
@@ -106,7 +106,7 @@ int orderXp(){return 8*(units[0]+units[1]+units[2]);}
 void tickOrder(){if(order[0]<0&&System.currentTimeMillis()>=nextOrder){java.util.ArrayList<Integer> pool=new java.util.ArrayList<>();for(int i=0;i<itemCount();i++)if(canProduce(i))pool.add(i);for(int n=0;n<Math.min(3,orderSlots())&&!pool.isEmpty();n++){order[n]=pool.remove(customers.nextInt(pool.size()));units[n]=1+customers.nextInt(level()>=3?3:2);}save();notice(orderReady()?"มีออเดอร์ใหม่ ส่งได้แล้ว":"มีออเดอร์ใหม่ที่กระดาน");return;}boolean ready=orderReady();if(ready&&!orderWasReady)notice("สินค้าครบแล้ว ส่งออเดอร์ได้");orderWasReady=ready;}
 void finishOrder(boolean send){if(order[0]<0){notice("ยังไม่มีออเดอร์");return;}int coins=0,x=0;if(send){if(!orderReady()){notice("สินค้ายังไม่ครบ");return;}coins=orderCoins();x=orderXp();if(money>Integer.MAX_VALUE-coins){notice("เหรียญเต็ม");return;}for(int n=0;n<3;n++)if(order[n]>=0)takeItem(order[n],units[n]);money+=coins;earn(x);goalEvent(4);fx("sell.ogg");}java.util.Arrays.fill(order,-1);java.util.Arrays.fill(units,0);nextOrder=System.currentTimeMillis()+ORDER_WAIT;orderWasReady=false;save();notice(send?"ส่งออเดอร์แล้ว ได้ "+coins+" เหรียญ และ "+x+" XP":"ปฏิเสธออเดอร์แล้ว รออีก 60 วินาที");}
 void updateOrderStatus(){if(orderStatus==null)return;StringBuilder text=new StringBuilder();if(order[0]<0){text.append("รอออเดอร์ใหม่ ").append(Math.max(0,(nextOrder-System.currentTimeMillis()+999)/1000)).append(" วินาที");}else{for(int n=0;n<3;n++)if(order[n]>=0)text.append(itemName(order[n])).append(" ต้องการ ").append(units[n]).append(" มี ").append(itemStock(order[n])).append(" ชิ้น\n");text.append("รางวัล ").append(orderCoins()).append(" เหรียญ และ ").append(orderXp()).append(" XP");if(orderReady())text.append(" · พร้อมส่ง");}if(!text.toString().contentEquals(orderStatus.getText()))orderStatus.setText(text);}
-void marketStall(){label("แผงตลาด · ผลผลิตจากแปลง สัตว์ และอาคารแปรรูป");boolean any=false;for(int i=0;i<itemCount();i++){final int id=i;if(itemStock(i)<=0)continue;any=true;add(root,"ขาย"+itemName(i)+" หนึ่งชิ้น "+itemPrice(i)+" เหรียญ · มี "+itemStock(i),()->{int price=itemPrice(id);if(itemStock(id)<=0)return;if(money>Integer.MAX_VALUE-price){notice("เหรียญเต็ม");return;}takeItem(id,1);money+=price;if(id<plants.length)earn(5);save();page(3);fx("sell.ogg");notice("ขาย"+itemName(id)+"แล้ว");});}if(!any)label("ยังไม่มีสินค้าให้ขาย");add(root,"กลับฟาร์ม",()->page(2));}
+void marketStall(){label("แผงตลาด · ผลผลิตจากแปลง สัตว์ และอาคารแปรรูป");boolean any=false;for(int i=0;i<itemCount();i++){final int id=i;if(itemStock(i)<=0)continue;any=true;add(root,"ขาย"+itemName(i)+" หนึ่งชิ้น "+itemPrice(i)+" เหรียญ · มี "+itemStock(i),()->{int price=itemPrice(id);if(itemStock(id)<=0)return;if(money>Integer.MAX_VALUE-price){notice("เหรียญเต็ม");return;}takeItem(id,1);money+=price;if(id<plants.length)earn(5);save();page(3);fx("sell.ogg");notice("ขาย"+itemName(id)+"แล้ว");});}if(!any)label("ยังไม่มีสินค้าให้ขาย");add(root,"กลับลานค้าขาย",()->page(11));}
 
 void loadFactories(){for(int i=0;i<3;i++){factoryOwned[i]=p.getBoolean("factory_owned_"+i,false);factoryDue[i]=p.getLong("factory_due_"+i,0);processed[i]=p.getInt("processed_"+i,0);}}
 void saveFactories(SharedPreferences.Editor e){for(int i=0;i<3;i++)e.putBoolean("factory_owned_"+i,factoryOwned[i]).putLong("factory_due_"+i,factoryDue[i]).putInt("processed_"+i,processed[i]);}
@@ -135,7 +135,20 @@ void animalMarket(){for(int i=0;i<2;i++){final int n=i;add(root,"ขาย"+PROD
 
 void notice(String text){feedback.setText(text);}
 void navBack(){group=-1;sheet=0;page(0);}
-void page(int page){section=page;board=null;orderStatus=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);farmClock=label("");stats=label("");progress=label("");progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);switch(page){
+static final int[] AREA_PAGES={2,9,10,11};
+static final String[] AREA_NAMES={"แปลงปลูก","คอกสัตว์","อาคารแปรรูป","ลานค้าขาย"};
+int farmAreaIndex(int page){for(int i=0;i<AREA_PAGES.length;i++)if(AREA_PAGES[i]==page)return i;return -1;}
+void farmAreaNav(int page){
+ int i=farmAreaIndex(page);
+ TextView area=label("พื้นที่ปัจจุบัน: "+AREA_NAMES[i]);if(Build.VERSION.SDK_INT>=28)area.setAccessibilityHeading(true);
+ if(i>0)add(root,"เดินกลับไป"+AREA_NAMES[i-1],()->walkArea(i-1));
+ if(i+1<AREA_PAGES.length)add(root,"เดินไป"+AREA_NAMES[i+1],()->walkArea(i+1));
+}
+void walkArea(int i){
+ if(tractorMounted){notice("ต้องลงจากรถไถก่อนเดิน");return;}
+ page(AREA_PAGES[i]);fx("walk.mp3");notice("มาถึง"+AREA_NAMES[i]+"แล้ว");
+}
+void page(int page){section=page;board=null;orderStatus=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);farmClock=label("");stats=label("");progress=label("");progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);if(farmAreaIndex(page)>=0)farmAreaNav(page);switch(page){
 case 0:
 label("กระเป๋า");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
 case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ๋ย 5 เหรียญ",this::buyFertilizer);add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->page(3));break;
@@ -144,7 +157,10 @@ label("ร้านเมล็ด");choose(1);add(root,"ไปจัดกา�
 case 2:
 label("จัดการแปลง");label("จำนวนแปลงที่มี: "+owned);
 
-LinearLayout r=row();add(r,"ปลูกทุกแปลง",()->{if(plantableCount()==0){notice("ไม่มีแปลงพร้อมปลูก");return;}browse(5,-1,0);});add(r,"รดน้ำทั้งหมด",this::waterAll);add(root,"เก็บเกี่ยวทั้งหมด",this::harvestAll);add(root,"เตรียมดินด้วยรถไถ",this::tractorMenu);add(root,"ใส่ปุ๋ยอัตโนมัติ",()->{for(int i=0;i<owned;i++)if(plots[i]!=0&&!ready(i)&&!fertilized[i]){pos=i;fertilize();return;}notice("ไม่มีแปลงที่ต้องใส่ปุ๋ย");});add(root,"ถอนวัชพืชอัตโนมัติ",()->autoRemoveThreat(1));add(root,"กำจัดแมลงอัตโนมัติ",()->autoRemoveThreat(2));animalPens();factoryArea();label("ลานค้าขาย ถัดจากอาคารแปรรูป");add(root,"กระดานออเดอร์",()->page(7));add(root,"แผงตลาด",()->page(3));break;
+LinearLayout r=row();add(r,"ปลูกทุกแปลง",()->{if(plantableCount()==0){notice("ไม่มีแปลงพร้อมปลูก");return;}browse(5,-1,0);});add(r,"รดน้ำทั้งหมด",this::waterAll);add(root,"เก็บเกี่ยวทั้งหมด",this::harvestAll);add(root,"เตรียมดินด้วยรถไถ",this::tractorMenu);add(root,"ใส่ปุ๋ยอัตโนมัติ",()->{for(int i=0;i<owned;i++)if(plots[i]!=0&&!ready(i)&&!fertilized[i]){pos=i;fertilize();return;}notice("ไม่มีแปลงที่ต้องใส่ปุ๋ย");});add(root,"ถอนวัชพืชอัตโนมัติ",()->autoRemoveThreat(1));add(root,"กำจัดแมลงอัตโนมัติ",()->autoRemoveThreat(2));break;
+case 9: animalPens();break;
+case 10: factoryArea();break;
+case 11: label("ลานค้าขาย");add(root,"กระดานออเดอร์",()->page(7));add(root,"แผงตลาด",()->page(3));break;
 case 3: marketStall();break;
 case 8: goalsPage();break;
 case 7: label("กระดานออเดอร์");orderStatus=label("");add(root,"ส่งออเดอร์",()->finishOrder(true));add(root,"ปฏิเสธออเดอร์",()->finishOrder(false));add(root,"กลับฟาร์ม",()->page(2));break;
@@ -195,7 +211,7 @@ static final long FIELD_ROUND_MS=1500L;
 static long plowMs(int rai){return Math.min(5,Math.max(1,rai))*60000L;}
 void refreshTractorSound(){
  if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}
- Integer id=sample.get(tillPlot!=-1?"tractor-plow.ogg":"tractor-engine.ogg");
+ Integer id=sample.get(tillPlot!=-1?"tractor-plow.mp3":"tractor-engine.ogg");
  if(tractorOn&&id!=null&&volume>0)tractorStream=audio.play(id,volume,volume,1,-1,1f);
 }
 @Override protected void onPause(){if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}super.onPause();}
