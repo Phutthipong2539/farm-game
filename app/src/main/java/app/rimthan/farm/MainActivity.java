@@ -20,7 +20,7 @@ static final int[] FARM_TIMES={360,720,780,960,1140,1440,1800};
 int farmPhase(){long epoch=p.getLong("ambience_epoch",0);return epoch==0?0:(int)Math.floorMod(System.currentTimeMillis()-epoch,1800000L);}
 @Override boolean night(){return p!=null&&farmPhase()>=1200000;}
 void drawClock(){int phase=farmPhase(),slot=phase/300000;int minute=(FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440;String time=String.format(java.util.Locale.ROOT,"เวลาในเกม %02d:%02d น.",minute/60,minute%60);if(!time.contentEquals(farmClock.getText()))farmClock.setText(time);}
-static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;TextView moistureStatus;Board board;Button[] spots=new Button[9];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[9];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(inFarm&&stats!=null){tickSoil();checkThreats();tickMoisture();tickHarvestRobot();tickOrder();draw();}h.postDelayed(this,1000);}};
+static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;TextView moistureStatus;Board board;Button[] spots=new Button[9];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[9];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(inFarm&&stats!=null){tickSoil();tickSowingRobot();checkThreats();tickMoisture();tickHarvestRobot();tickOrder();draw();}h.postDelayed(this,1000);}};
 android.media.SoundPool audio; final java.util.HashMap<String,Integer> sample=new java.util.HashMap<>();
 void initAudio(){audio=new android.media.SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build()).build(); audio.setOnLoadCompleteListener((pool,id,status)->{Integer launch=sample.get("launch.ogg");if(status==0&&launch!=null&&id==launch)fx("launch.ogg");}); for(String f:new String[]{"chicken.mp3","cow.mp3","pig.wav","buffalo.mp3","launch.ogg","button.ogg","plant.wav","water.mp3","water-pump.mp3","harvest.ogg","buy.ogg","sell.ogg","fertilize.ogg","weed.ogg","pest.ogg","tractor-start.wav","tractor-stop.wav","tractor-engine.wav","tractor-plow.mp3","tractor-done.ogg","walk.mp3","credit-grant.mp3"})try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f)){sample.put(f,audio.load(fd,1));}catch(java.io.IOException ex){android.util.Log.w("FarmAudio","Missing asset: "+f,ex);}}
 void fx(String f){Integer id=sample.get(f);if(id!=null&&volume>0)audio.play(id,volume,volume,1,0,1f);}
@@ -155,7 +155,7 @@ case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ
 case 1:
 label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
 case 2:
-label("จัดการแปลง");moistureControls();add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
+label("จัดการแปลง");moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
 
 LinearLayout r=row();add(r,"ปลูกทุกแปลง",()->{if(plantableCount()==0){notice("ไม่มีแปลงพร้อมปลูก");return;}browse(5,-1,0);});add(r,"รดน้ำทั้งหมด",this::waterAll);add(root,"เก็บเกี่ยวทั้งหมด",this::harvestAll);add(root,"เตรียมดินด้วยรถไถ",this::tractorMenu);add(root,"ใส่ปุ๋ยอัตโนมัติ",()->{for(int i=0;i<owned;i++)if(plots[i]!=0&&!ready(i)&&!fertilized[i]){pos=i;fertilize();return;}notice("ไม่มีแปลงที่ต้องใส่ปุ๋ย");});add(root,"ถอนวัชพืชอัตโนมัติ",()->autoRemoveThreat(1));add(root,"กำจัดแมลงอัตโนมัติ",()->autoRemoveThreat(2));break;
 case 9: animalPens();break;
@@ -266,6 +266,54 @@ void moistureControls(){
  add(root,sensorWatering()?"ปิดรดน้ำอัตโนมัติตามเซ็นเซอร์":"เปิดรดน้ำอัตโนมัติตามเซ็นเซอร์",()->{
   boolean enable=!sensorWatering();p.edit().putBoolean("sensor_watering",enable).apply();page(2);notice(enable?"เปิดรดน้ำตามเซ็นเซอร์แล้ว":"ปิดรดน้ำตามเซ็นเซอร์แล้ว");
  });
+}
+void farmTech(){
+ String[] choices={"หุ่นยนต์เตรียมดินและหว่านเมล็ด","พยากรณ์อากาศและพลังงาน","คลังสินค้าอัจฉริยะ","อุปกรณ์กำจัดแมลง"};
+ new android.app.AlertDialog.Builder(this).setTitle("เทคโนโลยีในฟาร์ม").setItems(choices,(d,i)->{
+  if(i==0)chooseRobotSeed();else if(i==1)farmWeather();else if(i==2)smartInventory();else autoRemoveThreat(2);
+ }).setNegativeButton("ปิด",null).show();
+}
+void chooseRobotSeed(){
+ if(p.contains("sow_robot_plot")||tillPlot!=-1||tractorOn){notice("ต้องรอให้งานเดิมเสร็จและหยุดรถไถก่อน");return;}
+ int plot=pos;
+ if(plot<0||plot>=owned||plots[plot]!=0){notice("เลือกแปลงว่างที่เป็นเจ้าของก่อน");return;}
+ java.util.ArrayList<Integer> ids=new java.util.ArrayList<>();java.util.ArrayList<String> names=new java.util.ArrayList<>();
+ for(int i=0;i<stock.length;i++)if(stock[i]>0){ids.add(i);names.add(plants[i]+" · "+stock[i]+" เมล็ด");}
+ if(ids.isEmpty()||seeds<=0){notice("ไม่มีเมล็ดสำหรับหว่าน");return;}
+ new android.app.AlertDialog.Builder(this).setTitle("เลือกเมล็ดสำหรับแปลง "+(plot+1)).setItems(names.toArray(new String[0]),(d,i)->{
+  p.edit().putInt("sow_robot_plot",plot).putInt("sow_robot_seed",ids.get(i)).apply();tickSowingRobot();
+ }).setNegativeButton("ยกเลิก",null).show();
+}
+void tickSowingRobot(){
+ int i=p.getInt("sow_robot_plot",-1);if(i<0||tillPlot!=-1)return;
+ int seed=p.getInt("sow_robot_seed",-1);
+ if(i>=owned||plots[i]!=0||seed<0||seed>=stock.length||stock[seed]==0||seeds<=0){clearSowingRobot();if(tractorOn)tractorAction(-1,4,"หยุดเครื่อง");notice("งานหว่านถูกยกเลิก: แปลงหรือเมล็ดไม่พร้อม");return;}
+ if(soil[i]==1){if(!tractorOn)tractorAction(-1,0,"สตาร์ตเครื่อง");tractorAction(i,1,"ไถพรวนดิน");return;}
+ if(soil[i]==2){if(!tractorOn)tractorAction(-1,0,"สตาร์ตเครื่อง");tractorAction(i,2,"ไถยกร่อง");return;}
+ if(soil[i]==3){tractorAction(i,3,"ปล่อยน้ำเข้าแปลง");return;}
+ if(!canPlant(i)){clearSowingRobot();if(tractorOn)tractorAction(-1,4,"หยุดเครื่อง");return;}
+ stock[seed]--;seeds--;growing[i]=seed;plots[i]=1;earn(4);goalEvent(0);save();clearSowingRobot();
+ if(tractorOn)tractorAction(-1,4,"หยุดเครื่อง");fx("plant.wav");notice("หุ่นยนต์หว่าน"+plants[seed]+" ในแปลง "+(i+1)+" แล้ว");
+}
+void clearSowingRobot(){p.edit().remove("sow_robot_plot").remove("sow_robot_seed").apply();}
+void farmWeather(){
+ long day=Math.floorDiv(System.currentTimeMillis()-p.getLong("ambience_epoch",0),1800000L);
+ StringBuilder text=new StringBuilder("ค่าจำลองในเกม ไม่ใช่พยากรณ์จริง\n");
+ for(int i=0;i<3;i++){
+  java.util.Random weather=new java.util.Random((day+i)*48271L+614L);
+  int cloud=weather.nextInt(101),wind=weather.nextInt(31);
+  String sky=cloud>=75?"ฝน":cloud>=40?"เมฆมาก":"แดดจัด";
+  text.append(i==0?"วันนี้":"อีก "+i+" วัน").append(": ").append(sky).append(" · ลม ").append(wind).append(" กม./ชม.");
+  if(i==0)text.append("\nแผงโซลาร์ ").append(night()?0:100-cloud).append("% · กังหันลม ").append(wind<4?0:Math.min(100,wind*4)).append("% ของกำลังจำลอง");
+  text.append("\n");
+ }
+ new android.app.AlertDialog.Builder(this).setTitle("สภาพอากาศและกำลังผลิต").setMessage(text).setPositiveButton("ปิด",null).show();
+}
+void smartInventory(){
+ StringBuilder text=new StringBuilder("เตือนเมื่อเมล็ดเหลือไม่เกิน 2 เมล็ด\n");
+ for(int i=0;i<plants.length;i++)if(stock[i]>0||goods[i]>0)text.append(plants[i]).append(": เมล็ด ").append(stock[i]).append(" · ผลผลิต ").append(goods[i]).append(stock[i]<=2?" · เมล็ดเหลือน้อย":"").append("\n");
+ if(text.indexOf(":")<0)text.append("ไม่มีเมล็ดหรือผลผลิตในคลัง");
+ new android.app.AlertDialog.Builder(this).setTitle("คลังสินค้าอัจฉริยะ").setMessage(text).setPositiveButton("ปิด",null).show();
 }
 void surveyDrone(){
  StringBuilder report=new StringBuilder();
