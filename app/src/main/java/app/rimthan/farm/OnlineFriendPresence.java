@@ -33,14 +33,17 @@ final class OnlineFriendPresence {
     }
     List<Position> snapshot() {
         if(!feed.connected())return Collections.emptyList();
-        return Collections.unmodifiableList(new ArrayList<>(feed.visibleOnlineFriends()));
+        List<Position> positions=feed.visibleOnlineFriends();
+        if(positions==null||positions.isEmpty())return Collections.emptyList();
+        List<Position> visible=new ArrayList<>();
+        for(Position p:positions)if(p!=null&&p.friendId!=null&&p.area!=null)visible.add(p);
+        return Collections.unmodifiableList(visible);
     }
     List<Position> openFriendMap() {
-        if(!feed.connected())return Collections.emptyList();
         List<Position> rows=snapshot();audio.playBundledCue("button.ogg");return rows;
     }
     boolean walkToFriend(String friendId) {
-        if(!feed.connected())return false;
+        if(!feed.connected()){audio.playBundledCue("button.ogg");return false;}
         if(friendId!=null)for(Position target:snapshot())if(friendId.equals(target.friendId)){
             boolean started=walker.walkToward(target.area,target.x,target.y);
             audio.playBundledCue(started?"walk.mp3":"button.ogg");return started;
