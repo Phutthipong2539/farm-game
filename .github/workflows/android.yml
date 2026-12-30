@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: farm-android-${{ github.ref }}
   cancel-in-progress: false
@@ -41,7 +41,7 @@ jobs:
               minSdk 26
               targetSdk 35
               versionCode 11
-              versionName '0.11-dev'
+              versionName '0.11'
             }
             buildTypes {
               release {
@@ -74,34 +74,7 @@ jobs:
           <path android:fillColor="#FFEEE0" android:pathData="M10,40H37V42H10Z"/>
           </vector>
           EOF
-          mkdir -p app/src/main/assets "$RUNNER_TEMP/farm-audio"
-          assets=app/src/main/assets
-          zip="$RUNNER_TEMP/farm-audio/rpg.zip"
-          curl -fsSL --retry 3 'https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip' -o "$zip"
-          copy_sound() { entry=$(unzip -Z1 "$zip" | grep -iE "(^|/)$1[.]ogg$" | head -n1); test -n "$entry"; unzip -p "$zip" "$entry" > "$assets/$2.ogg"; test -s "$assets/$2.ogg"; }
-          copy_sound 'creak1' launch
-          copy_sound 'metalLatch' button
-          copy_sound 'handleCoins2?' sell
-          cp "$assets/sell.ogg" "$assets/buy.ogg"
-          copy_sound 'bookFlip1' plant
-          copy_sound 'clothBelt' harvest
-          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/739/739415_6617261-hq.mp3' -o "$assets/water.mp3"
-          printf '%s\n' 'CC0: Kenney 50 RPG Sound Effects https://opengameart.org/content/50-rpg-sound-effects' 'CC0: Watering Plant, om.satalkar https://freesound.org/people/om.satalkar/sounds/739415/' > "$assets/audio-license.txt"
-          media="$RUNNER_TEMP/farm-audio"
-          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/390/390434_1661766-hq.mp3' -o "$media/day.mp3"
-          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/175/175020_2979997-hq.mp3' -o "$media/night.mp3"
-          make_loop() {
-            local src="$1" len="$2" out="$3" gain="$4"
-            local edge
-            edge=$(awk -v l="$len" 'BEGIN { print l-1 }')
-            ffmpeg -v error -y -t "$len" -i "$src" -filter_complex "[0:a]aresample=44100,asplit=3[m][t][h];[m]atrim=start=1:end=$edge,asetpts=PTS-STARTPTS[mid];[t]atrim=start=$edge:end=$len,asetpts=PTS-STARTPTS[tail];[h]atrim=end=1,asetpts=PTS-STARTPTS[head];[tail][head]acrossfade=d=1:c1=tri:c2=tri[blend];[mid][blend]concat=n=2:v=0:a=1,volume=$gain[out]" -map '[out]' -c:a libvorbis -q:a 4 "$out"
-          }
-          make_loop "$media/day.mp3" 38 "$assets/farm-day.ogg" 0.90
-          make_loop "$media/night.mp3" 44 "$media/crickets.ogg" 0.75
-          curl -fsSL --retry 3 'https://cdn.freesound.org/previews/266/266898_4539217-hq.mp3' -o "$media/owl.mp3"
-          ffmpeg -v error -y -i "$media/crickets.ogg" -i "$media/owl.mp3" -filter_complex '[1:a]atrim=duration=28,asetpts=PTS-STARTPTS,afade=t=in:d=1,afade=t=out:st=25:d=3,volume=0.40,adelay=7000:all=1[owl];[0:a][owl]amix=inputs=2:duration=first:normalize=0,volume=0.90[out]' -map '[out]' -c:a libvorbis -q:a 4 "$assets/farm-night.ogg"
-          for audio in farm-day farm-night; do ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$assets/$audio.ogg" | grep -qx vorbis; done
-          printf '%s\n' 'CC0 farm-day.ogg: Felix Blume https://freesound.org/people/felix.blume/sounds/390434/' 'CC0 farm-night.ogg: sengjinn https://freesound.org/people/sengjinn/sounds/175020/?downloaders=1' 'CC0 owl in farm-night.ogg: darthbaul https://freesound.org/people/darthbaul/sounds/266898/' >> "$assets/audio-license.txt"
+          test -s app/src/main/assets/CC0-SOURCES.md
           (cd app/src/main/assets; find . -type f ! -name 'farm-integrity.sha256' -print0 | sort -z | xargs -0 -r sha256sum > farm-integrity.sha256; test -s farm-integrity.sha256)
           gradle :app:assembleRelease --no-daemon
       - name: Sign and verify release APK
@@ -122,26 +95,15 @@ jobs:
           trap 'rm -f "$jks"' EXIT
           printf '%s' "$FARM_KEYSTORE_B64" | base64 --decode > "$jks"
           apktool="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.11-dev.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$apktool" verify --verbose --print-certs farm-game-0.11-dev.apk > "$RUNNER_TEMP/farm-verify.txt"
+          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.11.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$apktool" verify --verbose --print-certs farm-game-0.11.apk > "$RUNNER_TEMP/farm-verify.txt"
           actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/farm-verify.txt")
           expected=$(printf '%s' "$FARM_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$expected"
-      - name: Publish verified APK to release branch
-        if: github.event_name == 'workflow_dispatch' && inputs.sign_release && github.ref == 'refs/heads/main'
-        run: |
-          set -euo pipefail
-          git fetch origin refs/heads/release
-          release_dir="$RUNNER_TEMP/farm-release"
-          git worktree add --detach "$release_dir" FETCH_HEAD
-          git -C "$release_dir" rm -r --ignore-unmatch -- .
-          cp farm-game-0.11-dev.apk "$release_dir/"
-          sha=$(sha256sum farm-game-0.11-dev.apk | cut -d' ' -f1)
-          printf '{"versionCode":11,"versionName":"0.11-dev","apk":"farm-game-0.11-dev.apk","sha256":"%s"}\n' "$sha" > "$release_dir/version.json"
-          git -C "$release_dir" add farm-game-0.11-dev.apk version.json
-          git -C "$release_dir" -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Publish KK Farm Thailand 0.11-dev'
-          git -C "$release_dir" push origin HEAD:refs/heads/release
-          curl -fsSL --retry 4 --retry-all-errors 'https://raw.githubusercontent.com/Phutthipong2539/farm-game/release/farm-game-0.11-dev.apk' -o "$RUNNER_TEMP/farm-public.apk"
-          cmp farm-game-0.11-dev.apk "$RUNNER_TEMP/farm-public.apk"
-          curl -fsSL --retry 4 --retry-all-errors 'https://raw.githubusercontent.com/Phutthipong2539/farm-game/release/version.json' -o "$RUNNER_TEMP/farm-public.json"
-          cmp "$release_dir/version.json" "$RUNNER_TEMP/farm-public.json"
+      - name: Store signed APK as a build artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.sign_release
+        uses: actions/upload-artifact@v4
+        with:
+          name: farm-game-0.11-signed
+          path: farm-game-0.11.apk
+          if-no-files-found: error
