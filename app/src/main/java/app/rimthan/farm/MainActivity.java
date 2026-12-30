@@ -378,7 +378,7 @@ void showFarmProblem(int i){
  android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this).setTitle(PROBLEM_NAMES[i]).setMessage(PROBLEM_HELP[i]).setNegativeButton("กลับ",(d,w)->{playFarmFeedbackCue();farmProblems();});
  switch(i){
  case 0:dialog.setNeutralButton("ระบายน้ำแฉะ",(d,w)->{playFarmFeedbackCue();drainWetPlot();}).setMessage(PROBLEM_HELP[i]+"\nแปลงที่เลือก: "+plotLabel(pos)+"\nความชื้น "+plotMoisture(pos)+"% · น้ำสำรอง "+tank()+"/100").setPositiveButton("รดน้ำด้วยระบบเดิม",(d,w)->{playFarmFeedbackCue();waterAll();});break;
- case 1:dialog.setNeutralButton("ปลูกพืชไล่แมลงรอบแปลง",(d,w)->{playFarmFeedbackCue();plantRepellent();}).setPositiveButton("เลือกปริมาณสารในเกม",(d,w)->{playFarmFeedbackCue();pestDosePanel();});break;
+ case 1:dialog.setNeutralButton("ปลูกพืชไล่แมลงรอบแปลง · 2 บาทในเกม",(d,w)->{playFarmFeedbackCue();plantRepellent();}).setPositiveButton("เลือกปริมาณสารในเกม",(d,w)->{playFarmFeedbackCue();pestDosePanel();});break;
  case 2:dialog.setNeutralButton("ไถถอนวัชพืช",(d,w)->{playFarmFeedbackCue();tractorWeed();}).setPositiveButton("ถอนวัชพืชในแปลงที่พบ",(d,w)->{playFarmFeedbackCue();autoRemoveThreat(1);});break;
  case 3:dialog.setPositiveButton("วางแผนหมุนเวียนพืช",(d,w)->{playFarmFeedbackCue();rotationPanel();}).setNeutralButton("ทำปุ๋ยอินทรีย์",(d,w)->{playFarmFeedbackCue();recyclePanel();});break;
  case 4:dialog.setPositiveButton("สร้างรั้วกันสัตว์ป่า",(d,w)->{playFarmFeedbackCue();buildWildFence();});break;
