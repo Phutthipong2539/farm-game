@@ -34,7 +34,7 @@ void fx(String f){
  }
  if(id!=null&&readyAudioSamples.contains(id)&&v>0&&audio.play(id,v,v,1,0,1f)!=0&&!"button.ogg".equals(f))lastActionCue=android.os.SystemClock.elapsedRealtime();
 }
-public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();h.post(tick);} protected void onDestroy(){h.removeCallbacks(tick);if(audio!=null)audio.release();super.onDestroy();}
+public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();h.post(tick);} protected void onDestroy(){pin="";h.removeCallbacksAndMessages(null);if(audio!=null)audio.release();super.onDestroy();}
 void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(darkFarm()?0xff242b25:0xfff7eedb);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setTextColor(darkFarm()?0xfff0edde:0xff29372c);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setFilterTouchesWhenObscured(true);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(darkFarm()?0xff425744:0xffd7dfc1));b.setTextColor(darkFarm()?0xfff8f3e6:0xff203624);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("button.ogg");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
 String hash(String code,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(code.toCharArray(),salt,210000,256);try{return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),2);}finally{spec.clearPassword();}}
 LinearLayout keypad; boolean pinStage, newUser; Button input; TextView loginError;
@@ -80,11 +80,11 @@ void applyDeviceUnlock(int result){
  logIncident("LOCAL_LOCK_DEVICE_APPROVED","local_login","device_credential");pin="";showLoginStep(pinStage);loginError.setText("ยกเลิกการพักรหัสแล้ว กรุณากรอกรหัสเกมเพื่อเข้าสู่ระบบ");fx("button.ogg");
 }
 void loginDigit(String d){if(showLoginHold())return;if(d.equals("ซ่อนแป้น")){keypad.setVisibility(View.GONE);input.requestFocus();return;}loginError.setText("");if(pinStage){pin=edit(pin,d,6);}else{phone=edit(phone,d,10);if(phone.length()==10&&!d.equals("ลบ")){showLoginStep(true);return;}}inputLabel();}
-void submitLogin(){if(showLoginHold())return;if(phone.length()!=10||pin.length()!=6){loginError.setText("กรุณาใส่รหัสตัวเลขให้ครบ 6 หลัก");return;}
+void submitLogin(){if(showLoginHold())return;if(phone.length()!=10||pin.length()!=6){loginError.setText("กรุณาใส่รหัสตัวเลขให้ครบ 6 หลัก");fx("button.ogg");return;}
 try{android.content.SharedPreferences.Editor out=p.edit();if(newUser){byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);out.putString("phone",phone).putString("salt",Base64.encodeToString(salt,2)).putString("key",hash(pin,salt));}
 else if(!phone.equals(p.getString("phone",""))||!MessageDigest.isEqual(hash(pin,Base64.decode(p.getString("salt",""),2)).getBytes(java.nio.charset.StandardCharsets.UTF_8),p.getString("key","").getBytes(java.nio.charset.StandardCharsets.UTF_8))){pin="";inputLabel();localAuthDenied();return;}
 if(!out.remove("local_login_failures").remove("local_login_hold").putBoolean("signed_in",true).commit()){loginError.setText("บันทึกการเข้าสู่ระบบไม่ได้");return;}pin="";phone="";if(p.getBoolean("local_quarantine",false)){p.edit().remove("signed_in").commit();restoreIncidentCheckpoint();return;}farm();}
-catch(Exception ex){loginError.setText("เข้าเกมไม่ได้");}}
+catch(Exception ex){loginError.setText("เข้าเกมไม่ได้");fx("button.ogg");}finally{pin="";if(!inFarm&&input!=null)inputLabel();}}
 String edit(String s,String d,int max){return d.equals("ลบ")?s.substring(0,Math.max(0,s.length()-1)):s.length()<max?s+d:s;}
 final String[] categories={"ผัก","ผลไม้","ดอกไม้","สมุนไพร"};
 final String[] plants={"ข้าวโพด","คะน้า","ผักบุ้ง","กวางตุ้ง","ผักกาดขาว","ผักกาดหอม","บรอกโคลี","กะหล่ำปลี","กะหล่ำดอก","แครอต","หัวไชเท้า","บีตรูต","แตงกวา","บวบ","ฟักทอง","มะเขือเปราะ","มะเขือยาว","พริกหวาน","มะเขือเทศ","ถั่วฝักยาว","ถั่วลันเตา","กระเจี๊ยบเขียว","หน่อไม้ฝรั่ง","ปวยเล้ง","ขึ้นฉ่าย","แตงโม","แคนตาลูป","มะละกอ","กล้วยน้ำว้า","สับปะรด","มะม่วง","ชมพู่","ฝรั่ง","ส้มเขียวหวาน","ส้มโอ","มะนาว","แก้วมังกร","เสาวรส","ทับทิม","หม่อน","สตรอว์เบอร์รี","บลูเบอร์รี","ราสป์เบอร์รี","องุ่น","ลิ้นจี่","ลำไย","เงาะ","มังคุด","ลองกอง","มะเฟือง","ดาวเรือง","ทานตะวัน","บานชื่น","คอสมอส","บานไม่รู้โรย","หงอนไก่","แพงพวย","บานเย็น","พุด","มะลิ","กุหลาบ","ดาวกระจายเหลือง","เบญจมาศ","พิทูเนีย","เวอร์บีนา","เดซี่","คาร์เนชัน","แอสเตอร์","ลิลลี่","ทิวลิป","ไอริส","ไฮเดรนเยีย","กล้วยไม้","บัว","อัญชัน","กะเพรา","โหระพา","แมงลัก","สะระแหน่","ตะไคร้","ข่า","ขิง","ขมิ้น","กระชาย","ฟ้าทะลายโจร","บัวบก","ว่านหางจระเข้","เตยหอม","ใบมะกรูด","โรสแมรี","ไทม์","ออริกาโน","เสจ","ดิลล์","ผักชี","ผักชีฝรั่ง","ยี่หร่า","เลมอนบาล์ม","คาโมมายล์","ลาเวนเดอร์"};
@@ -171,12 +171,14 @@ void animalMarket(){for(int i=0;i<petOwned.length;i++){final int n=i;add(root,"�
 void notice(String text){feedback.setText(text);recordFarmEvent(text);}
 void playFarmFeedbackCue(){long now=android.os.SystemClock.elapsedRealtime();if(now-lastActionCue>180L){lastActionCue=now;fx("button.ogg");}}
 // Only validated events may use this local audio mapping; no online transport is active.
-enum OnlineAudioEvent { JOIN, LEAVE, MESSAGE, SYNC_DONE, SYNC_ERROR }
+enum OnlineAudioEvent { JOIN, LEAVE, MESSAGE, SYNC_DONE, SYNC_ERROR, FRIEND_MAP, WALK_STARTED, WALK_FAILED, LOCK_NOTICE, CREDIT_APPLIED }
 void playOnlineAudioCue(OnlineAudioEvent event){
  if(event==null)return;
  switch(event){
   case JOIN: fx("launch.ogg");break;
-  case LEAVE: fx("walk.mp3");break;
+  case LEAVE: case WALK_STARTED: fx("walk.mp3");break;
+  case LOCK_NOTICE: fx("tractor-done.ogg");break;
+  case CREDIT_APPLIED: fx("credit-grant.mp3");break;
   case MESSAGE: case SYNC_ERROR: fx("button.ogg");break;
   case SYNC_DONE: fx("tractor-done.ogg");break;
   default: fx("button.ogg");break;
@@ -560,7 +562,7 @@ void localAuthDenied(){
  android.content.SharedPreferences.Editor edit=p.edit().putInt("local_login_failures",hold?0:failures);
  if(hold)edit.putLong("local_login_hold",System.currentTimeMillis()+120000L).remove("signed_in");if(!edit.commit()){loginError.setText("บันทึกสถานะการล็อกไม่ได้");return;}
  logIncident(hold?"LOCAL_LOGIN_PAUSED":"LOCAL_LOGIN_REJECTED","local_login","invalid_entry");
- pin="";inputLabel();if(hold){showLoginStep(pinStage);notifyLocalAdminLock();}else loginError.setText("เบอร์โทรหรือรหัสไม่ถูกต้อง");
+ pin="";inputLabel();if(hold){showLoginStep(pinStage);notifyLocalAdminLock();}else{loginError.setText("เบอร์โทรหรือรหัสไม่ถูกต้อง");fx("button.ogg");}
 }
 String localStateProblem(java.util.Map<String,?> state){
  for(String k:new String[]{"money","seeds","crop","player_xp","owned_plots"}){Object v=state.get(k);if(v!=null&&(!(v instanceof Integer)||(Integer)v<0||k.equals("owned_plots")&&((Integer)v<6||(Integer)v>9)))return k;}
