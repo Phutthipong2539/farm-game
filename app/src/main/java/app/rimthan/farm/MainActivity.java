@@ -137,7 +137,8 @@ void feedAnimal(int i){if(petOwned[i]&&petHealth(i)<50&&p.getLong("feed_fresh_un
 void collectAnimal(int i){if(!gateOpen()){notice("ประตูคอกปิด");return;}if(isolatedPet(i)){notice("สัตว์ยังอยู่คอกพักฟื้น ไม่เก็บผลผลิต");return;}if(!petOwned[i]||!productReady(i)){notice(PRODUCT[i]+"ยังไม่พร้อมเก็บ");return;}if(animalGoods[i]==Integer.MAX_VALUE){notice("กระเป๋าเต็ม");return;}animalGoods[i]++;produceAt[i]=0;if(i==1)goalEvent(5);save();fx("harvest.ogg");notice("เก็บ"+PRODUCT[i]+" 1 ชิ้นแล้ว");}
 void animalMarket(){for(int i=0;i<2;i++){final int n=i;add(root,"ขาย"+PRODUCT[i]+" ชิ้นละ "+PRODUCT_PRICE[i]+" เหรียญ",()->{if(animalGoods[n]==0){notice("ยังไม่มี"+PRODUCT[n]+"ให้ขาย");return;}if(money>Integer.MAX_VALUE-PRODUCT_PRICE[n]){notice("เหรียญเต็ม");return;}animalGoods[n]--;farmMoney((PRODUCT_PRICE[n]));save();fx("sell.ogg");notice("ขาย"+PRODUCT[n]+"แล้ว เหลือ "+animalGoods[n]+" ชิ้น");});}}
 
-void notice(String text){feedback.setText(text);recordFarmEvent(text);if(android.os.SystemClock.elapsedRealtime()-lastActionCue>180L){lastActionCue=android.os.SystemClock.elapsedRealtime();fx("button.ogg");}}
+void notice(String text){feedback.setText(text);recordFarmEvent(text);}
+void playFarmFeedbackCue(){long now=android.os.SystemClock.elapsedRealtime();if(now-lastActionCue>180L){lastActionCue=now;fx("button.ogg");}}
 // Only validated events may use this local audio mapping; no online transport is active.
 enum OnlineAudioEvent { JOIN, LEAVE, MESSAGE, SYNC_DONE, SYNC_ERROR }
 void playOnlineAudioCue(OnlineAudioEvent event){
@@ -148,7 +149,7 @@ void playOnlineAudioCue(OnlineAudioEvent event){
   default: fx("button.ogg");break;
  }
 }
-void recordFarmEvent(String text){if(p==null||!inFarm)return;String old=p.getString("farm_notice_log","");if(!p.getBoolean("keep_farm_history",true)){postFarmAlert(text);return;}if(old.startsWith(text+"\n"))return;String log=text+"\n"+old;p.edit().putString("farm_notice_log",log.substring(0,Math.min(2000,log.length()))).apply();postFarmAlert(text); }
+void recordFarmEvent(String text){if(p==null||!inFarm)return;playFarmFeedbackCue();String old=p.getString("farm_notice_log","");if(!p.getBoolean("keep_farm_history",true)){postFarmAlert(text);return;}if(old.startsWith(text+"\n"))return;String log=text+"\n"+old;p.edit().putString("farm_notice_log",log.substring(0,Math.min(2000,log.length()))).apply();postFarmAlert(text); }
 void navBack(){group=-1;sheet=0;page(0);}
 static final int[] AREA_PAGES={2,9,10,11};
 static final String[] AREA_NAMES={"แปลงปลูก","คอกสัตว์","อาคารแปรรูป","ลานค้าขาย"};
