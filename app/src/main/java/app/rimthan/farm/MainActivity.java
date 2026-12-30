@@ -79,7 +79,7 @@ String[] names={"กระเป๋า","ฟาร์ม","ร้านค้า
 toggle.setOnClickListener(z->{fx("button.ogg");boolean opening=fan.getVisibility()!=View.VISIBLE;fan.setVisibility(opening?View.VISIBLE:View.GONE);toggle.setContentDescription(opening?"ปิดเมนูหลัก":"เปิดเมนูหลัก");android.view.accessibility.AccessibilityManager am=(android.view.accessibility.AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);if(opening&&!am.isTouchExplorationEnabled())for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.setTranslationX(-dp(18));b.setTranslationY(dp(12));b.setAlpha(0);b.animate().translationX(0).translationY(0).alpha(1).setStartDelay(j*38L).setDuration(180).start();}else for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.animate().cancel();b.setTranslationX(0);b.setTranslationY(0);b.setAlpha(1);}});setContentView(frame);
 }
 int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-void farm(){String problem=localStateProblem(p.getAll());if(!problem.isEmpty()){suspendLocalFarm(problem);return;}xp=p.getInt("player_xp",0);owned=Math.max(6,Math.min(9,p.getInt("owned_plots",6)));if(pos>=owned)pos=0;money=p.getInt("money",START);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<9;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadKinds();loadSoil();loadCare();loadAnimals();loadFactories();loadOrders();loadGoals();inFarm=true;page(0);}
+void farm(){String problem=localStateProblem(p.getAll());if(problem.isEmpty())problem=assetIntegrityIssue();if(!problem.isEmpty()){suspendLocalFarm(problem);return;}xp=p.getInt("player_xp",0);owned=Math.max(6,Math.min(9,p.getInt("owned_plots",6)));if(pos>=owned)pos=0;money=p.getInt("money",START);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<9;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadKinds();loadSoil();loadCare();loadAnimals();loadFactories();loadOrders();loadGoals();inFarm=true;page(0);}
 
 
 static final String[] FACTORY={"โรงเบเกอรี่ ซ้าย","โรงแปรรูปพืช กลาง","โรงชีส ขวา"}, MADE={"ขนมอบ","ผลผลิตแปรรูป","ชีส"};
@@ -488,13 +488,24 @@ String localStateProblem(java.util.Map<String,?> state){
 void suspendLocalFarm(String scope){
  logIncident("LOCAL_STATE_INVALID",scope,"data_validation");p.edit().putBoolean("local_quarantine",true).remove("signed_in").commit();inFarm=false;fx("button.ogg");login();
 }
+String assetIntegrityIssue(){
+ try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("farm-integrity.sha256"),java.nio.charset.StandardCharsets.UTF_8))){
+  java.util.HashSet<String> checked=new java.util.HashSet<>();String line;byte[] buffer=new byte[8192];while((line=reader.readLine())!=null){
+   if(line.length()<69||!line.substring(0,64).matches("[0-9a-f]{64}")||!line.startsWith("  ./",64))return "asset_manifest_format";
+   String path=line.substring(68);if(!path.matches("[A-Za-z0-9._/-]+")||path.startsWith("/")||path.contains("..")||!checked.add(path))return "asset_manifest_path";
+   java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");try(java.io.InputStream input=getAssets().open(path)){int n;while((n=input.read(buffer))!=-1)digest.update(buffer,0,n);}catch(java.io.IOException e){return "asset_missing:"+path;}
+   StringBuilder hex=new StringBuilder();for(byte x:digest.digest()){hex.append(Character.forDigit((x>>>4)&15,16));hex.append(Character.forDigit(x&15,16));}if(!line.substring(0,64).contentEquals(hex))return "asset_mismatch:"+path;
+  }
+  for(String f:PREF_SOUNDS)if(!checked.contains(f))return "asset_unlisted:"+f;return "";
+ }catch(java.io.IOException|java.security.NoSuchAlgorithmException e){return "asset_manifest_unavailable";}
+}
 String assetReadiness(){StringBuilder missing=new StringBuilder();for(String file:PREF_SOUNDS)try(java.io.InputStream in=getAssets().open(file)){if(in.read()<0)missing.append(file).append("\n");}catch(java.io.IOException ex){missing.append(file).append("\n");}return missing.toString();}
 String evidenceSummary(){android.content.SharedPreferences store=incidentStore();long last=store.getLong("last_id",0L);StringBuilder out=new StringBuilder("จำนวนบันทึก: "+last+"\nแสดงล่าสุด 12 รายการ · ไม่มีการเก็บ IP หรือข้อมูลล็อกอิน\n");for(long id=last;id>0&&id>last-12;id--)out.append(store.getString("event_"+id,"")).append("\n");return out.toString();}
 void incidentPanel(boolean locked){
- String[] options=locked?new String[]{"ดูสถานะตรวจสอบ","คู่มือทีม"}:new String[]{"ดูสถานะตรวจสอบ","อ่านบันทึกเหตุการณ์","สร้างจุดกู้คืนข้อมูลพื้นฐาน","กู้ข้อมูลพื้นฐานจากจุดที่บันทึก","คู่มือทีม"};
- new android.app.AlertDialog.Builder(this).setTitle("ตอบสนองเหตุผิดปกติ · ออฟไลน์").setItems(options,(d,i)->{if(i==0)showIncidentCheck();else if(locked||i==4)incidentGuide();else if(i==1)techMessage("หลักฐานในเครื่อง",evidenceSummary());else if(i==2)saveIncidentCheckpoint();else restoreIncidentCheckpoint();}).setNegativeButton("ปิด",null).show();
+ String[] options=locked?new String[]{"ดูสถานะตรวจสอบ","คู่มือทีม"}:new String[]{"ดูสถานะตรวจสอบ","อ่านบันทึกเหตุการณ์","สร้างจุดกู้คืนข้อมูลพื้นฐาน","กู้ข้อมูลพื้นฐานจากจุดที่บันทึก","คู่มือทีม","ขอบเขตการป้องกัน"};
+ new android.app.AlertDialog.Builder(this).setTitle("ตอบสนองเหตุผิดปกติ · ออฟไลน์").setItems(options,(d,i)->{if(i==0)showIncidentCheck();else if(locked||i==4)incidentGuide();else if(i==1)techMessage("หลักฐานในเครื่อง",evidenceSummary());else if(i==2)saveIncidentCheckpoint();else if(i==3)restoreIncidentCheckpoint();else techMessage("ขอบเขตการป้องกัน","ตรวจ SHA-256 ของสินทรัพย์ก่อนเข้าเกม · ระงับบัญชีในเครื่องเมื่อข้อมูลไม่ผ่าน · ไม่ได้พิสูจน์ว่า APK ที่ดัดแปลงเป็นของแท้ · ไม่เฝ้าดูแอปอื่นหรือส่ง IP");}).setNegativeButton("ปิด",null).show();
 }
-void showIncidentCheck(){String problem=localStateProblem(p.getAll()),assets=assetReadiness();techMessage("ตรวจข้อมูลและไฟล์เสียง",(problem.isEmpty()?"ข้อมูลพื้นฐานผ่านการตรวจชนิดและช่วง":"ข้อมูลผิดปกติ: "+problem)+"\n"+(assets.isEmpty()?"เปิดอ่านไฟล์เสียงทั้ง "+PREF_SOUNDS.length+" ไฟล์ได้":"ไฟล์เสียงหายหรืออ่านไม่ได้:\n"+assets)+"\nไม่ระบุได้ว่าข้อมูลรั่วหรือไฟล์ทั้งหมดถูกแก้ไขหรือไม่");}
+void showIncidentCheck(){String problem=localStateProblem(p.getAll()),assets=assetIntegrityIssue();techMessage("ตรวจข้อมูลและไฟล์เสียง",(problem.isEmpty()?"ข้อมูลพื้นฐานผ่านการตรวจชนิดและช่วง":"ข้อมูลผิดปกติ: "+problem)+"\n"+(assets.isEmpty()?"แฮชสินทรัพย์ตรงกับรายการที่บรรจุ":"ตรวจแฮชสินทรัพย์ไม่ผ่าน:\n"+assets)+"\nไม่ระบุได้ว่าข้อมูลรั่วหรือไฟล์ทั้งหมดถูกแก้ไขหรือไม่");}
 boolean checkpointKey(String k){return k.matches("money|seeds|crop|player_xp|owned_plots|plot[0-8]|(stock|goods|growing|soil|threats|weed_at|pest_at|fertilized|crop_lots|box_lots|packed)_[0-9]+");}
 void saveIncidentCheckpoint(){
  java.util.Map<String,?> state=p.getAll();if(!localStateProblem(state).isEmpty()){notice("ข้อมูลไม่ผ่านการตรวจ ไม่สร้างจุดกู้คืน");return;}
@@ -505,7 +516,7 @@ void restoreIncidentCheckpoint(){
 }
 void applyIncidentCheckpoint(){
  try{String data=incidentStore().getString("checkpoint",null);if(data==null){incidentStatus("ยังไม่มีจุดกู้คืน");return;}org.json.JSONObject snapshot=new org.json.JSONObject(data);java.util.HashMap<String,Object> values=new java.util.HashMap<>();java.util.Iterator<String> keys=snapshot.keys();while(keys.hasNext()){String k=keys.next();if(!checkpointKey(k))throw new org.json.JSONException("unexpected field");Object v=snapshot.get(k);if(k.matches("plot[0-8]|(weed_at|pest_at)_[0-9]+"))v=snapshot.getLong(k);values.put(k,v);}
- String issue=localStateProblem(values);if(!issue.isEmpty()||!assetReadiness().isEmpty()){logIncident("RESTORE_CHECK_FAILED","base_farm","validation");incidentStatus("จุดกู้คืนหรือไฟล์เสียงไม่ผ่านการตรวจ");return;}
+ String issue=localStateProblem(values);if(!issue.isEmpty()||!assetIntegrityIssue().isEmpty()){logIncident("RESTORE_CHECK_FAILED","base_farm","validation");incidentStatus("จุดกู้คืนหรือไฟล์เสียงไม่ผ่านการตรวจ");return;}
  android.content.SharedPreferences.Editor edit=p.edit();for(String k:p.getAll().keySet())if(checkpointKey(k))edit.remove(k);
  for(java.util.Map.Entry<String,Object> row:values.entrySet()){String k=row.getKey();Object v=row.getValue();if(v instanceof Integer)edit.putInt(k,(Integer)v);else if(v instanceof Long)edit.putLong(k,(Long)v);else if(v instanceof Boolean)edit.putBoolean(k,(Boolean)v);else if(v instanceof String)edit.putString(k,(String)v);else throw new org.json.JSONException("unsupported type");}
  if(!edit.remove("local_quarantine").remove("signed_in").commit()){incidentStatus("บันทึกการกู้คืนไม่สำเร็จ");return;}logIncident("CHECKPOINT_RESTORED","base_farm","verified_types_and_assets");inFarm=false;login();loginError.setText("กู้ข้อมูลพื้นฐานแล้ว กรุณาเข้าสู่ระบบใหม่");
@@ -605,7 +616,8 @@ void varietyHistory(){
  new android.app.AlertDialog.Builder(this).setTitle("ประวัติพันธุ์พืชที่ปลูก").setMessage(text).setPositiveButton("ปิด",null).show();
 }
 void farmMoney(int delta){
- money+=delta;
+ long balance=(long)money+delta;if(balance<0||balance>Integer.MAX_VALUE){logIncident("LOCAL_COIN_RANGE_REJECTED","money","transaction_validation");return;}
+ money=(int)balance;
  String key=delta>=0?"farm_income":"farm_expense";
  long prior=p.getLong(key,0),amount=Math.abs((long)delta);
  p.edit().putLong(key,prior+Math.min(amount,Long.MAX_VALUE-prior)).apply();
