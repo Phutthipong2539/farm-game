@@ -1,6 +1,17 @@
 package app.rimthan.farm;
 import android.app.*;import android.os.*;import android.content.*;import android.view.*;import android.widget.*;import android.graphics.*;import android.text.method.PasswordTransformationMethod;import java.security.SecureRandom;import java.security.MessageDigest;import javax.crypto.SecretKeyFactory;import javax.crypto.spec.PBEKeySpec;import android.util.Base64;
 public class MainActivity extends FarmSound{
+@Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
+ final int flags=event.getFlags();
+ final boolean covered=(flags&android.view.MotionEvent.FLAG_WINDOW_IS_OBSCURED)!=0;
+ final boolean partlyCovered=android.os.Build.VERSION.SDK_INT>=29&&(flags&android.view.MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED)!=0;
+ if(!inFarm&&(covered||partlyCovered)){
+  android.view.MotionEvent cancel=android.view.MotionEvent.obtain(event);
+  try{cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);}finally{cancel.recycle();}
+  return true;
+ }
+ return super.dispatchTouchEvent(event);
+}
 @Override boolean farmPlaying(){return inFarm;}
 TextView farmClock, progress;
 int xp, owned;
