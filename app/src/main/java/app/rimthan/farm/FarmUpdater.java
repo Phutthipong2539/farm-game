@@ -21,7 +21,7 @@ public class FarmUpdater extends Activity {
   JSONObject j=new JSONObject(new String(read(ROOT+"version.json",4096),java.nio.charset.StandardCharsets.UTF_8));
   String name=j.getString("apk"), sha=j.getString("sha256");int code=j.getInt("versionCode");
   if(code>installed()&&name.matches("farm-game-[0-9]+[.][0-9]+-dev[.]apk")&&sha.matches("[0-9a-f]{64}"))runOnUiThread(()->{
-   if(alive())offer("มีเกมรุ่นใหม่", "พบรุ่น "+j.optString("versionName",String.valueOf(code))+" ติดตั้งทับแอปเดิมโดยไม่ต้องถอนการติดตั้ง", "ดาวน์โหลดอัปเดตเกมรุ่นใหม่",()->download(name,sha,code));
+   if(alive()){fx("button.ogg");offer("มีเกมรุ่นใหม่", "พบรุ่น "+j.optString("versionName",String.valueOf(code))+" ติดตั้งทับแอปเดิมโดยไม่ต้องถอนการติดตั้ง", "ดาวน์โหลดอัปเดตเกมรุ่นใหม่",()->download(name,sha,code));}
   });
  }catch(Exception ignored){}}
  private boolean alive(){return !isFinishing()&&!isDestroyed();}
@@ -51,8 +51,8 @@ public class FarmUpdater extends Activity {
    int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
    PackageInfo next=getPackageManager().getPackageArchiveInfo(tmp.getPath(),flags), current=getPackageManager().getPackageInfo(getPackageName(),flags);
    if(!expected.contentEquals(hex)||next==null||!getPackageName().equals(next.packageName)||version(next)!=code||version(next)<=version(current)||!sameSigner(next,current)||!tmp.renameTo(apk))throw new IOException("Invalid update");
-   runOnUiThread(()->{busy=false;if(alive())confirmInstall();});
-  }catch(Exception e){tmp.delete();runOnUiThread(()->{busy=false;if(alive())Toast.makeText(this,"ดาวน์โหลดหรือตรวจสอบอัปเดตไม่สำเร็จ",Toast.LENGTH_LONG).show();});}
+   runOnUiThread(()->{busy=false;if(alive()){fx("button.ogg");confirmInstall();}});
+  }catch(Exception e){tmp.delete();runOnUiThread(()->{busy=false;if(alive()){fx("button.ogg");Toast.makeText(this,"ดาวน์โหลดหรือตรวจสอบอัปเดตไม่สำเร็จ",Toast.LENGTH_LONG).show();}});}
  }).start();}
  private boolean sameSigner(PackageInfo a,PackageInfo b){
   Signature[] x=Build.VERSION.SDK_INT>=28?(a.signingInfo==null?null:a.signingInfo.getApkContentsSigners()):a.signatures;
