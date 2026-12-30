@@ -872,11 +872,12 @@ void tickTechTwo(){
   if(techTwoOn(0))for(int i=0;i<owned;i++)if((threats[i]&1)!=0){pos=i;removeThreat(1);break;}
   if(techTwoOn(1)&&fertilizer>0){int target=-1;long slowest=0;for(int i=0;i<owned;i++)if(plots[i]>1&&!ready(i)&&!fertilized[i]&&plots[i]>slowest){target=i;slowest=plots[i];}if(target>=0){pos=target;fertilize();}}
  }finally{pos=selected;}
- long now=System.currentTimeMillis();for(int i=0;i<petOwned.length;i++)if(petOwned[i]){
+ long now=System.currentTimeMillis();boolean toppedUp=false;for(int i=0;i<petOwned.length;i++)if(petOwned[i]){
   String meal="pet_meal_"+i,water="pet_water_"+i;
   if(techTwoOn(3)&&produceAt[i]==0&&money>=FEED[i]&&farmMinute()>=p.getInt("feed_minute",360)&&p.getLong("feed_day_"+i,Long.MIN_VALUE)!=powerDay()){techFeeding=true;try{feedAnimal(i);if(produceAt[i]>0)p.edit().putLong("feed_day_"+i,powerDay()).apply();}finally{techFeeding=false;}}
-  if(techTwoOn(4)&&now-p.getLong(water,0)>=PET_HOUR)p.edit().putLong(water,now).apply();
+  if(techTwoOn(4)&&now-p.getLong(water,0)>=PET_HOUR){p.edit().putLong(water,now).apply();toppedUp=true;}
  }
+ if(toppedUp)fx("water.mp3");
 }
 int farmMinute(){int phase=farmPhase(),slot=phase/300000;return (FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440;}
 String feedSchedulePrices(){StringBuilder prices=new StringBuilder("\nหักค่าอาหารเมื่อให้อาหารสำเร็จ:");for(int i=0;i<petOwned.length;i++)if(petOwned[i])prices.append("\n").append(PET[i]).append(" · ").append(FEED[i]).append(" บาทในเกม/ครั้ง");return prices.toString();}
