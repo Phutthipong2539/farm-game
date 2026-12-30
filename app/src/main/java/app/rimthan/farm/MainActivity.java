@@ -165,8 +165,8 @@ void addPlotTagDialog(int plot,String tag){
  int favorite=p.getInt("map_favorite_plot",-1);
  playFarmFeedbackCue();
  android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("แท็กแปลง "+(plot+1)).setView(name)
- .setPositiveButton("บันทึกแท็ก",(d,w)->{p.edit().putString("map_plot_tag_"+plot,name.getText().toString().trim()).apply();notice("บันทึกแท็กแปลงแล้ว");})
- .setNeutralButton("ตั้งแปลงนี้เป็นจุดโปรด",(d,w)->{p.edit().putInt("map_favorite_plot",plot).apply();notice("ตั้งจุดโปรดแล้ว");})
+ .setPositiveButton("บันทึกแท็ก",(d,w)->{p.edit().putString("map_plot_tag_"+plot,name.getText().toString().trim()).apply();if(board!=null)board.invalidate();notice("บันทึกแท็กแปลงแล้ว");})
+ .setNeutralButton("ตั้งแปลงนี้เป็นจุดโปรด",(d,w)->{p.edit().putInt("map_favorite_plot",plot).apply();if(board!=null)board.invalidate();notice("ตั้งจุดโปรดแล้ว");})
  .setNegativeButton(favorite>=0&&favorite<owned?"เลือกแปลงโปรด "+(favorite+1):"ปิด",(d,w)->{if(favorite>=0&&favorite<owned){pos=favorite;page(2);notice("เลือกแปลงโปรด "+(favorite+1));}}).create();
  dialog.show();
 }
@@ -190,7 +190,7 @@ case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ
 case 1:
 label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
 case 2:
-label("จัดการแปลง");add(root,"แท็กแปลงและจุดโปรด",this::plotTags);moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"แก้ปัญหาในฟาร์ม",this::farmProblems);add(root,"แก้ปัญหาฟาร์ม ชุดที่ 2",this::farmProblemsTwo);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
+label("จัดการแปลง");add(root,"แท็กแปลงและจุดโปรด",this::plotTags);add(root,"กลับหน้าฟาร์ม",()->{fx("walk.mp3");navBack();});moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"แก้ปัญหาในฟาร์ม",this::farmProblems);add(root,"แก้ปัญหาฟาร์ม ชุดที่ 2",this::farmProblemsTwo);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
 
 LinearLayout r=row();add(r,"ปลูกทุกแปลง",()->{if(plantableCount()==0){notice("ไม่มีแปลงพร้อมปลูก");return;}browse(5,-1,0);});add(r,"รดน้ำทั้งหมด",this::waterAll);add(root,"เก็บเกี่ยวทั้งหมด",this::harvestAll);add(root,"เตรียมดินด้วยรถไถ",this::tractorMenu);add(root,"ใส่ปุ๋ยอัตโนมัติ",()->{for(int i=0;i<owned;i++)if(plots[i]!=0&&!ready(i)&&!fertilized[i]){pos=i;fertilize();return;}notice("ไม่มีแปลงที่ต้องใส่ปุ๋ย");});add(root,"ถอนวัชพืชอัตโนมัติ",()->autoRemoveThreat(1));add(root,"กำจัดแมลงอัตโนมัติ",()->autoRemoveThreat(2));break;
 case 9: animalPens();break;
@@ -986,5 +986,7 @@ c.save();c.clipPath(pth);for(int j=0;j<24;j++){float xx=x+(rng.nextFloat()*2-1)*
 if(i==pos){ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(Math.max(2,w*.006f));ink.setColor(0xffffdf7a);c.drawPath(pth,ink);ink.setStyle(Paint.Style.FILL);}
 if(plots[i]>0){for(int j=0;j<3;j++){float xx=x+(j-1)*rx*.32f,yy=y+ry*(rng.nextFloat()-.5f),top=yy-ry*(.6f+rng.nextFloat()*.75f);ink.setStrokeWidth(w*.009f);ink.setColor(0xff306436);c.drawLine(xx,yy,xx,top,ink);ink.setColor(p.getBoolean("leaf_scorch_"+i,false)?0xffab542c:ready(i)?0xfff6bd41:0xff4f873f);c.drawOval(xx-w*.013f,top-h*.012f,xx+w*.013f,top+h*.033f,ink);}}
 ink.setColor(0xfffff4d3);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(h*.063f);c.drawText(String.valueOf(i+1),x,y+ry*.64f,ink);
+String tag=p.getString("map_plot_tag_"+i,"");boolean favorite=p.getInt("map_favorite_plot",-1)==i;
+if(favorite||!tag.isEmpty()){ink.setTextSize(h*.046f);String text=android.text.TextUtils.ellipsize((favorite?"★ ":"")+tag,new android.text.TextPaint(ink),w*.20f,android.text.TextUtils.TruncateAt.END).toString();float half=ink.measureText(text)/2f;float tx=Math.max(half+4,Math.min(w-half-4,x));float ty=y-ry*.56f;ink.setColor(0xff29372c);c.drawRoundRect(tx-half-3,ty-h*.047f,tx+half+3,ty+h*.012f,4,4,ink);ink.setColor(0xfffff4d3);c.drawText(text,tx,ty,ink); }
 }}}
 }
