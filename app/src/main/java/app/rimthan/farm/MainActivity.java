@@ -20,7 +20,7 @@ static final int[] FARM_TIMES={360,720,780,960,1140,1440,1800};
 int farmPhase(){long epoch=p.getLong("ambience_epoch",0);return epoch==0?0:(int)Math.floorMod(System.currentTimeMillis()-epoch,1800000L);}
 @Override boolean night(){return p!=null&&farmPhase()>=1200000;}
 void drawClock(){int phase=farmPhase(),slot=phase/300000;int minute=(FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440;String time=String.format(java.util.Locale.ROOT,"เวลาในเกม %02d:%02d น.",minute/60,minute%60);if(!time.contentEquals(farmClock.getText()))farmClock.setText(time);}
-static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;TextView moistureStatus;Board board;Button[] spots=new Button[9];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[9];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(inFarm&&stats!=null){tickSoil();tickSowingRobot();tickWildlifeCamera();checkThreats();tickFarmPower();tickMoisture();tickHarvestRobot();tickOrder();draw();}h.postDelayed(this,1000);}};
+static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;TextView moistureStatus;Board board;Button[] spots=new Button[9];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[9];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(inFarm&&stats!=null){tickSoil();tickSowingRobot();tickWildlifeCamera();checkThreats();tickFarmPower();tickTechTwo();tickMoisture();tickHarvestRobot();tickOrder();draw();}h.postDelayed(this,1000);}};
 android.media.SoundPool audio; final java.util.HashMap<String,Integer> sample=new java.util.HashMap<>();
 void initAudio(){audio=new android.media.SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build()).build(); audio.setOnLoadCompleteListener((pool,id,status)->{Integer launch=sample.get("launch.ogg");if(status==0&&launch!=null&&id==launch)fx("launch.ogg");}); for(String f:new String[]{"chicken.mp3","cow.mp3","pig.wav","buffalo.mp3","launch.ogg","button.ogg","plant.wav","water.mp3","water-pump.mp3","harvest.ogg","buy.ogg","sell.ogg","fertilize.ogg","weed.ogg","pest.ogg","tractor-start.wav","tractor-stop.wav","tractor-engine.wav","tractor-plow.mp3","tractor-done.ogg","walk.mp3","credit-grant.mp3"})try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f)){sample.put(f,audio.load(fd,1));}catch(java.io.IOException ex){android.util.Log.w("FarmAudio","Missing asset: "+f,ex);}}
 void fx(String f){Integer id=sample.get(f);if(id!=null&&volume>0)audio.play(id,volume,volume,1,0,1f);}
@@ -268,9 +268,9 @@ void moistureControls(){
  });
 }
 void farmTech(){
- String[] choices={"หุ่นยนต์เตรียมดินและหว่านเมล็ด","พยากรณ์อากาศและพลังงาน","คลังสินค้าอัจฉริยะ","พลังงานและกำจัดแมลงอัตโนมัติ","โรงเรือนอัจฉริยะ","สแกนสัตว์","ประวัติพันธุ์พืช","วิเคราะห์กำไร","คัดเกรดผลผลิต","เส้นทางรถไถ","กล้องเฝ้าสัตว์ป่า","แผงควบคุมอุปกรณ์ในเกม","ตรวจคุณภาพและกรองน้ำ"};
+ String[] choices={"หุ่นยนต์เตรียมดินและหว่านเมล็ด","พยากรณ์อากาศและพลังงาน","คลังสินค้าอัจฉริยะ","พลังงานและกำจัดแมลงอัตโนมัติ","โรงเรือนอัจฉริยะ","สแกนสัตว์","ประวัติพันธุ์พืช","วิเคราะห์กำไร","คัดเกรดผลผลิต","เส้นทางรถไถ","กล้องเฝ้าสัตว์ป่า","แผงควบคุมอุปกรณ์ในเกม","ตรวจคุณภาพและกรองน้ำ","เทคโนโลยีชุดที่ 2"};
  new android.app.AlertDialog.Builder(this).setTitle("เทคโนโลยีในฟาร์ม").setItems(choices,(d,i)->{
-  if(i==0)chooseRobotSeed();else if(i==1)farmWeather();else if(i==2)smartInventory();else if(i==3)powerControls();else if(i==4)greenhouseControls();else if(i==5)animalScan();else if(i==6)varietyHistory();else if(i==7)farmLedger();else if(i==8)gradeReport();else if(i==9)tractorRoute();else if(i==10)wildlifeCamera();else if(i==11)localDevicePanel();else waterQualityPanel();
+  if(i==0)chooseRobotSeed();else if(i==1)farmWeather();else if(i==2)smartInventory();else if(i==3)powerControls();else if(i==4)greenhouseControls();else if(i==5)animalScan();else if(i==6)varietyHistory();else if(i==7)farmLedger();else if(i==8)gradeReport();else if(i==9)tractorRoute();else if(i==10)wildlifeCamera();else if(i==11)localDevicePanel();else if(i==12)waterQualityPanel();else techTwo();
  }).setNegativeButton("ปิด",null).show();
 }
 void chooseRobotSeed(){
@@ -412,6 +412,30 @@ int irrigationQuality(){return filterWater()?Math.min(100,rawWaterQuality()+35):
 void waterQualityPanel(){
  boolean enabled=filterWater();int value=irrigationQuality();
  new android.app.AlertDialog.Builder(this).setTitle("ตรวจคุณภาพน้ำในเกม").setMessage("น้ำต้นทาง "+rawWaterQuality()+"/100\nน้ำสำหรับรดแปลง "+value+"/100\nเครื่องกรอง "+(enabled?"เปิด":"ปิด")+"\nน้ำต่ำกว่า 60 ทำให้พืชโตช้าลง").setPositiveButton(enabled?"ปิดเครื่องกรอง":"เปิดเครื่องกรอง",(d,w)->{p.edit().putBoolean("farm_water_filter",!enabled).apply();waterQualityPanel();}).setNegativeButton("ปิด",null).show();
+}
+static final String[] TECH2_KEYS={"weed_robot","precision_fertilizer","pest_sensor","timed_feeder","animal_water"};
+static final String[] TECH2_NAMES={"หุ่นยนต์ถอนวัชพืช","ฉีดปุ๋ยเฉพาะแปลง","เซนเซอร์แจ้งแมลง","ให้อาหารสัตว์ตามเวลา","เติมน้ำสัตว์อัตโนมัติ"};
+void techTwo(){
+ String[] names=new String[TECH2_NAMES.length+1];for(int i=0;i<TECH2_NAMES.length;i++)names[i]=TECH2_NAMES[i]+" · "+(techTwoOn(i)?"เปิด":"ปิด");names[names.length-1]="ประวัติรักษาและวัคซีนสัตว์";
+ new android.app.AlertDialog.Builder(this).setTitle("เทคโนโลยีชุดที่ 2").setItems(names,(d,i)->{if(i>=TECH2_KEYS.length){animalScan();return;}p.edit().putBoolean(TECH2_KEYS[i],!techTwoOn(i)).apply();techTwo();}).setNegativeButton("ปิด",null).show();
+}
+boolean techTwoOn(int i){return p.getBoolean(TECH2_KEYS[i],false);}
+long nextTechTwo;int pestSeen;
+void tickTechTwo(){
+ long clock=android.os.SystemClock.elapsedRealtime();if(clock<nextTechTwo)return;nextTechTwo=clock+5000;
+ int active=0;for(int i=0;i<owned;i++)if((threats[i]&2)!=0)active|=1<<i;
+ int newPests=active&~pestSeen;pestSeen=techTwoOn(2)?active:0;
+ if(techTwoOn(2)&&newPests!=0){StringBuilder alert=new StringBuilder("เซนเซอร์พบแมลงในแปลง");for(int i=0;i<owned;i++)if((newPests&(1<<i))!=0)alert.append(" ").append(i+1);notice(alert.toString());}
+ int selected=pos;
+ try{
+  if(techTwoOn(0))for(int i=0;i<owned;i++)if((threats[i]&1)!=0){pos=i;removeThreat(1);break;}
+  if(techTwoOn(1)&&fertilizer>0){int target=-1;long slowest=0;for(int i=0;i<owned;i++)if(plots[i]>1&&!ready(i)&&!fertilized[i]&&plots[i]>slowest){target=i;slowest=plots[i];}if(target>=0){pos=target;fertilize();}}
+ }finally{pos=selected;}
+ long now=System.currentTimeMillis();for(int i=0;i<petOwned.length;i++)if(petOwned[i]){
+  String meal="pet_meal_"+i,water="pet_water_"+i;
+  if(techTwoOn(3)&&produceAt[i]==0&&money>=FEED[i]&&now-p.getLong(meal,0)>=PET_HOUR)feedAnimal(i);
+  if(techTwoOn(4)&&now-p.getLong(water,0)>=PET_HOUR)p.edit().putLong(water,now).apply();
+ }
 }
 void farmWeather(){
  long day=Math.floorDiv(System.currentTimeMillis()-p.getLong("ambience_epoch",0),1800000L);
