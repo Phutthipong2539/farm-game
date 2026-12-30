@@ -387,8 +387,8 @@ void showFarmProblem(int i){
  case 11:dialog.setPositiveButton("ทำความสะอาดคอก",(d,w)->cleanPens());break;
  case 13:dialog.setPositiveButton("ตรวจการงอก",(d,w)->germinationPanel());break;
  case 14:dialog.setPositiveButton("ตัดกิ่งบังแสง",(d,w)->trimShade()).setNeutralButton("ย้ายไปแปลงที่แสงดีกว่า",(d,w)->transplantPanel(false));break;
- case 15:dialog.setPositiveButton("เครื่องปั่นสำรอง",(d,w)->generatorPanel()).setNeutralButton("ตรวจแบตเตอรี่",(d,w)->powerControls());
- case 16:dialog.setPositiveButton("ซ่อมและล้างทางเดิน",(d,w)->repairPath());break;break;
+ case 15:dialog.setPositiveButton("เครื่องปั่นสำรอง",(d,w)->generatorPanel()).setNeutralButton("ตรวจแบตเตอรี่",(d,w)->powerControls());break;
+ case 16:dialog.setPositiveButton("ซ่อมและล้างทางเดิน",(d,w)->repairPath());break;
  case 18:dialog.setPositiveButton("ดูพืชขายเร็ว",(d,w)->fastCashPanel()).setNeutralButton("ดูบัญชี",(d,w)->farmLedger());break;
  case 19:dialog.setNeutralButton("ผังแปลง",(d,w)->plotPlanner()).setMessage(PROBLEM_HELP[i]+"\nใช้งานได้ "+owned+"/"+plots.length+" แปลง · พร้อมปลูก "+plantableCount()+" แปลง").setPositiveButton(owned<plots.length?"ดูแปลงที่ขยายได้":"กลับไปจัดแปลง",(d,w)->{page(2);if(owned<plots.length)selectPlot(owned);});break;
  }dialog.show();
