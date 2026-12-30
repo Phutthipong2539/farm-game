@@ -154,6 +154,22 @@ void navBack(){group=-1;sheet=0;page(0);}
 static final int[] AREA_PAGES={2,9,10,11};
 static final String[] AREA_NAMES={"แปลงปลูก","คอกสัตว์","อาคารแปรรูป","ลานค้าขาย"};
 int farmAreaIndex(int page){for(int i=0;i<AREA_PAGES.length;i++)if(AREA_PAGES[i]==page)return i;return -1;}
+void plotTags(){
+ int plot=pos;
+ String tag=p.getString("map_plot_tag_"+plot,"");
+ addPlotTagDialog(plot,tag);
+}
+void addPlotTagDialog(int plot,String tag){
+ android.widget.EditText name=new android.widget.EditText(this);
+ name.setSingleLine(true);name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(40)});name.setHint("ชื่อแท็กแปลง");name.setText(tag);
+ int favorite=p.getInt("map_favorite_plot",-1);
+ playFarmFeedbackCue();
+ android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("แท็กแปลง "+(plot+1)).setView(name)
+ .setPositiveButton("บันทึกแท็ก",(d,w)->{p.edit().putString("map_plot_tag_"+plot,name.getText().toString().trim()).apply();notice("บันทึกแท็กแปลงแล้ว");})
+ .setNeutralButton("ตั้งแปลงนี้เป็นจุดโปรด",(d,w)->{p.edit().putInt("map_favorite_plot",plot).apply();notice("ตั้งจุดโปรดแล้ว");})
+ .setNegativeButton(favorite>=0&&favorite<owned?"เลือกแปลงโปรด "+(favorite+1):"ปิด",(d,w)->{if(favorite>=0&&favorite<owned){pos=favorite;page(2);notice("เลือกแปลงโปรด "+(favorite+1));}}).create();
+ dialog.show();
+}
 void farmAreaNav(int page){
  if(p.getBoolean("farm_path_damaged",false))add(root,"ซ่อมทางเดิน",()->{repairPath();page(page);});
  int i=farmAreaIndex(page);
@@ -174,7 +190,7 @@ case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ
 case 1:
 label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
 case 2:
-label("จัดการแปลง");moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"แก้ปัญหาในฟาร์ม",this::farmProblems);add(root,"แก้ปัญหาฟาร์ม ชุดที่ 2",this::farmProblemsTwo);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
+label("จัดการแปลง");add(root,"แท็กแปลงและจุดโปรด",this::plotTags);moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"แก้ปัญหาในฟาร์ม",this::farmProblems);add(root,"แก้ปัญหาฟาร์ม ชุดที่ 2",this::farmProblemsTwo);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
 
 LinearLayout r=row();add(r,"ปลูกทุกแปลง",()->{if(plantableCount()==0){notice("ไม่มีแปลงพร้อมปลูก");return;}browse(5,-1,0);});add(r,"รดน้ำทั้งหมด",this::waterAll);add(root,"เก็บเกี่ยวทั้งหมด",this::harvestAll);add(root,"เตรียมดินด้วยรถไถ",this::tractorMenu);add(root,"ใส่ปุ๋ยอัตโนมัติ",()->{for(int i=0;i<owned;i++)if(plots[i]!=0&&!ready(i)&&!fertilized[i]){pos=i;fertilize();return;}notice("ไม่มีแปลงที่ต้องใส่ปุ๋ย");});add(root,"ถอนวัชพืชอัตโนมัติ",()->autoRemoveThreat(1));add(root,"กำจัดแมลงอัตโนมัติ",()->autoRemoveThreat(2));break;
 case 9: animalPens();break;
@@ -776,7 +792,7 @@ void postFarmAlert(String text){
  android.app.Notification message=new android.app.Notification.Builder(this,FARM_ALERT_CHANNEL).setSmallIcon(android.R.drawable.stat_notify_more).setContentTitle("เหตุการณ์ฟาร์ม").setContentText(text).setStyle(new android.app.Notification.BigTextStyle().bigText(text)).setContentIntent(tap).setAutoCancel(true).build();
  try{manager.notify(410+(text.hashCode()&15),message);}catch(SecurityException ignored){}
 }
-void techMessage(String title,String text){new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("ปิด",null).show();}
+void techMessage(String title,String text){playFarmFeedbackCue();new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("ปิด",null).show();}
 int tank(){return p.getInt("irrigation_tank",100);}
 void tankPanel(){int level=tank();new android.app.AlertDialog.Builder(this).setTitle("ถังน้ำในเกม").setMessage("ระดับน้ำ "+level+"/100"+(level<=20?" · น้ำต่ำ":"")).setPositiveButton("เติมถัง",(d,w)->{p.edit().putInt("irrigation_tank",100).apply();notice("เติมถังน้ำแล้ว");}).setNegativeButton("ปิด",null).show();}
 void sprayDrone(){
