@@ -16,6 +16,7 @@ public class FarmUpdater extends Activity {
  private static final String ROOT="https://raw.githubusercontent.com/Phutthipong2539/farm-game/release/";
  private boolean checked;
  private boolean busy;
+ private boolean verifiedUpdateReady;
  @Override protected void onStart(){super.onStart();if(!checked){checked=true;new Thread(this::check).start();}}
  private void check(){try{
   JSONObject j=new JSONObject(new String(read(ROOT+"version.json",4096),java.nio.charset.StandardCharsets.UTF_8));
@@ -42,7 +43,7 @@ public class FarmUpdater extends Activity {
  private static byte[] read(String url,int limit)throws Exception{
   HttpURLConnection h=connect(url);try(InputStream in=h.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[1024];for(int k;(k=in.read(b))!=-1;){if(out.size()+k>limit)throw new IOException("Too large");out.write(b,0,k);}return out.toByteArray();}finally{h.disconnect();}
  }
- private void download(String name,String expected,int code){if(busy)return;busy=true;Toast.makeText(this,"กำลังดาวน์โหลดอัปเดต",Toast.LENGTH_LONG).show();new Thread(()->{
+ private void download(String name,String expected,int code){if(busy)return;verifiedUpdateReady=false;busy=true;Toast.makeText(this,"กำลังดาวน์โหลดอัปเดต",Toast.LENGTH_LONG).show();new Thread(()->{
   File tmp=new File(getCacheDir(),"farm-update.tmp"), apk=new File(getCacheDir(),"farm-update.apk");
   try{
    MessageDigest digest=MessageDigest.getInstance("SHA-256");HttpURLConnection h=connect(ROOT+name);
@@ -51,7 +52,7 @@ public class FarmUpdater extends Activity {
    int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
    PackageInfo next=getPackageManager().getPackageArchiveInfo(tmp.getPath(),flags), current=getPackageManager().getPackageInfo(getPackageName(),flags);
    if(!expected.contentEquals(hex)||next==null||!getPackageName().equals(next.packageName)||version(next)!=code||version(next)<=version(current)||!sameSigner(next,current)||!tmp.renameTo(apk))throw new IOException("Invalid update");
-   runOnUiThread(()->{busy=false;if(alive()){fx("button.ogg");confirmInstall();}});
+   runOnUiThread(()->{busy=false;verifiedUpdateReady=true;if(alive()){fx("button.ogg");confirmInstall();}});
   }catch(Exception e){tmp.delete();runOnUiThread(()->{busy=false;if(alive()){fx("button.ogg");Toast.makeText(this,"ดาวน์โหลดหรือตรวจสอบอัปเดตไม่สำเร็จ",Toast.LENGTH_LONG).show();}});}
  }).start();}
  private boolean sameSigner(PackageInfo a,PackageInfo b){
@@ -60,8 +61,10 @@ public class FarmUpdater extends Activity {
   return x!=null&&x.length==1&&y!=null&&y.length==1&&x[0].equals(y[0]);
  }
  private void confirmInstall(){
+  if(!verifiedUpdateReady||busy||!alive())return;
   if(!getPackageManager().canRequestPackageInstalls())offer("ต้องอนุญาตการติดตั้ง", "เปิดอนุญาตจากแหล่งนี้สำหรับ KK Farm Thailand แล้วกลับมาที่เกม", "เปิดการตั้งค่าอนุญาตติดตั้ง",()->startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),601));
   else offer("ดาวน์โหลดเสร็จแล้ว", "Android จะเปิดหน้าติดตั้งทับแอปเดิม", "เปิดหน้าติดตั้งอัปเดต",()->{
+   if(!verifiedUpdateReady||busy||!alive())return;
    Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(Uri.parse("content://"+getPackageName()+".updates/apk"),"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);try{startActivity(i);}catch(ActivityNotFoundException e){fx("button.ogg");Toast.makeText(this,"เปิดตัวติดตั้ง Android ไม่ได้",Toast.LENGTH_LONG).show();}
   });
  }
