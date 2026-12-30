@@ -1056,13 +1056,15 @@ void surveyDrone(){
  new android.app.AlertDialog.Builder(this).setTitle("ผลสำรวจจากโดรน").setMessage(report.toString()).setPositiveButton("ปิด",this::playDialogClose).show();
 }
 boolean harvestRobot(){return p.getBoolean("harvest_robot",false);}
+boolean harvestRobotBlockedNotified;
 void tickHarvestRobot(){
- if(!harvestRobot())return;
+ if(!harvestRobot()){harvestRobotBlockedNotified=false;return;}
  boolean canHarvest=false;
  for(int i=0;i<owned;i++)if(ready(i)){
-  if(threats[i]!=0)return;
+  if(threats[i]!=0){if(!harvestRobotBlockedNotified){harvestRobotBlockedNotified=true;notice("หุ่นยนต์พักการเก็บเกี่ยว · แก้ปัญหาในแปลงก่อน");}return;}
   if(goods[growing[i]]<Integer.MAX_VALUE&&crop<Integer.MAX_VALUE)canHarvest=true;
  }
+ harvestRobotBlockedNotified=false;
  if(canHarvest)harvestAll();
 }
 void tickMoisture(){if(sensorWatering()&&dryPlots()>0&&tank()>=(p.getBoolean("water_saver",false)?7:10))waterAll();}
