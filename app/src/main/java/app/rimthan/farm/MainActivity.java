@@ -39,6 +39,7 @@ TextView title=label("KK Farm Thailand");brand(title);if(Build.VERSION.SDK_INT>=
 TextView step=label(pass?(newUser?"ตั้งรหัสผ่าน 6 หลัก":"ใส่รหัสผ่าน 6 หลัก"):(newUser?"สมัครด้วยเบอร์โทร 10 หลัก":"เข้าสู่เกมด้วยเบอร์โทร 10 หลัก"));if(Build.VERSION.SDK_INT>=28)step.setAccessibilityHeading(true);
 input=add(root,"",()->{keypad.setVisibility(View.VISIBLE);inputLabel();});
 loginError=label("");loginError.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);showLoginHold();
+if(p.getLong("local_login_hold",0L)>System.currentTimeMillis())add(root,"อนุมัติปลดล็อกในเครื่อง",this::requestDeviceUnlock);
 if(p.getBoolean("local_quarantine",false))add(root,"ดูสถานะการกักกัน",()->incidentPanel(true));
 if(pass){add(root,newUser?"สมัครและเข้าเกม":"เข้าสู่เกม",this::submitLogin);add(root,"กลับไปแก้เบอร์โทร",()->{pin="";showLoginStep(false);});}
 keypad=new LinearLayout(this);keypad.setOrientation(LinearLayout.VERTICAL);keypad.setPadding(12,4,12,8);keypad.setBackgroundColor(0xffe7f0da);
@@ -49,6 +50,24 @@ if(pass){step.setFocusableInTouchMode(true);step.requestFocus();step.sendAccessi
 void inputLabel(){String display=pinStage?(pin.isEmpty()?"แตะเพื่อใส่รหัสผ่าน":"••••••".substring(0,pin.length())):(phone.isEmpty()?"แตะเพื่อใส่เบอร์โทร":phone);input.setText(display);input.setContentDescription(pinStage?"ช่องรหัสผ่าน กรอก "+pin.length()+" จาก 6 หลัก แตะเพื่อเปิดแป้นตัวเลข":"ช่องเบอร์โทร "+(phone.isEmpty()?"ยังไม่กรอก":phone)+" แตะเพื่อเปิดแป้นตัวเลข");}
 boolean showLoginHold(){long left=p.getLong("local_login_hold",0L)-System.currentTimeMillis();if(left<=0)return false;loginError.setText("รหัสถูกล็อกอีก "+((left+999)/1000)+" วินาที กรุณาส่งข้อความหาแอดมินทันทีเพื่อขอปลดล็อก โดยไม่ส่งรหัสผ่าน");return true;}
 // Future admin approval must be authenticated externally; offline mode never clears the hold on request.
+static final int LOCAL_UNLOCK_AUTH=4122;
+long pendingUnlockUntil;
+void requestDeviceUnlock(){
+ long until=p.getLong("local_login_hold",0L);
+ if(until<=System.currentTimeMillis()){showLoginStep(pinStage);return;}
+ if(pendingUnlockUntil!=0||p.getBoolean("local_quarantine",false))return;
+ android.app.KeyguardManager guard=(android.app.KeyguardManager)getSystemService(KEYGUARD_SERVICE);
+ android.content.Intent prompt=guard!=null&&guard.isDeviceSecure()?guard.createConfirmDeviceCredentialIntent("อนุมัติปลดล็อกในเครื่อง","ยืนยันการล็อกหน้าจอ Android เพื่อยกเลิกการพักรหัสครั้งนี้"):null;
+ if(prompt==null){loginError.append(" · ต้องรอครบเวลา หากเครื่องไม่มีการล็อกหน้าจอ");fx("button.ogg");return;}
+ pendingUnlockUntil=until;
+ try{startActivityForResult(prompt,LOCAL_UNLOCK_AUTH);}catch(android.content.ActivityNotFoundException ex){pendingUnlockUntil=0;loginError.append(" · เปิดการยืนยันไม่ได้");fx("button.ogg");}
+}
+void applyDeviceUnlock(int result){
+ long until=pendingUnlockUntil;pendingUnlockUntil=0;
+ if(result!=RESULT_OK||inFarm||p.getBoolean("local_quarantine",false)||until<=System.currentTimeMillis()||p.getLong("local_login_hold",0L)!=until){if(!inFarm){showLoginStep(pinStage);fx("button.ogg");}return;}
+ if(!p.edit().remove("local_login_hold").remove("local_login_failures").commit()){loginError.append(" · บันทึกการปลดล็อกไม่ได้");fx("button.ogg");return;}
+ logIncident("LOCAL_LOCK_DEVICE_APPROVED","local_login","device_credential");pin="";showLoginStep(pinStage);loginError.setText("ยกเลิกการพักรหัสแล้ว กรุณากรอกรหัสเกมเพื่อเข้าสู่ระบบ");fx("button.ogg");
+}
 void loginDigit(String d){if(showLoginHold())return;if(d.equals("ซ่อนแป้น")){keypad.setVisibility(View.GONE);input.requestFocus();return;}loginError.setText("");if(pinStage){pin=edit(pin,d,6);}else{phone=edit(phone,d,10);if(phone.length()==10&&!d.equals("ลบ")){showLoginStep(true);return;}}inputLabel();}
 void submitLogin(){if(showLoginHold())return;if(phone.length()!=10||pin.length()!=6){loginError.setText("กรุณาใส่รหัสตัวเลขให้ครบ 6 หลัก");return;}
 try{android.content.SharedPreferences.Editor out=p.edit();if(newUser){byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);out.putString("phone",phone).putString("salt",Base64.encodeToString(salt,2)).putString("key",hash(pin,salt));}
@@ -185,7 +204,7 @@ void walkArea(int i){
 }
 void page(int page){section=page;board=null;orderStatus=null;moistureStatus=null;screen();TextView header=label("KK Farm Thailand");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);farmClock=label("");stats=label("");progress=label("");progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);if(farmAreaIndex(page)>=0)farmAreaNav(page);switch(page){
 case 0:
-label("กระเป๋า");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
+label("กระเป๋า");label("เครดิตในเกม: "+localCreditBaht()+" บาท");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
 case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ๋ย 5 เหรียญ",this::buyFertilizer);add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->page(3));break;
 case 1:
 label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
@@ -514,7 +533,7 @@ void localAuthDenied(){
  android.content.SharedPreferences.Editor edit=p.edit().putInt("local_login_failures",hold?0:failures);
  if(hold)edit.putLong("local_login_hold",System.currentTimeMillis()+120000L).remove("signed_in");if(!edit.commit()){loginError.setText("บันทึกสถานะการล็อกไม่ได้");return;}
  logIncident(hold?"LOCAL_LOGIN_PAUSED":"LOCAL_LOGIN_REJECTED","local_login","invalid_entry");
- pin="";inputLabel();if(hold){showLoginHold();notifyLocalAdminLock();}else loginError.setText("เบอร์โทรหรือรหัสไม่ถูกต้อง");
+ pin="";inputLabel();if(hold){showLoginStep(pinStage);notifyLocalAdminLock();}else loginError.setText("เบอร์โทรหรือรหัสไม่ถูกต้อง");
 }
 String localStateProblem(java.util.Map<String,?> state){
  for(String k:new String[]{"money","seeds","crop","player_xp","owned_plots"}){Object v=state.get(k);if(v!=null&&(!(v instanceof Integer)||(Integer)v<0||k.equals("owned_plots")&&((Integer)v<6||(Integer)v>9)))return k;}
@@ -538,10 +557,11 @@ String assetIntegrityIssue(){
 }
 String assetReadiness(){StringBuilder missing=new StringBuilder();for(String file:PREF_SOUNDS)try(java.io.InputStream in=getAssets().open(file)){if(in.read()<0)missing.append(file).append("\n");}catch(java.io.IOException ex){missing.append(file).append("\n");}return missing.toString();}
 String evidenceSummary(){android.content.SharedPreferences store=incidentStore();long last=store.getLong("last_id",0L);StringBuilder out=new StringBuilder("จำนวนบันทึก: "+last+"\nแสดงล่าสุด 12 รายการ · ไม่มีการเก็บ IP หรือข้อมูลล็อกอิน\n");for(long id=last;id>0&&id>last-12;id--)out.append(store.getString("event_"+id,"")).append("\n");return out.toString();}
+String localCreditBaht(){return java.math.BigDecimal.valueOf(p.getLong("local_credit_satang",0),2).toPlainString();}
 void creditDraftPanel(){
  playFarmFeedbackCue();
  String[] targets={"รายบัญชีฟาร์ม","ทุกบัญชี","รายบัญชี LINE ที่เชื่อมแล้ว"};
- new android.app.AlertDialog.Builder(this).setTitle("เครดิตในเกม · เก็บในเครื่อง").setItems(targets,(d,i)->creditDraftAmount(targets[i],i)).setNegativeButton("ปิด",null).show();
+ new android.app.AlertDialog.Builder(this).setTitle("เครดิตในเกม · ยอด "+localCreditBaht()+" บาท").setItems(targets,(d,i)->creditDraftAmount(targets[i],i)).setNegativeButton("ปิด",null).show();
 }
 void creditDraftAmount(String scope,int audience){
  boolean single=audience!=1;
@@ -579,7 +599,7 @@ void authorizeLocalCredit(long satang,String account){
  try{startActivityForResult(prompt,LOCAL_CREDIT_AUTH);}catch(android.content.ActivityNotFoundException ex){pendingCreditAccount=null;pendingCreditSatang=0;notice("เปิดการยืนยัน Android ไม่ได้");}
 }
 @Override protected void onActivityResult(int request,int result,android.content.Intent data){
- super.onActivityResult(request,result,data);if(request!=LOCAL_CREDIT_AUTH)return;
+ super.onActivityResult(request,result,data);if(request==LOCAL_UNLOCK_AUTH){applyDeviceUnlock(result);return;}if(request!=LOCAL_CREDIT_AUTH)return;
  long grant=pendingCreditSatang;String account=pendingCreditAccount;pendingCreditSatang=0;pendingCreditAccount=null;
  if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false))return;
  if(result!=RESULT_OK||grant<=0||account==null||!account.equals(p.getString("phone",""))){notice("ไม่ได้อนุมัติเครดิต");return;}
