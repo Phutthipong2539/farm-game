@@ -467,7 +467,7 @@ void settingsCategory(int i,String title){switch(i){
  case 5:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"โทนธรรมชาติพื้นครีม","ดาร์กโหมด","เปิดหน้าฟาร์ม"},(d,j)->{if(j==2)page(2);else{p.edit().putBoolean("theme_dark",j==1).apply();page(4);}}).setNegativeButton("ปิด",null).show();break;
  case 6:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"คลังทั่วไป","คลังกล่องและตั้งบรรจุอัตโนมัติ"},(d,j)->{if(j==0)page(0);else packPanel();}).setNegativeButton("ปิด",null).show();break;
  case 7:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"เปิดร้านค้า","สถานะจัดส่งเมล็ด"},(d,j)->{if(j==0)page(6);else techMessage(title,seedDeliveryStatus());}).setNegativeButton("ปิด",null).show();break;
- case 8:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"เหตุการณ์ความปลอดภัย","ร่างแจกเครดิตเงินบาท · ออฟไลน์"},(d,j)->{if(j==0)incidentPanel(false);else creditDraftPanel();}).setNegativeButton("ปิด",null).show();break;
+ case 8:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"เหตุการณ์ความปลอดภัย","เครดิตเงินบาท · ออฟไลน์"},(d,j)->{if(j==0)incidentPanel(false);else creditDraftPanel();}).setNegativeButton("ปิด",null).show();break;
  case 9:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"ดูความคืบหน้าผู้เล่น","กำหนดเวลาพักสายตา"},(d,j)->{if(j==0)techMessage(title,"เลเวล "+level()+" · XP "+xp);else eyeSettings();}).setNegativeButton("ปิด",null).show();break;
  }}
 void profileSettings(){android.widget.EditText input=new android.widget.EditText(this);input.setSingleLine(true);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});input.setHint("ชื่อที่แสดงในเครื่อง");input.setText(p.getString("local_display_name",""));new android.app.AlertDialog.Builder(this).setTitle("โปรไฟล์").setView(input).setPositiveButton("บันทึก",(d,w)->{p.edit().putString("local_display_name",input.getText().toString().trim()).apply();page(4);}).setNegativeButton("ยกเลิก",null).show();}
@@ -541,11 +541,12 @@ String evidenceSummary(){android.content.SharedPreferences store=incidentStore()
 void creditDraftPanel(){
  playFarmFeedbackCue();
  String[] targets={"รายบัญชีฟาร์ม","ทุกบัญชี","รายบัญชี LINE ที่เชื่อมแล้ว"};
- new android.app.AlertDialog.Builder(this).setTitle("ร่างแจกเครดิต · ยังไม่ส่ง").setItems(targets,(d,i)->creditDraftAmount(targets[i],i!=1)).setNegativeButton("ปิด",null).show();
+ new android.app.AlertDialog.Builder(this).setTitle("เครดิตในเกม · เก็บในเครื่อง").setItems(targets,(d,i)->creditDraftAmount(targets[i],i)).setNegativeButton("ปิด",null).show();
 }
-void creditDraftAmount(String scope,boolean single){
+void creditDraftAmount(String scope,int audience){
+ boolean single=audience!=1;
  LinearLayout fields=new LinearLayout(this);fields.setOrientation(LinearLayout.VERTICAL);
- android.widget.EditText target=new android.widget.EditText(this);target.setSingleLine(true);target.setHint("รหัสอ้างอิงบัญชีในเกม");
+ android.widget.EditText target=new android.widget.EditText(this);target.setSingleLine(true);target.setHint(audience==0?"เบอร์บัญชีฟาร์มในเครื่อง":"รหัสอ้างอิงบัญชี LINE");
  target.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
  if(single)fields.addView(target);
  android.widget.EditText amount=new android.widget.EditText(this);amount.setSingleLine(true);amount.setHint("จำนวนเงินบาทต่อบัญชี");amount.setInputType(8194);
@@ -557,8 +558,36 @@ void creditDraftAmount(String scope,boolean single){
   java.math.BigDecimal baht=new java.math.BigDecimal(value).setScale(2);
   if(baht.signum()<=0){amount.setError("จำนวนต้องมากกว่าศูนย์");playFarmFeedbackCue();return;}
   if(single&&target.getText().toString().trim().isEmpty()){target.setError("ระบุรหัสอ้างอิงบัญชี");playFarmFeedbackCue();return;}
-  form.dismiss();techMessage("ตัวอย่างร่างเท่านั้น",scope+" · "+baht.toPlainString()+" บาทต่อบัญชี · ยังไม่แจกเครดิตหรือเชื่อม LINE");
+  if(audience==2){form.dismiss();techMessage("ร่าง LINE เท่านั้น",scope+" · "+baht.toPlainString()+" บาท · ไม่ได้เชื่อม LINE หรือแจกเครดิต");return;}
+  String account=p.getString("phone","");
+  if(account.isEmpty()||(single&&!account.equals(target.getText().toString().trim()))){target.setError("ไม่พบบัญชีนี้ในเครื่อง");playFarmFeedbackCue();return;}
+  form.dismiss();new android.app.AlertDialog.Builder(this).setTitle("ยืนยันแจกเครดิตในเกม")
+   .setMessage(baht.toPlainString()+" บาท · 1 บัญชีในเครื่อง · ไม่ใช่การโอนเงินจริง")
+   .setPositiveButton("ยืนยันด้วยการล็อกหน้าจอ",(dialog,w)->authorizeLocalCredit(baht.movePointRight(2).longValueExact(),account))
+   .setNegativeButton("ยกเลิก",null).show();
  }));form.show();
+}
+static final int LOCAL_CREDIT_AUTH=4121;
+long pendingCreditSatang;
+String pendingCreditAccount;
+void authorizeLocalCredit(long satang,String account){
+ if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false)||pendingCreditAccount!=null)return;
+ android.app.KeyguardManager guard=(android.app.KeyguardManager)getSystemService(KEYGUARD_SERVICE);
+ android.content.Intent prompt=guard!=null&&guard.isDeviceSecure()?guard.createConfirmDeviceCredentialIntent("อนุมัติเครดิตในเครื่อง","เฉพาะผู้ที่ยืนยันการล็อกหน้าจอเครื่องนี้ได้"):null;
+ if(prompt==null){notice("ต้องตั้งการล็อกหน้าจอ Android ก่อนอนุมัติเครดิต");return;}
+ pendingCreditSatang=satang;pendingCreditAccount=account;
+ try{startActivityForResult(prompt,LOCAL_CREDIT_AUTH);}catch(android.content.ActivityNotFoundException ex){pendingCreditAccount=null;pendingCreditSatang=0;notice("เปิดการยืนยัน Android ไม่ได้");}
+}
+@Override protected void onActivityResult(int request,int result,android.content.Intent data){
+ super.onActivityResult(request,result,data);if(request!=LOCAL_CREDIT_AUTH)return;
+ long grant=pendingCreditSatang;String account=pendingCreditAccount;pendingCreditSatang=0;pendingCreditAccount=null;
+ if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false))return;
+ if(result!=RESULT_OK||grant<=0||account==null||!account.equals(p.getString("phone",""))){notice("ไม่ได้อนุมัติเครดิต");return;}
+ long balance=p.getLong("local_credit_satang",0);
+ if(balance<0||balance>Long.MAX_VALUE-grant){notice("ยอดเครดิตไม่ถูกต้องหรือเต็ม");return;}
+ if(!p.edit().putLong("local_credit_satang",balance+grant).commit()){notice("บันทึกเครดิตไม่สำเร็จ");return;}
+ logIncident("LOCAL_CREDIT_GRANTED","credit","device_credential");
+ fx("credit-grant.mp3");notice("แจกเครดิตในเกมสำเร็จ · ยอด "+java.math.BigDecimal.valueOf(balance+grant,2).toPlainString()+" บาท");
 }
 void incidentPanel(boolean locked){
  long lastLock=incidentStore().getLong("admin_lock_notice_until",0L);
