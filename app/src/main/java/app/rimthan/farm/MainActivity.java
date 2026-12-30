@@ -467,7 +467,7 @@ void settingsCategory(int i,String title){switch(i){
  case 5:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"โทนธรรมชาติพื้นครีม","ดาร์กโหมด","เปิดหน้าฟาร์ม"},(d,j)->{if(j==2)page(2);else{p.edit().putBoolean("theme_dark",j==1).apply();page(4);}}).setNegativeButton("ปิด",null).show();break;
  case 6:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"คลังทั่วไป","คลังกล่องและตั้งบรรจุอัตโนมัติ"},(d,j)->{if(j==0)page(0);else packPanel();}).setNegativeButton("ปิด",null).show();break;
  case 7:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"เปิดร้านค้า","สถานะจัดส่งเมล็ด"},(d,j)->{if(j==0)page(6);else techMessage(title,seedDeliveryStatus());}).setNegativeButton("ปิด",null).show();break;
- case 8:incidentPanel(false);break;
+ case 8:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"เหตุการณ์ความปลอดภัย","ร่างแจกเครดิตเงินบาท · ออฟไลน์"},(d,j)->{if(j==0)incidentPanel(false);else creditDraftPanel();}).setNegativeButton("ปิด",null).show();break;
  case 9:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"ดูความคืบหน้าผู้เล่น","กำหนดเวลาพักสายตา"},(d,j)->{if(j==0)techMessage(title,"เลเวล "+level()+" · XP "+xp);else eyeSettings();}).setNegativeButton("ปิด",null).show();break;
  }}
 void profileSettings(){android.widget.EditText input=new android.widget.EditText(this);input.setSingleLine(true);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});input.setHint("ชื่อที่แสดงในเครื่อง");input.setText(p.getString("local_display_name",""));new android.app.AlertDialog.Builder(this).setTitle("โปรไฟล์").setView(input).setPositiveButton("บันทึก",(d,w)->{p.edit().putString("local_display_name",input.getText().toString().trim()).apply();page(4);}).setNegativeButton("ยกเลิก",null).show();}
@@ -538,6 +538,28 @@ String assetIntegrityIssue(){
 }
 String assetReadiness(){StringBuilder missing=new StringBuilder();for(String file:PREF_SOUNDS)try(java.io.InputStream in=getAssets().open(file)){if(in.read()<0)missing.append(file).append("\n");}catch(java.io.IOException ex){missing.append(file).append("\n");}return missing.toString();}
 String evidenceSummary(){android.content.SharedPreferences store=incidentStore();long last=store.getLong("last_id",0L);StringBuilder out=new StringBuilder("จำนวนบันทึก: "+last+"\nแสดงล่าสุด 12 รายการ · ไม่มีการเก็บ IP หรือข้อมูลล็อกอิน\n");for(long id=last;id>0&&id>last-12;id--)out.append(store.getString("event_"+id,"")).append("\n");return out.toString();}
+void creditDraftPanel(){
+ playFarmFeedbackCue();
+ String[] targets={"รายบัญชีฟาร์ม","ทุกบัญชี","รายบัญชี LINE ที่เชื่อมแล้ว"};
+ new android.app.AlertDialog.Builder(this).setTitle("ร่างแจกเครดิต · ยังไม่ส่ง").setItems(targets,(d,i)->creditDraftAmount(targets[i],i!=1)).setNegativeButton("ปิด",null).show();
+}
+void creditDraftAmount(String scope,boolean single){
+ LinearLayout fields=new LinearLayout(this);fields.setOrientation(LinearLayout.VERTICAL);
+ android.widget.EditText target=new android.widget.EditText(this);target.setSingleLine(true);target.setHint("รหัสอ้างอิงบัญชีในเกม");
+ target.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
+ if(single)fields.addView(target);
+ android.widget.EditText amount=new android.widget.EditText(this);amount.setSingleLine(true);amount.setHint("จำนวนเงินบาทต่อบัญชี");amount.setInputType(8194);
+ amount.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});fields.addView(amount);
+ android.app.AlertDialog form=new android.app.AlertDialog.Builder(this).setTitle(scope+" · ร่างในเครื่อง").setView(fields).setPositiveButton("ดูร่าง",null).setNegativeButton("ยกเลิก",null).create();
+ form.setOnShowListener(d->form.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+  String value=amount.getText().toString().trim();
+  if(!value.matches("[0-9]{1,9}([.][0-9]{1,2})?")){amount.setError("ใช้เลขจำนวนเงินไม่เกินสองตำแหน่งทศนิยม");playFarmFeedbackCue();return;}
+  java.math.BigDecimal baht=new java.math.BigDecimal(value).setScale(2);
+  if(baht.signum()<=0){amount.setError("จำนวนต้องมากกว่าศูนย์");playFarmFeedbackCue();return;}
+  if(single&&target.getText().toString().trim().isEmpty()){target.setError("ระบุรหัสอ้างอิงบัญชี");playFarmFeedbackCue();return;}
+  form.dismiss();techMessage("ตัวอย่างร่างเท่านั้น",scope+" · "+baht.toPlainString()+" บาทต่อบัญชี · ยังไม่แจกเครดิตหรือเชื่อม LINE");
+ }));form.show();
+}
 void incidentPanel(boolean locked){
  long lastLock=incidentStore().getLong("admin_lock_notice_until",0L);
  String lockNotice=lastLock>0?" · มีข้อความแจ้งรหัสล็อก":"";
