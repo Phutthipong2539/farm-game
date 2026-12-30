@@ -219,7 +219,7 @@ void addPlotTagDialog(int plot,String tag){
  android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("แท็กแปลง "+(plot+1)).setView(name)
  .setPositiveButton("บันทึกแท็ก",(d,w)->{p.edit().putString("map_plot_tag_"+plot,name.getText().toString().trim()).apply();if(board!=null)board.invalidate();notice("บันทึกแท็กแปลงแล้ว");})
  .setNeutralButton("ตั้งแปลงนี้เป็นจุดโปรด",(d,w)->{p.edit().putInt("map_favorite_plot",plot).apply();if(board!=null)board.invalidate();notice("ตั้งจุดโปรดแล้ว");})
- .setNegativeButton(favorite>=0&&favorite<owned?"เลือกแปลงโปรด "+(favorite+1):"ปิด",(d,w)->{if(favorite>=0&&favorite<owned){pos=favorite;page(2);notice("เลือกแปลงโปรด "+(favorite+1));}}).create();
+ .setNegativeButton(favorite>=0&&favorite<owned?"เลือกแปลงโปรด "+(favorite+1):"ปิด",(d,w)->{if(favorite>=0&&favorite<owned){pos=favorite;page(2);notice("เลือกแปลงโปรด "+(favorite+1));}else playDialogClose(d,w);}).create();
  dialog.show();
 }
 void walkZones(){
