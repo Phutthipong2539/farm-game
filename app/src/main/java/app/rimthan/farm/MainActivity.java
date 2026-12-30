@@ -199,7 +199,7 @@ void loadCare(){fertilizer=p.getInt("fertilizer",0);for(int i=0;i<9;i++){fertili
 void saveCare(SharedPreferences.Editor e){e.putInt("fertilizer",fertilizer);for(int i=0;i<9;i++)e.putBoolean("fertilized_"+i,fertilized[i]).putInt("threats_"+i,threats[i]).putLong("weed_at_"+i,weedAt[i]).putLong("pest_at_"+i,pestAt[i]);}
 String threatLabel(int i){return ((threats[i]&1)!=0?" มีวัชพืช":"")+((threats[i]&2)!=0?" มีแมลงศัตรูพืช":"");}
 long randomThreat(long start,long end){return farmRandom.nextInt(100)<45?start+(end-start)*(20+farmRandom.nextInt(46))/100:0;}
-void scheduleThreats(int i){long now=System.currentTimeMillis();weedAt[i]=randomThreat(now,plots[i]);pestAt[i]=randomThreat(now,plots[i]);}
+void scheduleThreats(int i){long now=System.currentTimeMillis();weedAt[i]=randomThreat(now,plots[i]);pestAt[i]=p.getBoolean("repellent_border_"+i,false)?0:randomThreat(now,plots[i]);}
 void checkThreats(){long now=System.currentTimeMillis();boolean changed=false;for(int i=0;i<9;i++){if(plots[i]<=1)continue;if(weedAt[i]!=0&&weedAt[i]<=now){weedAt[i]=0;threats[i]|=1;changed=true;}if(pestAt[i]!=0&&pestAt[i]<=now){pestAt[i]=0;threats[i]|=2;changed=true;}}if(changed)save();}
 void buyFertilizer(){if(money<5){notice("เงินไม่พอซื้อปุ๋ย");return;}farmMoney(-(5));fertilizer++;save();fx("buy.ogg");notice("ซื้อปุ๋ย 1 หน่วยแล้ว");}
 void fertilize(){int i=pos;if(plots[i]==0||ready(i)||fertilized[i]){notice("เลือกแปลงที่ปลูกแล้ว ยังไม่โตเต็มที่ และยังไม่ได้ใส่ปุ๋ย");return;}if(fertilizer==0){notice("ไม่มีปุ๋ย ซื้อได้ที่ร้านค้า");return;}fertilizer--;fertilized[i]=true;adjustMinerals(i,12,8,10);if(plots[i]>1){long now=System.currentTimeMillis();plots[i]=now+Math.max(1,(plots[i]-now)*65/100);if(weedAt[i]>now)weedAt[i]=now+(weedAt[i]-now)*65/100;if(pestAt[i]>now)pestAt[i]=now+(pestAt[i]-now)*65/100;}save();fx("fertilize.ogg");notice("ใส่ปุ๋ยแล้ว พืชจะโตเร็วขึ้น");}
@@ -278,15 +278,15 @@ void farmProblems(){
 void showFarmProblem(int i){
  android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this).setTitle(PROBLEM_NAMES[i]).setMessage(PROBLEM_HELP[i]).setNegativeButton("กลับ",(d,w)->farmProblems());
  switch(i){
- case 0:dialog.setMessage(PROBLEM_HELP[i]+"\nแปลงที่เลือก: "+plotLabel(pos)+"\nน้ำสำรอง "+tank()+"/100").setPositiveButton("รดน้ำด้วยระบบเดิม",(d,w)->waterAll());break;
- case 1:dialog.setPositiveButton("กำจัดแมลงในแปลงที่พบ",(d,w)->autoRemoveThreat(2));break;
- case 2:dialog.setPositiveButton("ถอนวัชพืชในแปลงที่พบ",(d,w)->autoRemoveThreat(1));break;
- case 3:dialog.setPositiveButton("ตรวจธาตุอาหาร",(d,w)->soilMinerals()).setNeutralButton("ทำปุ๋ยอินทรีย์",(d,w)->recyclePanel());break;
+ case 0:dialog.setNeutralButton("ระบายน้ำแฉะ",(d,w)->drainWetPlot()).setMessage(PROBLEM_HELP[i]+"\nแปลงที่เลือก: "+plotLabel(pos)+"\nความชื้น "+plotMoisture(pos)+"% · น้ำสำรอง "+tank()+"/100").setPositiveButton("รดน้ำด้วยระบบเดิม",(d,w)->waterAll());break;
+ case 1:dialog.setNeutralButton("ปลูกพืชไล่แมลงรอบแปลง",(d,w)->plantRepellent()).setPositiveButton("กำจัดแมลงในแปลงที่พบ",(d,w)->autoRemoveThreat(2));break;
+ case 2:dialog.setNeutralButton("ไถถอนวัชพืช",(d,w)->tractorWeed()).setPositiveButton("ถอนวัชพืชในแปลงที่พบ",(d,w)->autoRemoveThreat(1));break;
+ case 3:dialog.setPositiveButton("วางแผนหมุนเวียนพืช",(d,w)->rotationPanel()).setNeutralButton("ทำปุ๋ยอินทรีย์",(d,w)->recyclePanel());break;
  case 5:dialog.setPositiveButton("ตรวจสุขภาพสัตว์",(d,w)->animalScan()).setNeutralButton("จัดคอกแยก",(d,w)->isolationPanel());break;
  case 17:dialog.setPositiveButton("ตรวจสุขภาพสัตว์",(d,w)->animalScan());break;
  case 6:dialog.setPositiveButton("ตรวจรถไถ",(d,w)->tractorMenu());break;
  case 7:dialog.setPositiveButton("ตรวจถังน้ำ",(d,w)->tankPanel()).setNeutralButton(p.getBoolean("water_saver",false)?"ปิดโหมดประหยัดน้ำ":"เปิดโหมดประหยัดน้ำ",(d,w)->{boolean enabled=!p.getBoolean("water_saver",false);p.edit().putBoolean("water_saver",enabled).apply();notice(enabled?"ประหยัดน้ำ: ใช้ 7 หน่วยต่อแปลง":"กลับมาใช้น้ำ 10 หน่วยต่อแปลง");});break;
- case 8:dialog.setPositiveButton("ดูระดับความเสี่ยง",(d,w)->hazardPanel());break;
+ case 8:dialog.setPositiveButton("ดูระดับความเสี่ยง",(d,w)->hazardPanel()).setNeutralButton("ยกแปลงที่เลือก",(d,w)->raiseSelectedPlot());break;
  case 9:case 12:dialog.setPositiveButton("เดินไปอาคารแปรรูป",(d,w)->walkArea(2));break;
  case 11:dialog.setPositiveButton("ตรวจระดับกลิ่น",(d,w)->odorPanel());break;
  case 13:dialog.setPositiveButton("ตรวจแร่ธาตุในดิน",(d,w)->soilMinerals());break;
@@ -302,6 +302,12 @@ void isolationPanel(){
  new android.app.AlertDialog.Builder(this).setTitle("คอกแยกสัตว์ป่วยในเกม").setItems(names.toArray(new String[0]),(d,s)->{int j=ids.get(s);boolean was=isolatedPet(j);p.edit().putBoolean("pet_isolation_"+j,!was).apply();notice(was?"ย้ายกลับคอกปกติ":"แยกสัตว์เข้าคอกพักฟื้นแล้ว");}).setNegativeButton("ปิด",null).show();
 }
 boolean isolatedPet(int i){return p.getBoolean("pet_isolation_"+i,false);}
+int plotMoisture(int i){if(plots[i]==1)return 20;if(plots[i]==0)return 40;long wet=p.getLong("plot_wet_until_"+i,0L);return wet>System.currentTimeMillis()?95:65;}
+void drainWetPlot(){int i=pos;long now=System.currentTimeMillis();if(plotMoisture(i)<90){notice("แปลงนี้ไม่แฉะ ไม่ต้องระบายน้ำ");return;}long penalty=p.getLong("plot_wet_penalty_"+i,0L);if(plots[i]>now)plots[i]=Math.max(now,plots[i]-penalty);p.edit().remove("plot_wet_until_"+i).remove("plot_wet_penalty_"+i).apply();save();notice("ระบายน้ำขังออกจากแปลง "+(i+1)+" แล้ว");}
+void raiseSelectedPlot(){int i=pos;if(plots[i]>0){notice("เก็บผลผลิตก่อนยกแปลง");return;}if(p.getBoolean("raised_plot_"+i,false)){notice("แปลงนี้ยกสูงแล้ว");return;}if(money<3){notice("ต้องมี 3 เหรียญเพื่อยกแปลง");return;}farmMoney(-3);p.edit().putBoolean("raised_plot_"+i,true).apply();save();notice("ยกแปลง "+(i+1)+" แล้ว ลดโอกาสน้ำขังจากฝน");}
+void plantRepellent(){int i=pos;if(p.getBoolean("repellent_border_"+i,false)){notice("แปลงนี้มีแนวพืชไล่แมลงแล้ว");return;}if(money<2){notice("ต้องมี 2 เหรียญสำหรับแนวพืชไล่แมลง");return;}farmMoney(-2);p.edit().putBoolean("repellent_border_"+i,true).apply();if(pestAt[i]>System.currentTimeMillis()){pestAt[i]=0;}save();notice("ปลูกแนวพืชไล่แมลงรอบแปลง "+(i+1)+" แล้ว");}
+void tractorWeed(){if(!tractorMounted||!tractorOn||tillPlot!=-1){notice("ขึ้นรถ เปิดเครื่อง และรอให้งานไถเดิมเสร็จก่อน");return;}removeThreat(1);}
+void rotationPanel(){int previous=p.getInt("previous_seed_"+pos,-1);StringBuilder note=new StringBuilder("การเปลี่ยนชนิดพืชช่วยลดการสูญเสียธาตุอาหารในเกม\nปลูกล่าสุด: ").append(previous>=0&&previous<plants.length?plants[previous]:"ยังไม่มีข้อมูล").append("\nมีเมล็ดสำหรับสลับ: ");boolean any=false;for(int j=0;j<stock.length;j++)if(j!=previous&&stock[j]>0){if(any)note.append(", ");note.append(plants[j]);any=true;}if(!any)note.append("ไม่มี");new android.app.AlertDialog.Builder(this).setTitle("หมุนเวียนแปลง "+(pos+1)).setMessage(note).setPositiveButton("ตรวจแร่ธาตุ",(d,w)->soilMinerals()).setNeutralButton("เลือกเมล็ด",(d,w)->chooseRobotSeed()).setNegativeButton("ปิด",null).show();}
 void farmTech(){
  String[] choices={"หุ่นยนต์เตรียมดินและหว่านเมล็ด","พยากรณ์อากาศและพลังงาน","คลังสินค้าอัจฉริยะ","พลังงานและกำจัดแมลงอัตโนมัติ","โรงเรือนอัจฉริยะ","สแกนสัตว์","ประวัติพันธุ์พืช","วิเคราะห์กำไร","คัดเกรดผลผลิต","เส้นทางรถไถ","กล้องเฝ้าสัตว์ป่า","แผงควบคุมอุปกรณ์ในเกม","ตรวจคุณภาพและกรองน้ำ","เทคโนโลยีชุดที่ 2"};
  new android.app.AlertDialog.Builder(this).setTitle("เทคโนโลยีในฟาร์ม").setItems(choices,(d,i)->{
@@ -385,7 +391,7 @@ void petCareActions(int i){
   e.putString("pet_care_history_"+i,history.substring(0,Math.min(1500,history.length()))).apply();save();petCare(i);
  }).setNegativeButton("กลับ",(d,w)->petCare(i)).show();
 }
-void sowPlot(int i,int seed){stock[seed]--;seeds--;growing[i]=seed;recordVariety(seed);adjustMinerals(i,-4,-2,-3);plots[i]=1;earn(4);goalEvent(0);}
+void sowPlot(int i,int seed){stock[seed]--;seeds--;growing[i]=seed;recordVariety(seed);int previous=p.getInt("previous_seed_"+i,-1);boolean rotated=previous>=0&&previous!=seed;adjustMinerals(i,rotated?-1:-4,rotated?-1:-2,rotated?-1:-3);p.edit().putInt("previous_seed_"+i,seed).remove("plot_wet_until_"+i).remove("plot_wet_penalty_"+i).apply();plots[i]=1;earn(4);goalEvent(0);}
 void recordVariety(int seed){String key="variety_sown_"+seed;long count=p.getLong(key,0);if(count<Long.MAX_VALUE)p.edit().putLong(key,count+1).apply();}
 void varietyHistory(){
  StringBuilder text=new StringBuilder();
@@ -653,7 +659,7 @@ void showMoisture(){
  int dry=dryPlots();String status="เซ็นเซอร์ดินจำลอง: "+(dry==0?"ไม่มีแปลงที่ต้องรดน้ำ":"พบพืชต้องการน้ำ "+dry+" แปลง")+" · รดน้ำตามเซ็นเซอร์ "+(sensorWatering()?"เปิด":"ปิด");
  if(!status.contentEquals(moistureStatus.getText()))moistureStatus.setText(status);
 }
-void waterAll(){int count=0;long now=System.currentTimeMillis();int quality=irrigationQuality(),available=tank(),waterCost=p.getBoolean("water_saver",false)?7:10;for(int i=0;i<owned;i++){if(plots[i]!=1||available<waterCost)continue;available-=waterCost;long duration=(fertilized[i]?650L:1000L)*seconds(growing[i]);plots[i]=now+(quality<60?duration*125/100:duration);p.edit().putLong("lit_ms_"+i,0L).apply();scheduleThreats(i);earn(3);count++;}if(count==0){notice(dryPlots()>0?"น้ำในถังไม่พอ กรุณาเติมถัง":"ไม่มีแปลงที่ต้องรดน้ำ");return;}p.edit().putInt("irrigation_tank",available).apply();save();fx("water.mp3");notice("รดน้ำแล้ว "+count+" แปลง"+(available<=20?" · น้ำในถังต่ำ":""));}
+void waterAll(){int count=0;long now=System.currentTimeMillis();int quality=irrigationQuality(),available=tank(),waterCost=p.getBoolean("water_saver",false)?7:10;for(int i=0;i<owned;i++){if(plots[i]!=1||available<waterCost)continue;available-=waterCost;long duration=(fertilized[i]?650L:1000L)*seconds(growing[i]);plots[i]=now+(quality<60?duration*125/100:duration);android.content.SharedPreferences.Editor wet=p.edit().putLong("lit_ms_"+i,0L);if(farmHazard()==2&&!p.getBoolean("raised_plot_"+i,false)){long penalty=duration/4;plots[i]+=penalty;wet.putLong("plot_wet_until_"+i,now+penalty).putLong("plot_wet_penalty_"+i,penalty);}wet.apply();scheduleThreats(i);earn(3);count++;}if(count==0){notice(dryPlots()>0?"น้ำในถังไม่พอ กรุณาเติมถัง":"ไม่มีแปลงที่ต้องรดน้ำ");return;}p.edit().putInt("irrigation_tank",available).apply();save();fx("water.mp3");notice("รดน้ำแล้ว "+count+" แปลง"+(available<=20?" · น้ำในถังต่ำ":""));}
 void harvestAll(){
  checkThreats();
  int harvested=0,lost=0,full=0;
