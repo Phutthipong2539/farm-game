@@ -474,12 +474,18 @@ void logIncident(String code,String area,String method){
  store.edit().putString("event_"+seq,row.toString()).putLong("last_id",seq).commit();
  }catch(org.json.JSONException ignored){}
 }
+void notifyLocalAdminLock(){
+ long until=p.getLong("local_login_hold",0L);
+ incidentStore().edit().putLong("admin_lock_notice_until",until).apply();
+ // Future authenticated transport may relay this local notice; none is configured offline.
+ for(int bell=0;bell<3;bell++)h.postDelayed(()->fx("tractor-done.ogg"),bell*1000L);
+}
 void localAuthDenied(){
  int failures=p.getInt("local_login_failures",0)+1;boolean hold=failures>=5;
  android.content.SharedPreferences.Editor edit=p.edit().putInt("local_login_failures",hold?0:failures);
- if(hold)edit.putLong("local_login_hold",System.currentTimeMillis()+120000L).remove("signed_in");edit.commit();
+ if(hold)edit.putLong("local_login_hold",System.currentTimeMillis()+120000L).remove("signed_in");if(!edit.commit()){loginError.setText("บันทึกสถานะการล็อกไม่ได้");return;}
  logIncident(hold?"LOCAL_LOGIN_PAUSED":"LOCAL_LOGIN_REJECTED","local_login","invalid_entry");
- pin="";inputLabel();if(hold){showLoginHold();fx("button.ogg");}else loginError.setText("เบอร์โทรหรือรหัสไม่ถูกต้อง");
+ pin="";inputLabel();if(hold){showLoginHold();notifyLocalAdminLock();}else loginError.setText("เบอร์โทรหรือรหัสไม่ถูกต้อง");
 }
 String localStateProblem(java.util.Map<String,?> state){
  for(String k:new String[]{"money","seeds","crop","player_xp","owned_plots"}){Object v=state.get(k);if(v!=null&&(!(v instanceof Integer)||(Integer)v<0||k.equals("owned_plots")&&((Integer)v<6||(Integer)v>9)))return k;}
@@ -504,8 +510,10 @@ String assetIntegrityIssue(){
 String assetReadiness(){StringBuilder missing=new StringBuilder();for(String file:PREF_SOUNDS)try(java.io.InputStream in=getAssets().open(file)){if(in.read()<0)missing.append(file).append("\n");}catch(java.io.IOException ex){missing.append(file).append("\n");}return missing.toString();}
 String evidenceSummary(){android.content.SharedPreferences store=incidentStore();long last=store.getLong("last_id",0L);StringBuilder out=new StringBuilder("จำนวนบันทึก: "+last+"\nแสดงล่าสุด 12 รายการ · ไม่มีการเก็บ IP หรือข้อมูลล็อกอิน\n");for(long id=last;id>0&&id>last-12;id--)out.append(store.getString("event_"+id,"")).append("\n");return out.toString();}
 void incidentPanel(boolean locked){
- String[] options=locked?new String[]{"ดูสถานะตรวจสอบ","คู่มือทีม"}:new String[]{"ดูสถานะตรวจสอบ","อ่านบันทึกเหตุการณ์","สร้างจุดกู้คืนข้อมูลพื้นฐาน","กู้ข้อมูลพื้นฐานจากจุดที่บันทึก","คู่มือทีม","ขอบเขตการป้องกัน"};
- new android.app.AlertDialog.Builder(this).setTitle("ตอบสนองเหตุผิดปกติ · ออฟไลน์").setItems(options,(d,i)->{if(i==0)showIncidentCheck();else if(locked||i==4)incidentGuide();else if(i==1)techMessage("หลักฐานในเครื่อง",evidenceSummary());else if(i==2)saveIncidentCheckpoint();else if(i==3)restoreIncidentCheckpoint();else techMessage("ขอบเขตการป้องกัน","ตรวจ SHA-256 ของสินทรัพย์ก่อนเข้าเกม · ระงับบัญชีในเครื่องเมื่อข้อมูลไม่ผ่าน · ไม่ได้พิสูจน์ว่า APK ที่ดัดแปลงเป็นของแท้ · ไม่เฝ้าดูแอปอื่นหรือส่ง IP");}).setNegativeButton("ปิด",null).show();
+ long lastLock=incidentStore().getLong("admin_lock_notice_until",0L);
+ String lockNotice=lastLock>0?" · มีข้อความแจ้งรหัสล็อก":"";
+ String[] options=locked?new String[]{"ดูสถานะตรวจสอบ","คู่มือทีม"}:new String[]{"ดูสถานะตรวจสอบ","อ่านบันทึกเหตุการณ์"+lockNotice,"สร้างจุดกู้คืนข้อมูลพื้นฐาน","กู้ข้อมูลพื้นฐานจากจุดที่บันทึก","คู่มือทีม","ขอบเขตการป้องกัน"};
+ new android.app.AlertDialog.Builder(this).setTitle("ตอบสนองเหตุผิดปกติ · ออฟไลน์").setItems(options,(d,i)->{if(i==0)showIncidentCheck();else if(locked||i==4)incidentGuide();else if(i==1)techMessage("หลักฐานในเครื่อง",(lastLock>0?"แจ้งแอดมิน: รหัสถูกล็อกหลังกรอกผิด 5 ครั้ง · สิ้นสุดการล็อกตามเวลา "+new java.util.Date(lastLock)+"\n\n":"")+evidenceSummary());else if(i==2)saveIncidentCheckpoint();else if(i==3)restoreIncidentCheckpoint();else techMessage("ขอบเขตการป้องกัน","ตรวจ SHA-256 ของสินทรัพย์ก่อนเข้าเกม · ระงับบัญชีในเครื่องเมื่อข้อมูลไม่ผ่าน · ไม่ได้พิสูจน์ว่า APK ที่ดัดแปลงเป็นของแท้ · ไม่เฝ้าดูแอปอื่นหรือส่ง IP");}).setNegativeButton("ปิด",null).show();
 }
 void showIncidentCheck(){String problem=localStateProblem(p.getAll()),assets=assetIntegrityIssue();techMessage("ตรวจข้อมูลและไฟล์เสียง",(problem.isEmpty()?"ข้อมูลพื้นฐานผ่านการตรวจชนิดและช่วง":"ข้อมูลผิดปกติ: "+problem)+"\n"+(assets.isEmpty()?"แฮชสินทรัพย์ตรงกับรายการที่บรรจุ":"ตรวจแฮชสินทรัพย์ไม่ผ่าน:\n"+assets)+"\nไม่ระบุได้ว่าข้อมูลรั่วหรือไฟล์ทั้งหมดถูกแก้ไขหรือไม่");}
 boolean checkpointKey(String k){return k.matches("money|seeds|crop|player_xp|owned_plots|plot[0-8]|(stock|goods|growing|soil|threats|weed_at|pest_at|fertilized|crop_lots|box_lots|packed)_[0-9]+");}
