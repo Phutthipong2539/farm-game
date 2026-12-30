@@ -94,6 +94,7 @@ boolean inFarm; int section; TextView feedback; float volume=0.85f;
 void farmDock(ScrollView scroll){
 FrameLayout frame=new FrameLayout(this);frame.addView(scroll,new FrameLayout.LayoutParams(-1,-1));root.setPadding(20,20,20,24+dp(62));
 LinearLayout dock=new LinearLayout(this);dock.setGravity(Gravity.BOTTOM);FrameLayout.LayoutParams at=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.LEFT);at.setMargins(dp(6),0,dp(6),dp(6));frame.addView(dock,at);
+Button walk=new Button(this);walk.setText("เดิน");walk.setContentDescription("เดินไปพื้นที่ฟาร์ม");walk.setSoundEffectsEnabled(false);FrameLayout.LayoutParams center=new FrameLayout.LayoutParams(dp(90),dp(48),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);center.bottomMargin=dp(56);frame.addView(walk,center);root.setPadding(20,20,20,dp(116));walk.setOnClickListener(v->{fx("button.ogg");walkZones();});
 Button toggle=new Button(this);toggle.setText("☰");toggle.setContentDescription("เปิดเมนูหลัก");toggle.setSoundEffectsEnabled(false);android.graphics.drawable.GradientDrawable circle=new android.graphics.drawable.GradientDrawable();circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);circle.setColor(0xffd6e8b3);toggle.setBackground(circle);toggle.setTextColor(0xff233f2e);dock.addView(toggle,new LinearLayout.LayoutParams(dp(48),dp(48)));
 Button goals=add(dock,"ภารกิจและเทศกาล",()->page(8));goals.setAllCaps(false);goals.setTextSize(12);
 LinearLayout fan=new LinearLayout(this);fan.setGravity(Gravity.BOTTOM);dock.addView(fan,new LinearLayout.LayoutParams(0,dp(92),1));fan.setVisibility(View.GONE);
@@ -189,6 +190,15 @@ void addPlotTagDialog(int plot,String tag){
  .setNegativeButton(favorite>=0&&favorite<owned?"เลือกแปลงโปรด "+(favorite+1):"ปิด",(d,w)->{if(favorite>=0&&favorite<owned){pos=favorite;page(2);notice("เลือกแปลงโปรด "+(favorite+1));}}).create();
  dialog.show();
 }
+void walkZones(){
+ String[] areas={"แปลงผัก","สวนไม้ผล","กลางทุ่งนา"};int[] pages={2,21,22};
+ new android.app.AlertDialog.Builder(this).setTitle("เดินไปพื้นที่ฟาร์ม").setItems(areas,(d,i)->{if(p.getBoolean("farm_path_damaged",false)&&section!=pages[i]){notice("เส้นทางเสียหาย ต้องซ่อมก่อนเดิน");return;}fx("walk.mp3");page(pages[i]);}).setNegativeButton("ปิด",null).show();
+}
+void orchardPage(){
+ label("สวนไม้ผล · แปลงที่ปลูกไม้ผลแล้ว");boolean any=false;
+ for(int i=0;i<owned;i++)if(plots[i]>0&&growing[i]>=0&&growing[i]<plants.length&&fruitTree(growing[i])){final int plot=i;any=true;add(root,plants[growing[i]]+" · แปลง "+(i+1),()->{pos=plot;fx("walk.mp3");branchCare();});}
+ if(!any)label("ยังไม่มีไม้ผล · เริ่มปลูกในแปลงเดิมก่อน");
+}
 void farmAreaNav(int page){
  if(p.getBoolean("farm_path_damaged",false))add(root,"ซ่อมทางเดิน",()->{repairPath();page(page);});
  int i=farmAreaIndex(page);
@@ -212,6 +222,8 @@ case 2:
 label("จัดการแปลง");add(root,"แท็กแปลงและจุดโปรด",this::plotTags);add(root,"กลับหน้าฟาร์ม",()->{fx("walk.mp3");navBack();});moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"แก้ปัญหาในฟาร์ม",this::farmProblems);add(root,"แก้ปัญหาฟาร์ม ชุดที่ 2",this::farmProblemsTwo);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
 
 LinearLayout r=row();add(r,"ปลูกทุกแปลง",()->{if(plantableCount()==0){notice("ไม่มีแปลงพร้อมปลูก");return;}browse(5,-1,0);});add(r,"รดน้ำทั้งหมด",this::waterAll);add(root,"เก็บเกี่ยวทั้งหมด",this::harvestAll);add(root,"เตรียมดินด้วยรถไถ",this::tractorMenu);add(root,"ใส่ปุ๋ยอัตโนมัติ",()->{for(int i=0;i<owned;i++)if(plots[i]!=0&&!ready(i)&&!fertilized[i]){pos=i;fertilize();return;}notice("ไม่มีแปลงที่ต้องใส่ปุ๋ย");});add(root,"ถอนวัชพืชอัตโนมัติ",()->autoRemoveThreat(1));add(root,"กำจัดแมลงอัตโนมัติ",()->autoRemoveThreat(2));break;
+case 21: orchardPage();break;
+case 22: label("กลางทุ่งนา");add(root,"ควบคุมรถไถ",this::tractorMenu);if(p.getBoolean("farm_path_damaged",false))add(root,"ซ่อมทางเดิน",this::repairPath);break;
 case 9: animalPens();break;
 case 10: factoryArea();break;
 case 11: label("ลานค้าขาย");add(root,"กระดานออเดอร์",()->page(7));add(root,"แผงตลาด",()->page(3));break;
