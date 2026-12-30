@@ -27,12 +27,13 @@ public class FarmUpdater extends Activity {
  private boolean alive(){return !isFinishing()&&!isDestroyed();}
  private long installed()throws Exception{PackageInfo i=getPackageManager().getPackageInfo(getPackageName(),0);return version(i);}
  private long version(PackageInfo i){return Build.VERSION.SDK_INT>=28?i.getLongVersionCode():i.versionCode;}
+ void fx(String asset){}
  private void offer(String title,String message,String action,Runnable r){
   LinearLayout box=new LinearLayout(this);box.setOrientation(1);int pad=Math.round(20*getResources().getDisplayMetrics().density);box.setPadding(pad,pad,pad,pad);
   TextView text=new TextView(this);text.setText(message);text.setTextSize(17);box.addView(text);
   Button yes=new Button(this);yes.setText(action);yes.setContentDescription(action);yes.setSoundEffectsEnabled(false);yes.setFilterTouchesWhenObscured(true);yes.setMinimumHeight(Math.round(56*getResources().getDisplayMetrics().density));box.addView(yes);
   Button later=new Button(this);later.setText("ไว้ทีหลัง");later.setContentDescription("ไว้ทีหลัง");later.setSoundEffectsEnabled(false);later.setFilterTouchesWhenObscured(true);box.addView(later);
-  AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(box).create();yes.setOnClickListener(v->{dialog.dismiss();r.run();});later.setOnClickListener(v->dialog.dismiss());dialog.show();
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(box).create();yes.setOnClickListener(v->{fx("button.ogg");dialog.dismiss();r.run();});later.setOnClickListener(v->{fx("button.ogg");dialog.dismiss();});dialog.show();
  }
  private static HttpURLConnection connect(String url)throws Exception{
   HttpURLConnection h=(HttpURLConnection)new URL(url).openConnection();h.setInstanceFollowRedirects(false);h.setConnectTimeout(12000);h.setReadTimeout(20000);h.setUseCaches(false);
