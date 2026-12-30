@@ -22,7 +22,7 @@ int farmPhase(){long epoch=p.getLong("ambience_epoch",0);return epoch==0?0:(int)
 void drawClock(){int phase=farmPhase(),slot=phase/300000;int minute=(FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440;String time=String.format(java.util.Locale.ROOT,"เวลาในเกม %02d:%02d น.",minute/60,minute%60);if(!time.contentEquals(farmClock.getText()))farmClock.setText(time);}
 static final int START=20, PRICE=3, SALE=7;static final long GROW=60000; android.content.SharedPreferences p;LinearLayout root; int pos=0;TextView stats;Board board;Button[] spots=new Button[9];Handler h=new Handler(Looper.getMainLooper());long[] plots=new long[9];int money,seeds,crop;String phone="",pin="";final Runnable tick=new Runnable(){public void run(){if(inFarm&&stats!=null){tickSoil();checkThreats();tickOrder();draw();}h.postDelayed(this,1000);}};
 android.media.SoundPool audio; final java.util.HashMap<String,Integer> sample=new java.util.HashMap<>();
-void initAudio(){audio=new android.media.SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build()).build(); audio.setOnLoadCompleteListener((pool,id,status)->{Integer launch=sample.get("launch.ogg");if(status==0&&launch!=null&&id==launch)fx("launch.ogg");}); for(String f:new String[]{"chicken.ogg","cow.ogg","launch.ogg","button.ogg","plant.ogg","water.mp3","harvest.ogg","buy.ogg","sell.ogg","fertilize.ogg","weed.ogg","pest.ogg"})try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f)){sample.put(f,audio.load(fd,1));}catch(java.io.IOException ex){android.util.Log.w("FarmAudio","Missing asset: "+f,ex);}}
+void initAudio(){audio=new android.media.SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build()).build(); audio.setOnLoadCompleteListener((pool,id,status)->{Integer launch=sample.get("launch.ogg");if(status==0&&launch!=null&&id==launch)fx("launch.ogg");}); for(String f:new String[]{"chicken.ogg","cow.ogg","launch.ogg","button.ogg","plant.ogg","water.mp3","harvest.ogg","buy.ogg","sell.ogg","fertilize.ogg","weed.ogg","pest.ogg","tractor-start.ogg","tractor-stop.ogg","tractor-engine.ogg","tractor-plow.ogg","tractor-done.ogg","walk.ogg","credit-grant.ogg"})try(android.content.res.AssetFileDescriptor fd=getAssets().openFd(f)){sample.put(f,audio.load(fd,1));}catch(java.io.IOException ex){android.util.Log.w("FarmAudio","Missing asset: "+f,ex);}}
 void fx(String f){Integer id=sample.get(f);if(id!=null&&volume>0)audio.play(id,volume,volume,1,0,1f);}
 public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();h.post(tick);} protected void onDestroy(){h.removeCallbacks(tick);if(audio!=null)audio.release();super.onDestroy();}
 void screen(){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("button.ogg");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
@@ -31,7 +31,7 @@ LinearLayout keypad; boolean pinStage, newUser; Button input; TextView loginErro
 void login(){phone="";pin="";showLoginStep(false);}
 void signOut(){p.edit().remove("signed_in").commit();login();}
 void showLoginStep(boolean pass){
-inFarm=false;stats=null;pinStage=pass;newUser=!p.contains("key");
+if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}inFarm=false;stats=null;pinStage=pass;newUser=!p.contains("key");
 LinearLayout frame=new LinearLayout(this);frame.setOrientation(LinearLayout.VERTICAL);
 ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(20,20,20,20);scroll.addView(root);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 TextView title=label("KK Farm Thailand");brand(title);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
@@ -189,39 +189,54 @@ void removeThreat(int flag){checkThreats();if((threats[pos]&flag)==0){notice(fla
 final int[] soil=new int[9];
 int tillPlot=-1;
 long tillStart,tillEnd;
-boolean tractorOn;
+boolean tractorOn, tractorMounted;
+int tractorStream;
+static final long FIELD_ROUND_MS=1500L;
+static long plowMs(int rai){return Math.min(5,Math.max(1,rai))*60000L;}
+void refreshTractorSound(){
+ if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}
+ Integer id=sample.get(tillPlot!=-1?"tractor-plow.ogg":"tractor-engine.ogg");
+ if(tractorOn&&id!=null&&volume>0)tractorStream=audio.play(id,volume,volume,1,-1,1f);
+}
+@Override protected void onPause(){if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}super.onPause();}
+@Override protected void onResume(){super.onResume();if(inFarm)refreshTractorSound();}
 static final String[] SOIL_LABEL={"พร้อมปลูก","ต้องไถพรวนดิน","ต้องไถยกร่อง","ต้องปล่อยน้ำเข้าแปลง"};
 boolean canPlant(int i){return i>=0&&i<owned&&plots[i]==0&&soil[i]==0;}
 String soilLabel(int i){return tillPlot==i?"กำลังไถพรวนดิน จุด "+Math.max(1,1+(System.currentTimeMillis()-tillStart)/5000)+" จาก "+((tillEnd-tillStart)/5000):SOIL_LABEL[soil[i]];}
 void loadSoil(){
  for(int i=0;i<soil.length;i++)soil[i]=Math.max(0,Math.min(3,p.getInt("soil_stage_"+i,0)));
  tillPlot=p.getInt("soil_work_plot",-1);tillStart=p.getLong("soil_work_start",0);tillEnd=p.getLong("soil_work_end",0);
- if(tillPlot<0||tillPlot>=owned||plots[tillPlot]!=0||soil[tillPlot]!=1||tillEnd<=tillStart)tillPlot=-1;
- tractorOn=tillPlot>=0;
+ if(tillEnd<=tillStart||(tillPlot!=-2&&(tillPlot<0||tillPlot>=owned||plots[tillPlot]!=0||soil[tillPlot]!=1)))tillPlot=-1;
+ tractorMounted=tractorOn=tillPlot!=-1;
+ refreshTractorSound();
 }
 void saveSoil(android.content.SharedPreferences.Editor e){
  for(int i=0;i<soil.length;i++)e.putInt("soil_stage_"+i,soil[i]);
  e.putInt("soil_work_plot",tillPlot).putLong("soil_work_start",tillStart).putLong("soil_work_end",tillEnd);
 }
-void tickSoil(){long now=System.currentTimeMillis();if(tillPlot>=0&&now>=tillEnd){soil[tillPlot]=2;tillPlot=-1;save();notice("การไถดินเสร็จสิ้นแล้ว");}}
+void tickSoil(){if(tillPlot!=-1&&System.currentTimeMillis()>=tillEnd){if(tillPlot>=0)soil[tillPlot]=2;tillPlot=-1;refreshTractorSound();save();fx("tractor-done.ogg");notice("การไถดินเสร็จสิ้นแล้ว");}}
+void centerRound(){
+ if(!tractorMounted||!tractorOn||tillPlot!=-1){notice("ต้องขึ้นรถ สตาร์ตเครื่อง และรอให้งานเดิมเสร็จ");return;}
+ tillPlot=-2;tillStart=System.currentTimeMillis();tillEnd=tillStart+FIELD_ROUND_MS;save();refreshTractorSound();h.postDelayed(()->{if(inFarm)tickSoil();},FIELD_ROUND_MS);notice("กำลังไถกลางทุ่งนา 1 จุด");
+}
 void tractorMenu(){
  final String title="คุณได้เข้าใกล้รถไถแล้ว";
- final String[] entries={"สตาร์ตเครื่อง","เริ่มไถพรวนดิน","ไถยกร่อง","ปล่อยน้ำเข้าแปลง","หยุดเครื่อง"};
- android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(title).setItems(entries,(d,i)->tractorAction(nextSoilPlot(i),i,entries[i])).setNegativeButton("ปิด",null).create();
+ if(!tractorMounted){new android.app.AlertDialog.Builder(this).setTitle(title).setPositiveButton("ขึ้นรถไถ",(d,w)->{tractorMounted=true;tractorMenu();}).setNegativeButton("ปิด",null).show();return;}
+ final String[] entries={"สตาร์ตเครื่อง","เริ่มไถพรวนดิน","ไถยกร่อง","ปล่อยน้ำเข้าแปลง","หยุดเครื่อง","ไถกลางทุ่งนา 1 จุด","ลงจากรถไถ"};
+ android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(title).setItems(entries,(d,i)->{if(i==5)centerRound();else if(i==6){if(tractorOn||tillPlot!=-1)notice("ต้องหยุดเครื่องก่อนลงจากรถ");else tractorMounted=false;}else tractorAction(nextSoilPlot(i),i,entries[i]);}).setNegativeButton("ปิด",null).create();
  dialog.show();
- dialog.getListView().post(()->{if(dialog.isShowing())dialog.getListView().announceForAccessibility(title+" "+entries[0]);});
 }
 void tractorAction(int plot,int action,String name){
  String reason=null;
- if(action==0){if(tractorOn)reason="เครื่องทำงานอยู่แล้ว";else tractorOn=true;}
- else if(action==4){if(tillPlot>=0)reason="ต้องทำกิจกรรมปัจจุบันให้เสร็จก่อน";else if(!tractorOn)reason="เครื่องหยุดอยู่แล้ว";else tractorOn=false;}
- else if(tillPlot>=0)reason="ต้องทำกิจกรรมปัจจุบันให้เสร็จก่อน";
+ if(action==0){if(tractorOn)reason="เครื่องทำงานอยู่แล้ว";else{tractorOn=true;fx("tractor-start.ogg");refreshTractorSound();}}
+ else if(action==4){if(tillPlot!=-1)reason="ต้องทำกิจกรรมปัจจุบันให้เสร็จก่อน";else if(!tractorOn)reason="เครื่องหยุดอยู่แล้ว";else{tractorOn=false;refreshTractorSound();fx("tractor-stop.ogg");}}
+ else if(tillPlot!=-1)reason="ต้องทำกิจกรรมปัจจุบันให้เสร็จก่อน";
  else if(plot<0||plot>=owned||plots[plot]!=0)reason="ต้องเลือกแปลงว่างที่เป็นเจ้าของ";
  else if(soil[plot]!=action)reason="สถานะแปลง: "+soilLabel(plot);
  else if(action!=3&&!tractorOn)reason="ต้องสตาร์ตเครื่องก่อน";
- else if(action==1){tillPlot=plot;tillStart=System.currentTimeMillis();int rai=plot+1;tillEnd=tillStart+Math.min(rai,5)*60000L;save();}
+ else if(action==1){tillPlot=plot;tillStart=System.currentTimeMillis();tillEnd=tillStart+plowMs(plot+1);save();refreshTractorSound();}
  else{soil[plot]=action==2?3:0;save();if(action==3)fx("water.mp3");}
- String message="คุณได้เลือก "+name+(reason!=null?" รายการนี้ยังไม่สามารถใช้งานได้: "+reason:action==1?" เวลาทำงาน "+Math.min(plot+1,5)+" นาที":"");
+ String message="คุณได้เลือก "+name+(reason!=null?" รายการนี้ยังไม่สามารถใช้งานได้: "+reason:action==1?" เวลาทำงาน "+(plowMs(plot+1)/60000L)+" นาที":"");
  notice(message);
 }
 int plantableCount(){int n=0;for(int i=0;i<owned;i++)if(canPlant(i))n++;return n;}
