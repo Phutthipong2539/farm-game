@@ -726,7 +726,7 @@ void greenhouseControls(){
  int temperature=greenhouseTemperature(),humidity=night()?76:62;
  farmInfo("โรงเรือนอัจฉริยะ","ค่าจำลอง · อากาศ "+(humidity>=75?"ชื้น":"ปกติ")+" · "+temperature+" °C · ความชื้น "+humidity+"%\nไฟ "+(light?"เปิด":"ปิด")+" · "+hours+" ชั่วโมงจาก 06:00",()->new android.app.AlertDialog.Builder(this).setTitle("ตั้งเวลาไฟโรงเรือน").setItems(new String[]{"ไม่เปิดไฟ","8 ชั่วโมง","12 ชั่วโมง","16 ชั่วโมง"},(d,i)->{playFarmFeedbackCue();p.edit().putInt("greenhouse_light_hours",new int[]{0,8,12,16}[i]).apply();greenhouseControls();}).setNegativeButton("ปิด",this::playDialogClose).show());
 }
-void farmInfo(String title,String text,Runnable configure){new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("ตั้งค่า",(d,w)->configure.run()).setNegativeButton("ปิด",this::playDialogClose).show();}
+void farmInfo(String title,String text,Runnable configure){new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("ตั้งค่า",(d,w)->{fx("button.ogg");configure.run();}).setNegativeButton("ปิด",this::playDialogClose).show();}
 
 int farmHour(){int phase=farmPhase(),slot=phase/300000;return ((FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440)/60;}
 static final long PET_HOUR=3600000L,PET_VACCINE_WINDOW=24*PET_HOUR;
@@ -827,7 +827,7 @@ void tickWildlifeCamera(){
 }
 void wildlifeCamera(){
  boolean enabled=p.getBoolean("wild_camera",false);
- new android.app.AlertDialog.Builder(this).setTitle("กล้องเฝ้าสัตว์ป่าในเกม").setMessage("สถานะ: "+(enabled?"เปิดเฝ้ากลางคืน":"ปิด")+"\nบันทึกการตรวจจับจำลอง ไม่ใช่ภาพสด\n"+p.getString("wild_camera_log","ยังไม่พบสัตว์")).setPositiveButton(enabled?"ปิดกล้อง":"เปิดกล้อง",(d,w)->{p.edit().putBoolean("wild_camera",!enabled).apply();wildlifeCamera();}).setNegativeButton("กลับ",this::playDialogClose).show();
+ new android.app.AlertDialog.Builder(this).setTitle("กล้องเฝ้าสัตว์ป่าในเกม").setMessage("สถานะ: "+(enabled?"เปิดเฝ้ากลางคืน":"ปิด")+"\nบันทึกการตรวจจับจำลอง ไม่ใช่ภาพสด\n"+p.getString("wild_camera_log","ยังไม่พบสัตว์")).setPositiveButton(enabled?"ปิดกล้อง":"เปิดกล้อง",(d,w)->{fx("button.ogg");p.edit().putBoolean("wild_camera",!enabled).apply();wildlifeCamera();}).setNegativeButton("กลับ",this::playDialogClose).show();
 }
 void localDevicePanel(){
  String[] labels={"สลับรดน้ำอัตโนมัติ","สลับหุ่นยนต์เก็บเกี่ยว","สลับกำจัดแมลงอัตโนมัติ","รดน้ำตอนนี้"};
@@ -841,7 +841,7 @@ boolean filterWater(){return p.getBoolean("farm_water_filter",false);}
 int irrigationQuality(){return filterWater()?Math.min(100,rawWaterQuality()+35):rawWaterQuality();}
 void waterQualityPanel(){
  boolean enabled=filterWater();int value=irrigationQuality();
- new android.app.AlertDialog.Builder(this).setTitle("ตรวจคุณภาพน้ำในเกม").setMessage("น้ำต้นทาง "+rawWaterQuality()+"/100\nน้ำสำหรับรดแปลง "+value+"/100\nเครื่องกรอง "+(enabled?"เปิด":"ปิด")+"\nน้ำต่ำกว่า 60 ทำให้พืชโตช้าลง").setPositiveButton(enabled?"ปิดเครื่องกรอง":"เปิดเครื่องกรอง",(d,w)->{p.edit().putBoolean("farm_water_filter",!enabled).apply();waterQualityPanel();}).setNegativeButton("ปิด",this::playDialogClose).show();
+ new android.app.AlertDialog.Builder(this).setTitle("ตรวจคุณภาพน้ำในเกม").setMessage("น้ำต้นทาง "+rawWaterQuality()+"/100\nน้ำสำหรับรดแปลง "+value+"/100\nเครื่องกรอง "+(enabled?"เปิด":"ปิด")+"\nน้ำต่ำกว่า 60 ทำให้พืชโตช้าลง").setPositiveButton(enabled?"ปิดเครื่องกรอง":"เปิดเครื่องกรอง",(d,w)->{fx("button.ogg");p.edit().putBoolean("farm_water_filter",!enabled).apply();waterQualityPanel();}).setNegativeButton("ปิด",this::playDialogClose).show();
 }
 static final String[] TECH2_KEYS={"weed_robot","precision_fertilizer","pest_sensor","timed_feeder","animal_water"};
 static final String[] TECH2_NAMES={"หุ่นยนต์ถอนวัชพืช","ฉีดปุ๋ยเฉพาะแปลง","เซนเซอร์แจ้งแมลง","ให้อาหารสัตว์ตามเวลา","เติมน้ำสัตว์อัตโนมัติ"};
@@ -994,7 +994,7 @@ void recipeCareTwo(){playFarmFeedbackCue();new android.app.AlertDialog.Builder(t
 void publicityTwo(){playFarmFeedbackCue();new android.app.AlertDialog.Builder(this).setTitle("เพิ่มชื่อเสียงฟาร์ม").setMessage("กิจกรรมจำลองในเครื่อง เพิ่มราคาที่แผงตลาด 10% ในวันเกมนี้ ไม่เผยแพร่จริง").setPositiveButton("เปิดฟาร์มให้เยี่ยมชม",(d,w)->startPublicityTwo("เปิดฟาร์มให้เยี่ยมชมแล้ว")).setNeutralButton("โฆษณาผลผลิต",(d,w)->startPublicityTwo("โฆษณาผลผลิตในเกมแล้ว")).setNegativeButton("ปิด",this::playDialogClose).show();}
 void startPublicityTwo(String message){p.edit().putLong("publicity_day",powerDay()).apply();notice(message);}
 int penOdor(){int odor=0;for(int i=0;i<petOwned.length;i++)if(petOwned[i])odor+=produceAt[i]>0?30:10;return Math.max(0,odor-(p.getLong("odor_microbes_until",0)>System.currentTimeMillis()?20:0)-(p.getBoolean("pen_deodorizer",false)?25:0)-(System.currentTimeMillis()-p.getLong("pens_clean_at",0L)<3600000L?30:0));}
-void odorPanel(){boolean on=p.getBoolean("pen_deodorizer",false);new android.app.AlertDialog.Builder(this).setTitle("เครื่องลดกลิ่นคอก").setMessage("กลิ่นจำลอง "+penOdor()+"/100").setPositiveButton(on?"ปิดเครื่อง":"เปิดเครื่อง",(d,w)->{p.edit().putBoolean("pen_deodorizer",!on).apply();odorPanel();}).setNegativeButton("กลับ",this::playDialogClose).show();}
+void odorPanel(){boolean on=p.getBoolean("pen_deodorizer",false);new android.app.AlertDialog.Builder(this).setTitle("เครื่องลดกลิ่นคอก").setMessage("กลิ่นจำลอง "+penOdor()+"/100").setPositiveButton(on?"ปิดเครื่อง":"เปิดเครื่อง",(d,w)->{fx("button.ogg");p.edit().putBoolean("pen_deodorizer",!on).apply();odorPanel();}).setNegativeButton("กลับ",this::playDialogClose).show();}
 void stageCloud(){
  org.json.JSONObject snapshot=new org.json.JSONObject();
  try{snapshot.put("schema",1).put("savedAt",System.currentTimeMillis());org.json.JSONObject state=new org.json.JSONObject();for(java.util.Map.Entry<String,?> entry:p.getAll().entrySet()){String k=entry.getKey();if(k.matches("money|seeds|crop|player_xp|owned_plots|plot[0-9]|stock_[0-9]+|goods_[0-9]+|growing_[0-9]+|soil_[0-9]+"))state.put(k,entry.getValue());}snapshot.put("state",state);p.edit().putString("cloud_pending_snapshot",snapshot.toString()).apply();techMessage("สำรองข้อมูลในเครื่อง","จัดเก็บสแนปช็อตรอเชื่อมต่อแล้ว ยังไม่ได้อัปโหลด ไม่มีการส่งข้อมูลออกจากเครื่อง");}catch(org.json.JSONException e){notice("เตรียมข้อมูลสำรองไม่สำเร็จ");}
