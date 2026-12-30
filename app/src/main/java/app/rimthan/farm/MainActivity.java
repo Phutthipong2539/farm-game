@@ -393,7 +393,7 @@ void showFarmProblem(int i){
  case 15:dialog.setPositiveButton("เครื่องปั่นสำรอง",(d,w)->generatorPanel()).setNeutralButton("ตรวจแบตเตอรี่",(d,w)->powerControls());break;
  case 16:dialog.setPositiveButton("ซ่อมและล้างทางเดิน",(d,w)->repairPath());break;
  case 18:dialog.setPositiveButton("ดูพืชขายเร็ว",(d,w)->fastCashPanel()).setNeutralButton("ดูบัญชี",(d,w)->farmLedger());break;
- case 19:dialog.setNeutralButton("ผังแปลง",(d,w)->plotPlanner()).setMessage(PROBLEM_HELP[i]+"\nใช้งานได้ "+owned+"/"+plots.length+" แปลง · พร้อมปลูก "+plantableCount()+" แปลง").setPositiveButton(owned<plots.length?"ดูแปลงที่ขยายได้":"กลับไปจัดแปลง",(d,w)->{page(2);if(owned<plots.length)selectPlot(owned);});break;
+ case 19:dialog.setNeutralButton("ผังแปลง",(d,w)->plotPlanner()).setMessage(PROBLEM_HELP[i]+"\nใช้งานได้ "+owned+"/"+plots.length+" แปลง · พร้อมปลูก "+plantableCount()+" แปลง").setPositiveButton(owned<plots.length?"ดูแปลงที่ขยายได้":"กลับไปจัดแปลง",(d,w)->{fx("button.ogg");page(2);if(owned<plots.length)selectPlot(owned);});break;
  }dialog.show();
 }
 void isolationPanel(){fx("button.ogg");
@@ -427,6 +427,7 @@ void transplantPanel(boolean storm){
  int from=pos;if(plots[from]==0||ready(from)){notice("เลือกแปลงที่พืชยังไม่โตเต็มที่");return;}
  java.util.ArrayList<Integer> ids=new java.util.ArrayList<>();java.util.ArrayList<String> names=new java.util.ArrayList<>();for(int i=0;i<owned;i++)if(canPlant(i)&&(storm?p.getBoolean("raised_plot_"+i,false):p.getBoolean("trimmed_"+i,false))){ids.add(i);names.add("แปลง "+(i+1));}
  if(ids.isEmpty()){notice(storm?"ต้องมีแปลงยกสูงที่พร้อมปลูก":"ต้องมีแปลงตัดกิ่งแล้วที่พร้อมปลูก");return;}
+ fx("button.ogg");
  new android.app.AlertDialog.Builder(this).setTitle("เลือกตำแหน่งย้ายพืช").setItems(names.toArray(new String[0]),(d,j)->{playFarmFeedbackCue();int to=ids.get(j);if(plots[from]==0||ready(from)||!canPlant(to)){notice("แปลงไม่พร้อมแล้ว");return;}
  plots[to]=plots[from];growing[to]=growing[from];fertilized[to]=fertilized[from];threats[to]=threats[from];weedAt[to]=weedAt[from];pestAt[to]=pestAt[from];
  plots[from]=0;soil[from]=1;fertilized[from]=false;threats[from]=0;weedAt[from]=pestAt[from]=0;android.content.SharedPreferences.Editor e=p.edit();for(String key:new String[]{"lit_ms_","plot_wet_until_","plot_wet_penalty_"})e.putLong(key+to,p.getLong(key+from,0L)).remove(key+from);e.putBoolean("branch_damage_"+to,p.getBoolean("branch_damage_"+from,false)).remove("branch_damage_"+from).putBoolean("leaf_scorch_"+to,p.getBoolean("leaf_scorch_"+from,false)).remove("leaf_scorch_"+from).putBoolean("storm_shelter_"+to,storm).remove("storm_shelter_"+from).apply();pos=to;save();notice("ย้ายพืชไปแปลง "+(to+1)+" แล้ว");}).setNegativeButton("ปิด",this::playDialogClose).show();
