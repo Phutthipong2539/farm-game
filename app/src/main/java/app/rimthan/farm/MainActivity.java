@@ -440,7 +440,7 @@ void generatorPanel(){new android.app.AlertDialog.Builder(this).setTitle("เค
 void repairPath(){if(!p.getBoolean("farm_path_damaged",false)){notice("ทางเดินสะอาดและใช้งานได้");return;}p.edit().putBoolean("farm_path_damaged",false).apply();notice("ซ่อมและทำความสะอาดทางเดินแล้ว");}
 void feedQualityPanel(){boolean fresh=p.getLong("feed_fresh_until",0L)>System.currentTimeMillis();new android.app.AlertDialog.Builder(this).setTitle("คุณภาพอาหารสัตว์").setMessage(fresh?"อาหารใหม่ · คุณภาพดี":"อาหารมาตรฐาน · สัตว์สุขภาพต่ำอาจไม่ยอมกิน").setPositiveButton("เปลี่ยนเป็นอาหารใหม่ · 2 บาทในเกม",(d,w)->{if(money<2){notice("บาทในเกมไม่พอ");return;}farmMoney(-2);p.edit().putLong("feed_fresh_until",System.currentTimeMillis()+3600000L).apply();save();notice("เปลี่ยนเป็นอาหารใหม่แล้ว");}).setNegativeButton("ปิด",this::playDialogClose).show();}
 void fastCashPanel(){java.util.ArrayList<Integer> ids=new java.util.ArrayList<>();for(int i=0;i<plants.length;i++)if(stock[i]>0||money>=cost(i)&&level()>=seedLevel(i))ids.add(i);ids.sort((a,b)->Integer.compare(seconds(a),seconds(b)));StringBuilder text=new StringBuilder("พืชที่มีเมล็ดหรือซื้อไหว เรียงจากโตเร็วที่สุด\n");for(int i=0;i<Math.min(5,ids.size());i++){int j=ids.get(i);text.append(plants[j]).append(" · ").append(seconds(j)).append(" วินาที · ขาย ").append(itemPrice(j)).append(" บาทในเกม\n");}if(ids.isEmpty())text.append("ยังไม่มีพืชที่ซื้อไหว");techMessage("ตัวช่วยเงินทุนหมุนเวียน",text.toString());}
-void plotPlanner(){String[] labels=new String[owned];for(int i=0;i<owned;i++)labels[i]=plotLabel(i)+" · "+p.getString("plot_plan_"+i,"ยังไม่วางแผน");new android.app.AlertDialog.Builder(this).setTitle("ผังการใช้แปลง").setPositiveButton("ย้ายอาคาร",(d,w)->buildingPlanner()).setItems(labels,(d,i)->{String[] purpose={"ปลูกพืชขายเร็ว","หมุนเวียนพืช","เว้นพักดิน"};new android.app.AlertDialog.Builder(this).setTitle("แผนแปลง "+(i+1)).setItems(purpose,(dd,j)->{p.edit().putString("plot_plan_"+i,purpose[j]).apply();plotPlanner();}).setNegativeButton("ปิด",this::playDialogClose).show();}).setNegativeButton("ปิด",this::playDialogClose).show();}
+void plotPlanner(){String[] labels=new String[owned];for(int i=0;i<owned;i++)labels[i]=plotLabel(i)+" · "+p.getString("plot_plan_"+i,"ยังไม่วางแผน");new android.app.AlertDialog.Builder(this).setTitle("ผังการใช้แปลง").setPositiveButton("ย้ายอาคาร",(d,w)->buildingPlanner()).setItems(labels,(d,i)->{playFarmFeedbackCue();String[] purpose={"ปลูกพืชขายเร็ว","หมุนเวียนพืช","เว้นพักดิน"};new android.app.AlertDialog.Builder(this).setTitle("แผนแปลง "+(i+1)).setItems(purpose,(dd,j)->{p.edit().putString("plot_plan_"+i,purpose[j]).apply();plotPlanner();}).setNegativeButton("ปิด",this::playDialogClose).show();}).setNegativeButton("ปิด",this::playDialogClose).show();}
 long farmDamageCheck;
 void tickFarmDamage(){long now=System.currentTimeMillis();if(now<farmDamageCheck)return;farmDamageCheck=now+10000;spoilLooseLots();expirePacked(now,coldStorage()?7200000L:1800000L);long day=powerDay();if(farmHazard()!=2||p.getLong("storm_damage_day",Long.MIN_VALUE)==day)return;p.edit().putLong("storm_damage_day",day).putBoolean("greenhouse_broken",true).putBoolean("farm_path_damaged",true).putLong("outage_until",now+60000L).apply();for(int i=0;i<owned;i++)if(plots[i]>now&&fruitTree(growing[i])&&!p.getBoolean("branch_brace_"+i,false)&&!p.getBoolean("storm_shelter_"+i,false)&&!p.getBoolean("raised_plot_"+i,false)){plots[i]+=5000;p.edit().putBoolean("branch_damage_"+i,true).apply();}save();recordFarmEvent("พายุทำให้โรงเรือน ทางเดิน และไฟฟ้าเสียหาย");}
 org.json.JSONArray seedLots(int kind){String key="seed_batches_"+kind;String saved=p.getString(key,null);try{if(saved!=null)return new org.json.JSONArray(saved);}catch(org.json.JSONException ignored){}org.json.JSONArray a=new org.json.JSONArray();if(stock[kind]>0)a.put(new org.json.JSONArray().put(0L).put(75).put(stock[kind]));return a;}
@@ -539,7 +539,7 @@ void adjustSound(int index){
  android.app.AlertDialog.Builder panel=new android.app.AlertDialog.Builder(this).setTitle((index<0?"เสียงรวม":SOUND_LABELS[index])+" · "+current+"%").setItems(index<0?new String[]{"ลด 5%","เพิ่ม 5%"}:new String[]{"ลด 5%","เพิ่ม 5%",p.getBoolean("sound_on_"+key,true)?"ปิดเสียงนี้":"เปิดเสียงนี้"},(d,i)->{if(i==2){p.edit().putBoolean("sound_on_"+key,!p.getBoolean("sound_on_"+key,true)).apply();}else{int next=Math.max(0,Math.min(100,(Math.round(current/5f)+(i==0?-1:1))*5));if(key==null){volume=next/100f;p.edit().putFloat("volume",volume).apply();}else p.edit().putInt("sound_level_"+key,next).apply();}refreshTractorSound();adjustSound(index);}).setNegativeButton("กลับ",(d,w)->soundSettings());panel.show();
 }
 long eyeStarted;
-void eyeSettings(){String[] names={"ปิด","ทุก 15 นาที","ทุก 20 นาที","ทุก 30 นาที"};new android.app.AlertDialog.Builder(this).setTitle("เตือนพักสายตา · "+p.getInt("eye_minutes",20)+" นาที").setItems(names,(d,i)->{p.edit().putInt("eye_minutes",new int[]{0,15,20,30}[i]).apply();eyeStarted=android.os.SystemClock.elapsedRealtime();}).setNegativeButton("ปิด",this::playDialogClose).show();}
+void eyeSettings(){String[] names={"ปิด","ทุก 15 นาที","ทุก 20 นาที","ทุก 30 นาที"};new android.app.AlertDialog.Builder(this).setTitle("เตือนพักสายตา · "+p.getInt("eye_minutes",20)+" นาที").setItems(names,(d,i)->{playFarmFeedbackCue();p.edit().putInt("eye_minutes",new int[]{0,15,20,30}[i]).apply();eyeStarted=android.os.SystemClock.elapsedRealtime();}).setNegativeButton("ปิด",this::playDialogClose).show();}
 void tickEyeBreak(){long now=android.os.SystemClock.elapsedRealtime();int minutes=p.getInt("eye_minutes",20);if(eyeStarted==0||minutes<=0||now-eyeStarted<60000L*minutes)return;eyeStarted=now;new android.app.AlertDialog.Builder(this).setTitle("พักสายตาสักครู่").setMessage("มองไกลจากจอประมาณ 20 วินาที แล้วค่อยกลับมาเล่น").setPositiveButton("รับทราบ",this::playDialogClose).show();}
 enum IncidentPhase { CONTAIN, PRESERVE, ASSESS, RESTORE, VERIFY, FOLLOW_UP }
 static final class IncidentEvidence {
@@ -655,7 +655,7 @@ void incidentPanel(boolean locked){
  long lastLock=incidentStore().getLong("admin_lock_notice_until",0L);
  String lockNotice=lastLock>0?" · มีข้อความแจ้งรหัสล็อก":"";
  String[] options=locked?new String[]{"ดูสถานะตรวจสอบ","คู่มือทีม"}:new String[]{"ดูสถานะตรวจสอบ","อ่านบันทึกเหตุการณ์"+lockNotice,"สร้างจุดกู้คืนข้อมูลพื้นฐาน","กู้ข้อมูลพื้นฐานจากจุดที่บันทึก","คู่มือทีม","ขอบเขตการป้องกัน"};
- new android.app.AlertDialog.Builder(this).setTitle("ตอบสนองเหตุผิดปกติ · ออฟไลน์").setItems(options,(d,i)->{if(i==0)showIncidentCheck();else if(locked||i==4)incidentGuide();else if(i==1)techMessage("หลักฐานในเครื่อง",(lastLock>0?"แจ้งแอดมิน: รหัสถูกล็อกหลังกรอกผิด 5 ครั้ง · สิ้นสุดการล็อกตามเวลา "+new java.util.Date(lastLock)+"\n\n":"")+evidenceSummary());else if(i==2)saveIncidentCheckpoint();else if(i==3)restoreIncidentCheckpoint();else techMessage("ขอบเขตการป้องกัน","ตรวจ SHA-256 ของสินทรัพย์ก่อนเข้าเกม · ระงับบัญชีในเครื่องเมื่อข้อมูลไม่ผ่าน · ไม่ได้พิสูจน์ว่า APK ที่ดัดแปลงเป็นของแท้ · ไม่เฝ้าดูแอปอื่นหรือส่ง IP");}).setNegativeButton("ปิด",this::playDialogClose).show();
+ new android.app.AlertDialog.Builder(this).setTitle("ตอบสนองเหตุผิดปกติ · ออฟไลน์").setItems(options,(d,i)->{playFarmFeedbackCue();if(i==0)showIncidentCheck();else if(locked||i==4)incidentGuide();else if(i==1)techMessage("หลักฐานในเครื่อง",(lastLock>0?"แจ้งแอดมิน: รหัสถูกล็อกหลังกรอกผิด 5 ครั้ง · สิ้นสุดการล็อกตามเวลา "+new java.util.Date(lastLock)+"\n\n":"")+evidenceSummary());else if(i==2)saveIncidentCheckpoint();else if(i==3)restoreIncidentCheckpoint();else techMessage("ขอบเขตการป้องกัน","ตรวจ SHA-256 ของสินทรัพย์ก่อนเข้าเกม · ระงับบัญชีในเครื่องเมื่อข้อมูลไม่ผ่าน · ไม่ได้พิสูจน์ว่า APK ที่ดัดแปลงเป็นของแท้ · ไม่เฝ้าดูแอปอื่นหรือส่ง IP");}).setNegativeButton("ปิด",this::playDialogClose).show();
 }
 void showIncidentCheck(){String problem=localStateProblem(p.getAll()),assets=assetIntegrityIssue();techMessage("ตรวจข้อมูลและไฟล์เสียง",(problem.isEmpty()?"ข้อมูลพื้นฐานผ่านการตรวจชนิดและช่วง":"ข้อมูลผิดปกติ: "+problem)+"\n"+(assets.isEmpty()?"แฮชสินทรัพย์ตรงกับรายการที่บรรจุ":"ตรวจแฮชสินทรัพย์ไม่ผ่าน:\n"+assets)+"\nไม่ระบุได้ว่าข้อมูลรั่วหรือไฟล์ทั้งหมดถูกแก้ไขหรือไม่");}
 boolean checkpointKey(String k){return k.matches("money|seeds|crop|player_xp|owned_plots|plot[0-8]|(stock|goods|growing|soil|threats|weed_at|pest_at|fertilized|crop_lots|box_lots|packed)_[0-9]+");}
@@ -678,7 +678,7 @@ void incidentStatus(String message){if(inFarm&&feedback!=null)notice(message);el
 void incidentGuide(){techMessage("คู่มือทีม · ยังไม่ส่งออก","1. แยกระบบที่ได้รับผลและเก็บหลักฐานโดยไม่ใส่ข้อมูลลับ\n2. ตรวจข้อมูลและขอบเขต ออกงานแก้ไขและแพตช์\n3. กู้จากข้อมูลที่ตรวจแล้วและตรวจซ้ำก่อนเปิดบริการ\n4. ให้ผู้รับผิดชอบพิจารณาการแจ้งผู้เล่นหรือส่งให้ฝ่ายกฎหมาย\n5. บันทึกบทเรียนและนัดฝึกซ้อมทีม\nการแจ้งทีม การบล็อก IP และการสั่งหยุดเซิร์ฟเวอร์ยังไม่เชื่อมต่อ");}
 void farmTech(){
  String[] choices={"หุ่นยนต์เตรียมดินและหว่านเมล็ด","พยากรณ์อากาศและพลังงาน","คลังสินค้าอัจฉริยะ","พลังงานและกำจัดแมลงอัตโนมัติ","โรงเรือนอัจฉริยะ","สแกนสัตว์","ประวัติพันธุ์พืช","วิเคราะห์กำไร","คัดเกรดผลผลิต","เส้นทางรถไถ","กล้องเฝ้าสัตว์ป่า","แผงควบคุมอุปกรณ์ในเกม","ตรวจคุณภาพและกรองน้ำ","เทคโนโลยีชุดที่ 2"};
- new android.app.AlertDialog.Builder(this).setTitle("เทคโนโลยีในฟาร์ม").setItems(choices,(d,i)->{
+ new android.app.AlertDialog.Builder(this).setTitle("เทคโนโลยีในฟาร์ม").setItems(choices,(d,i)->{playFarmFeedbackCue();
   if(i==0)chooseRobotSeed();else if(i==1)farmWeather();else if(i==2)smartInventory();else if(i==3)powerControls();else if(i==4)greenhouseControls();else if(i==5)animalScan();else if(i==6)varietyHistory();else if(i==7)farmLedger();else if(i==8)gradeReport();else if(i==9)tractorRoute();else if(i==10)wildlifeCamera();else if(i==11)localDevicePanel();else if(i==12)waterQualityPanel();else techTwo();
  }).setNegativeButton("ปิด",this::playDialogClose).show();
 }
@@ -747,7 +747,7 @@ void petCare(int i){
 }
 void petCareActions(int i){
  String[] actions={"ให้อาหาร (ใช้ระบบเดิม)","เติมน้ำ","รักษาในเกม · 5 บาทในเกม","ฉีดวัคซีนในเกม · 3 บาทในเกม"};
- new android.app.AlertDialog.Builder(this).setTitle("ดูแล "+PET[i]).setItems(actions,(d,a)->{
+ new android.app.AlertDialog.Builder(this).setTitle("ดูแล "+PET[i]).setItems(actions,(d,a)->{playFarmFeedbackCue();
   long now=System.currentTimeMillis();if(a==0){feedAnimal(i);return;}
   if(a==1){p.edit().putLong("pet_water_"+i,now).apply();notice("เติมน้ำให้"+PET[i]+"แล้ว");return;}
   if(a==2&&petHealth(i)>=75&&!p.getBoolean("pet_injury_"+i,false)){notice("สุขภาพปกติ ไม่ต้องรักษา");return;}if(a==3&&petVaccinated(i)){notice("วัคซีนยังมีผล");return;}
@@ -831,7 +831,7 @@ void wildlifeCamera(){
 }
 void localDevicePanel(){
  String[] labels={"สลับรดน้ำอัตโนมัติ","สลับหุ่นยนต์เก็บเกี่ยว","สลับกำจัดแมลงอัตโนมัติ","รดน้ำตอนนี้"};
- new android.app.AlertDialog.Builder(this).setTitle("ควบคุมในเครื่อง · ไม่เชื่อมเซิร์ฟเวอร์").setItems(labels,(d,i)->{
+ new android.app.AlertDialog.Builder(this).setTitle("ควบคุมในเครื่อง · ไม่เชื่อมเซิร์ฟเวอร์").setItems(labels,(d,i)->{playFarmFeedbackCue();
  if(i==3){waterAll();return;}
  String key=new String[]{"sensor_watering","harvest_robot","auto_pest_power"}[i];boolean enabled=!p.getBoolean(key,false);p.edit().putBoolean(key,enabled).apply();notice(labels[i]+": "+(enabled?"เปิด":"ปิด"));
  }).setNegativeButton("ปิด",this::playDialogClose).show();
@@ -847,7 +847,7 @@ static final String[] TECH2_KEYS={"weed_robot","precision_fertilizer","pest_sens
 static final String[] TECH2_NAMES={"หุ่นยนต์ถอนวัชพืช","ฉีดปุ๋ยเฉพาะแปลง","เซนเซอร์แจ้งแมลง","ให้อาหารสัตว์ตามเวลา","เติมน้ำสัตว์อัตโนมัติ"};
 void techTwo(){
  String[] names=new String[TECH2_NAMES.length+2];for(int i=0;i<TECH2_NAMES.length;i++)names[i]=TECH2_NAMES[i]+" · "+(techTwoOn(i)?"เปิด":"ปิด");names[names.length-2]="ประวัติรักษาและวัคซีนสัตว์";names[names.length-1]="อุปกรณ์เพิ่มเติม";
- new android.app.AlertDialog.Builder(this).setTitle("เทคโนโลยีชุดที่ 2").setItems(names,(d,i)->{if(i==TECH2_KEYS.length){animalScan();return;}if(i>TECH2_KEYS.length){extraTech();return;}if(i==3){feedSchedulePanel();return;}p.edit().putBoolean(TECH2_KEYS[i],!techTwoOn(i)).apply();techTwo();}).setNegativeButton("ปิด",this::playDialogClose).show();
+ new android.app.AlertDialog.Builder(this).setTitle("เทคโนโลยีชุดที่ 2").setItems(names,(d,i)->{playFarmFeedbackCue();if(i==TECH2_KEYS.length){animalScan();return;}if(i>TECH2_KEYS.length){extraTech();return;}if(i==3){feedSchedulePanel();return;}p.edit().putBoolean(TECH2_KEYS[i],!techTwoOn(i)).apply();techTwo();}).setNegativeButton("ปิด",this::playDialogClose).show();
 }
 boolean techTwoOn(int i){return p.getBoolean(TECH2_KEYS[i],false);}
 long nextTechTwo;int pestSeen;
@@ -877,7 +877,7 @@ void feedSchedulePanel(){
 }
 void extraTech(){
  String[] names={"ถังน้ำและแจ้งเตือน","โดรนพ่นปุ๋ยและกำจัดแมลง","ประตูคอกตั้งเวลา","ไฟเตือนไฟไหม้และน้ำท่วม","เครื่องชั่งผลผลิตและสัตว์","วิเคราะห์แร่ธาตุในดิน","บรรจุสินค้า","แท็กติดตามสัตว์","แสงเทียมในโรงเรือน","เครื่องลดกลิ่นคอก","เตรียมสำรองข้อมูลคลาวด์","จัดกลุ่มสัตว์ตามขนาด","ประวัติแจ้งเตือนฟาร์ม","รีไซเคิลเศษพืช"};
- new android.app.AlertDialog.Builder(this).setTitle("อุปกรณ์ชุดที่ 2").setItems(names,(d,i)->{
+ new android.app.AlertDialog.Builder(this).setTitle("อุปกรณ์ชุดที่ 2").setItems(names,(d,i)->{playFarmFeedbackCue();
  switch(i){case 0:tankPanel();break;case 1:sprayDrone();break;case 2:gatePanel();break;case 3:hazardPanel();break;case 4:scalePanel();break;case 5:soilMinerals();break;case 6:packPanel();break;case 7:animalTags(false);break;case 8:greenhouseControls();break;case 9:odorPanel();break;case 10:stageCloud();break;case 11:animalTags(true);break;case 12:androidAlertPanel();break;case 13:recyclePanel();break;}
  }).setNegativeButton("ปิด",this::playDialogClose).show();
 }
