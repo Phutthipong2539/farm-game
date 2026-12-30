@@ -133,7 +133,7 @@ void feedAnimal(int i){if(!gateOpen()&&!techFeeding){notice("ประตูค�
 void collectAnimal(int i){if(!gateOpen()){notice("ประตูคอกปิด");return;}if(!petOwned[i]||!productReady(i)){notice(PRODUCT[i]+"ยังไม่พร้อมเก็บ");return;}if(animalGoods[i]==Integer.MAX_VALUE){notice("กระเป๋าเต็ม");return;}animalGoods[i]++;produceAt[i]=0;if(i==1)goalEvent(5);save();fx("harvest.ogg");notice("เก็บ"+PRODUCT[i]+" 1 ชิ้นแล้ว");}
 void animalMarket(){for(int i=0;i<2;i++){final int n=i;add(root,"ขาย"+PRODUCT[i]+" ชิ้นละ "+PRODUCT_PRICE[i]+" เหรียญ",()->{if(animalGoods[n]==0){notice("ยังไม่มี"+PRODUCT[n]+"ให้ขาย");return;}if(money>Integer.MAX_VALUE-PRODUCT_PRICE[n]){notice("เหรียญเต็ม");return;}animalGoods[n]--;farmMoney((PRODUCT_PRICE[n]));save();fx("sell.ogg");notice("ขาย"+PRODUCT[n]+"แล้ว เหลือ "+animalGoods[n]+" ชิ้น");});}}
 
-void notice(String text){feedback.setText(text);if(p==null||!inFarm)return;String old=p.getString("farm_notice_log","");if(old.startsWith(text+"\n"))return;String log=text+"\n"+old;p.edit().putString("farm_notice_log",log.substring(0,Math.min(2000,log.length()))).apply();}
+void notice(String text){feedback.setText(text);if(p==null||!inFarm)return;String old=p.getString("farm_notice_log","");if(old.startsWith(text+"\n"))return;String log=text+"\n"+old;p.edit().putString("farm_notice_log",log.substring(0,Math.min(2000,log.length()))).apply();postFarmAlert(text); }
 void navBack(){group=-1;sheet=0;page(0);}
 static final int[] AREA_PAGES={2,9,10,11};
 static final String[] AREA_NAMES={"แปลงปลูก","คอกสัตว์","อาคารแปรรูป","ลานค้าขาย"};
@@ -441,8 +441,33 @@ void tickTechTwo(){
 void extraTech(){
  String[] names={"ถังน้ำและแจ้งเตือน","โดรนพ่นปุ๋ยและกำจัดแมลง","ประตูคอกตั้งเวลา","ไฟเตือนไฟไหม้และน้ำท่วม","เครื่องชั่งผลผลิตและสัตว์","วิเคราะห์แร่ธาตุในดิน","บรรจุสินค้า","แท็กติดตามสัตว์","แสงเทียมในโรงเรือน","เครื่องลดกลิ่นคอก","เตรียมสำรองข้อมูลคลาวด์","จัดกลุ่มสัตว์ตามขนาด","ประวัติแจ้งเตือนฟาร์ม","รีไซเคิลเศษพืช"};
  new android.app.AlertDialog.Builder(this).setTitle("อุปกรณ์ชุดที่ 2").setItems(names,(d,i)->{
- switch(i){case 0:tankPanel();break;case 1:sprayDrone();break;case 2:gatePanel();break;case 3:hazardPanel();break;case 4:scalePanel();break;case 5:soilMinerals();break;case 6:packPanel();break;case 7:animalTags(false);break;case 8:greenhouseControls();break;case 9:odorPanel();break;case 10:stageCloud();break;case 11:animalTags(true);break;case 12:techMessage("แจ้งเตือนในเกม",p.getString("farm_notice_log","ยังไม่มีรายการ"));break;case 13:recyclePanel();break;}
+ switch(i){case 0:tankPanel();break;case 1:sprayDrone();break;case 2:gatePanel();break;case 3:hazardPanel();break;case 4:scalePanel();break;case 5:soilMinerals();break;case 6:packPanel();break;case 7:animalTags(false);break;case 8:greenhouseControls();break;case 9:odorPanel();break;case 10:stageCloud();break;case 11:animalTags(true);break;case 12:androidAlertPanel();break;case 13:recyclePanel();break;}
  }).setNegativeButton("ปิด",null).show();
+}
+static final String FARM_ALERT_CHANNEL="farm_events";
+android.app.NotificationManager farmAlertManager(){
+ android.app.NotificationManager manager=getSystemService(android.app.NotificationManager.class);
+ if(manager==null)return null;
+ android.app.NotificationChannel channel=new android.app.NotificationChannel(FARM_ALERT_CHANNEL,"เหตุการณ์ฟาร์ม",android.app.NotificationManager.IMPORTANCE_DEFAULT);
+ channel.setDescription("การแจ้งเตือนเหตุการณ์จากเกมฟาร์มในเครื่อง");channel.setSound(null,null);manager.createNotificationChannel(channel);return manager;
+}
+void androidAlertPanel(){
+ farmAlertManager();boolean on=p.getBoolean("farm_android_alerts",false);
+ new android.app.AlertDialog.Builder(this).setTitle("แจ้งเตือน Android").setMessage((on?"เปิด":"ปิด")+" · แจ้งเหตุการณ์ขณะเกมตรวจพบ\n"+p.getString("farm_notice_log","ยังไม่มีรายการ")).setPositiveButton(on?"ปิดแจ้งเตือน":"เปิดแจ้งเตือน",(d,w)->{
+ p.edit().putBoolean("farm_android_alerts",!on).apply();if(on)return;
+ if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},411);return;}
+ postFarmAlert("เปิดแจ้งเตือนฟาร์มแล้ว");
+ }).setNeutralButton("ตั้งค่า Android",(d,w)->startActivity(new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()))).setNegativeButton("ปิด",null).show();
+}
+@Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==411&&results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)postFarmAlert("เปิดแจ้งเตือนฟาร์มแล้ว");}
+void postFarmAlert(String text){
+ if(!p.getBoolean("farm_android_alerts",false))return;
+ if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+ android.app.NotificationManager manager=farmAlertManager();if(manager==null||!manager.areNotificationsEnabled())return;
+ android.content.Intent intent=new android.content.Intent(this,MainActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP|android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+ android.app.PendingIntent tap=android.app.PendingIntent.getActivity(this,0,intent,android.app.PendingIntent.FLAG_IMMUTABLE|android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+ android.app.Notification message=new android.app.Notification.Builder(this,FARM_ALERT_CHANNEL).setSmallIcon(android.R.drawable.stat_notify_more).setContentTitle("เหตุการณ์ฟาร์ม").setContentText(text).setStyle(new android.app.Notification.BigTextStyle().bigText(text)).setContentIntent(tap).setAutoCancel(true).build();
+ try{manager.notify(410,message);}catch(SecurityException ignored){}
 }
 void techMessage(String title,String text){new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("ปิด",null).show();}
 int tank(){return p.getInt("irrigation_tank",100);}
