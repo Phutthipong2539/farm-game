@@ -25,7 +25,13 @@ final class OfflineSecurityPolicy {
         void planExternalAudit(long dueAtMillis);
     }
 
-    // Use packaged code and platform signing. Do not add a runtime executable loader
-    // merely to hide code. Dummy code and a custom interpreter are not trust boundaries.
-    // App sandboxing is not a guarantee against injection or dumps on a compromised OS.
+    // Security set 1 acceptance criteria for the offline public-source build:
+    // 2-4: Package with R8 and sign the APK. No runtime decryption/loader, dummy code
+    // or custom VM: none can conceal this repository, and a loader adds an entry point.
+    // 7: Run only packaged code. The updater validates package identity and signer
+    // before handing an APK to Android's installer; it never loads update code in-process.
+    // 8: Keep sensitive input short-lived: clear unfinished PINs when sign-in pauses,
+    // keep the PIN screen secure, and disable release debugging. Screen capture
+    // protection is not memory protection. Android isolation does not guarantee
+    // prevention of injection or memory dumps on a compromised operating system.
 }
