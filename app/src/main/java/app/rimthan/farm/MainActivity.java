@@ -128,7 +128,7 @@ void saveAnimals(SharedPreferences.Editor e){for(int i=0;i<2;i++)e.putBoolean("p
 boolean productReady(int i){return produceAt[i]>0&&produceAt[i]<=System.currentTimeMillis();}
 String animalNotices(boolean first){String result="";for(int i=0;i<2;i++){if(!petOwned[i])continue;String event=produceAt[i]==0?PET[i]+"หิว":productReady(i)?PRODUCT[i]+"พร้อมเก็บ":"";if(!event.isEmpty()){result+=(first?"":"; ")+PEN[i]+": "+event;first=false;}}return result;}
 void animalShop(){for(int i=0;i<2;i++){final int n=i;add(root,"ซื้อ"+PET[i]+" "+PET_PRICE[i]+" เหรียญ ต้องเลเวล "+PET_LEVEL[i],()->{if(petOwned[n]){notice("มี"+PET[n]+"แล้ว");return;}if(level()<PET_LEVEL[n]){notice("ต้องมีเลเวล "+PET_LEVEL[n]);return;}if(money<PET_PRICE[n]){notice("เหรียญไม่พอ");return;}farmMoney(-(PET_PRICE[n]));petOwned[n]=true;p.edit().putLong("pet_meal_"+n,System.currentTimeMillis()).putLong("pet_water_"+n,System.currentTimeMillis()).apply();save();notice("ซื้อ"+PET[n]+"แล้ว อยู่ที่"+PEN[n]);});}}
-void animalPens(){label("พื้นที่สัตว์เลี้ยง ถัดจากแปลงปลูก");add(root,"ฟังเสียงลูกหมู",()->fx("pig.wav"));add(root,"ฟังเสียงควาย",()->fx("buffalo.mp3"));LinearLayout pens=row();for(int i=0;i<2;i++){final int n=i;LinearLayout pen=new LinearLayout(this);pen.setOrientation(LinearLayout.VERTICAL);pens.addView(pen,new LinearLayout.LayoutParams(0,-2,1));TextView title=new TextView(this);title.setText(petLocation(i));pen.addView(title);add(pen,"ให้อาหาร"+PET[i]+" "+FEED[i]+" เหรียญ",()->feedAnimal(n));add(pen,"เก็บ"+PRODUCT[i],()->collectAnimal(n));}}
+void animalPens(){label("พื้นที่สัตว์เลี้ยง ถัดจากแปลงปลูก");PenMap map=new PenMap();root.addView(map,new LinearLayout.LayoutParams(-1,(int)(170*getResources().getDisplayMetrics().density)));add(root,"ฟังเสียงลูกหมู",()->fx("pig.wav"));add(root,"ฟังเสียงควาย",()->fx("buffalo.mp3"));LinearLayout pens=row();for(int i=0;i<2;i++){final int n=i;LinearLayout pen=new LinearLayout(this);pen.setOrientation(LinearLayout.VERTICAL);pens.addView(pen,new LinearLayout.LayoutParams(0,-2,1));TextView title=new TextView(this);title.setText(petLocation(i));pen.addView(title);add(pen,"ให้อาหาร"+PET[i]+" "+FEED[i]+" เหรียญ",()->feedAnimal(n));add(pen,"เก็บ"+PRODUCT[i],()->collectAnimal(n));}}
 void feedAnimal(int i){if(!gateOpen()&&!techFeeding){notice("ประตูคอกปิด");return;}if(!petOwned[i]){notice("ยังไม่มี"+PET[i]);return;}if(produceAt[i]!=0){notice(productReady(i)?"เก็บ"+PRODUCT[i]+"ก่อน":"ให้อาหารแล้ว กำลังรอผลผลิต");return;}if(money<FEED[i]){notice("เหรียญไม่พอให้อาหาร");return;}farmMoney(-(FEED[i]));p.edit().putLong("pet_meal_"+i,System.currentTimeMillis()).putLong("animal_meals_"+i,Math.min(1000,p.getLong("animal_meals_"+i,0L)+1)).apply();produceAt[i]=System.currentTimeMillis()+PRODUCE_TIME[i];goalEvent(2);save();fx("fertilize.ogg");fx(i==0?"chicken.mp3":"cow.mp3");notice("ให้อาหาร"+PET[i]+"แล้ว");}
 void collectAnimal(int i){if(!gateOpen()){notice("ประตูคอกปิด");return;}if(!petOwned[i]||!productReady(i)){notice(PRODUCT[i]+"ยังไม่พร้อมเก็บ");return;}if(animalGoods[i]==Integer.MAX_VALUE){notice("กระเป๋าเต็ม");return;}animalGoods[i]++;produceAt[i]=0;if(i==1)goalEvent(5);save();fx("harvest.ogg");notice("เก็บ"+PRODUCT[i]+" 1 ชิ้นแล้ว");}
 void animalMarket(){for(int i=0;i<2;i++){final int n=i;add(root,"ขาย"+PRODUCT[i]+" ชิ้นละ "+PRODUCT_PRICE[i]+" เหรียญ",()->{if(animalGoods[n]==0){notice("ยังไม่มี"+PRODUCT[n]+"ให้ขาย");return;}if(money>Integer.MAX_VALUE-PRODUCT_PRICE[n]){notice("เหรียญเต็ม");return;}animalGoods[n]--;farmMoney((PRODUCT_PRICE[n]));save();fx("sell.ogg");notice("ขาย"+PRODUCT[n]+"แล้ว เหลือ "+animalGoods[n]+" ชิ้น");});}}
@@ -506,16 +506,30 @@ void packGoods(boolean pack,boolean automatic){
 }
 String petLocation(int i){int zone=p.getInt("pet_zone_"+i,0);return zone==1?"คอกสัตว์ขนาดเล็ก":zone==2?"คอกสัตว์ขนาดใหญ่":PEN[i];}
 void animalTags(boolean sort){
- StringBuilder text=new StringBuilder();for(int i=0;i<petOwned.length;i++)if(petOwned[i])text.append("TAG-").append(i+1).append(" · ").append(PET[i]).append(" · ").append(petLocation(i)).append("\n").append(p.getString("pet_route_"+i,"")).append("\n");
+ StringBuilder text=new StringBuilder();for(int i=0;i<petOwned.length;i++)if(petOwned[i])text.append("TAG-").append(i+1).append(" · ").append(PET[i]).append(" · ").append(petInTransit(i)?"กำลังเดินไป ":"").append(petLocation(i)).append("\n").append(p.getString("pet_route_"+i,"")).append("\n");
  android.app.AlertDialog.Builder panel=new android.app.AlertDialog.Builder(this).setTitle(sort?"จัดสัตว์เข้าคอกตามขนาด":"แท็กติดตามการย้ายคอก").setMessage(text.length()==0?"ยังไม่มีสัตว์":text.toString()).setNegativeButton("ปิด",null);
  if(sort)panel.setPositiveButton("ย้ายเข้าคอกตามขนาด",(d,w)->moveHerd(true)).setNeutralButton("กลับคอกเดิม",(d,w)->moveHerd(false));panel.show();
+}
+boolean petInTransit(int i){long age=System.currentTimeMillis()-p.getLong("pet_move_start_"+i,0);return age>=0&&age<6000;}
+float petMapX(int zone){return zone==1?.5f:zone==2?.83f:.17f;}
+class PenMap extends View {
+ final android.graphics.Paint pen=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+ PenMap(){super(MainActivity.this);setContentDescription("แผนที่คอก: คอกเดิม คอกเล็ก และคอกใหญ่");}
+ @Override protected void onDraw(Canvas c){
+  float width=getWidth(),height=getHeight();c.drawColor(0xffe4eed0);pen.setTextAlign(android.graphics.Paint.Align.CENTER);pen.setTextSize(14*getResources().getDisplayMetrics().scaledDensity);
+  String[] labels={"คอกเดิม","คอกเล็ก","คอกใหญ่"};
+  for(int z=0;z<labels.length;z++){float x=width*petMapX(z);pen.setColor(0xffb8d4a2);c.drawRoundRect(x-width*.145f,height*.22f,x+width*.145f,height*.88f,12,12,pen);pen.setColor(0xff233b22);c.drawText(labels[z],x,height*.17f,pen);}
+  boolean moving=false;
+  for(int i=0;i<petOwned.length;i++)if(petOwned[i]){int to=p.getInt("pet_zone_"+i,0),from=p.getInt("pet_from_zone_"+i,to);long age=System.currentTimeMillis()-p.getLong("pet_move_start_"+i,0);float t=Math.max(0f,Math.min(1f,age/6000f));moving|=t<1f;float x=width*(petMapX(from)+(petMapX(to)-petMapX(from))*t),y=height*(.39f+i*.25f);pen.setColor(0xff275a40);c.drawCircle(x,y,height*.072f,pen);pen.setColor(android.graphics.Color.WHITE);c.drawText(Integer.toString(i+1),x,y+pen.getTextSize()*.32f,pen);pen.setColor(0xff233b22);c.drawText(PET[i],x,y+height*.13f,pen);}
+  postInvalidateDelayed(moving?33:500);
+ }
 }
 void moveHerd(boolean group){
  if(!gateOpen()){notice("ประตูปิด ย้ายสัตว์ไม่ได้");return;}
  for(int i=0;i<petOwned.length;i++)if(petOwned[i]){
- int zone=group?(animalWeight(i)<10000?1:2):0;if(zone==p.getInt("pet_zone_"+i,0))continue;
- String from=petLocation(i);p.edit().putInt("pet_zone_"+i,zone).apply();String line=String.format(java.util.Locale.ROOT,"%02d:00 %s → %s\n",farmHour(),from,petLocation(i));String log=line+p.getString("pet_route_"+i,"");p.edit().putString("pet_route_"+i,log.substring(0,Math.min(240,log.length()))).apply();
- }notice("อัปเดตคอกสัตว์แล้ว");animalTags(true);
+ int zone=group?(animalWeight(i)<10000?1:2):0;if(zone==p.getInt("pet_zone_"+i,0)||petInTransit(i))continue;
+ String from=petLocation(i);p.edit().putInt("pet_from_zone_"+i,p.getInt("pet_zone_"+i,0)).putLong("pet_move_start_"+i,System.currentTimeMillis()).putInt("pet_zone_"+i,zone).apply();String line=String.format(java.util.Locale.ROOT,"%02d:00 %s → %s\n",farmHour(),from,petLocation(i));String log=line+p.getString("pet_route_"+i,"");p.edit().putString("pet_route_"+i,log.substring(0,Math.min(240,log.length()))).apply();
+ }page(AREA_PAGES[1]);notice("สัตว์กำลังเดินย้ายคอก ดูตำแหน่งได้บนแผนที่คอก");
 }
 int penOdor(){int odor=0;for(int i=0;i<petOwned.length;i++)if(petOwned[i])odor+=produceAt[i]>0?30:10;return Math.max(0,odor-(p.getBoolean("pen_deodorizer",false)?25:0));}
 void odorPanel(){boolean on=p.getBoolean("pen_deodorizer",false);new android.app.AlertDialog.Builder(this).setTitle("เครื่องลดกลิ่นคอก").setMessage("กลิ่นจำลอง "+penOdor()+"/100").setPositiveButton(on?"ปิดเครื่อง":"เปิดเครื่อง",(d,w)->{p.edit().putBoolean("pen_deodorizer",!on).apply();odorPanel();}).setNegativeButton("กลับ",null).show();}
