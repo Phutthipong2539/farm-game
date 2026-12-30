@@ -130,7 +130,7 @@ String animalNotices(boolean first){String result="";for(int i=0;i<2;i++){if(!pe
 void animalShop(){for(int i=0;i<2;i++){final int n=i;add(root,"ซื้อ"+PET[i]+" "+PET_PRICE[i]+" เหรียญ ต้องเลเวล "+PET_LEVEL[i],()->{if(petOwned[n]){notice("มี"+PET[n]+"แล้ว");return;}if(level()<PET_LEVEL[n]){notice("ต้องมีเลเวล "+PET_LEVEL[n]);return;}if(money<PET_PRICE[n]){notice("เหรียญไม่พอ");return;}farmMoney(-(PET_PRICE[n]));petOwned[n]=true;p.edit().putLong("pet_meal_"+n,System.currentTimeMillis()).putLong("pet_water_"+n,System.currentTimeMillis()).apply();save();notice("ซื้อ"+PET[n]+"แล้ว อยู่ที่"+PEN[n]);});}}
 void animalPens(){label("พื้นที่สัตว์เลี้ยง ถัดจากแปลงปลูก");PenMap map=new PenMap();root.addView(map,new LinearLayout.LayoutParams(-1,(int)(170*getResources().getDisplayMetrics().density)));add(root,"ฟังเสียงลูกหมู",()->fx("pig.wav"));add(root,"ฟังเสียงควาย",()->fx("buffalo.mp3"));LinearLayout pens=row();for(int i=0;i<2;i++){final int n=i;LinearLayout pen=new LinearLayout(this);pen.setOrientation(LinearLayout.VERTICAL);pens.addView(pen,new LinearLayout.LayoutParams(0,-2,1));TextView title=new TextView(this);title.setText(petLocation(i));pen.addView(title);add(pen,"ให้อาหาร"+PET[i]+" "+FEED[i]+" เหรียญ",()->feedAnimal(n));add(pen,"เก็บ"+PRODUCT[i],()->collectAnimal(n));}}
 void feedAnimal(int i){if(!gateOpen()&&!techFeeding){notice("ประตูคอกปิด");return;}if(!petOwned[i]){notice("ยังไม่มี"+PET[i]);return;}if(produceAt[i]!=0){notice(productReady(i)?"เก็บ"+PRODUCT[i]+"ก่อน":"ให้อาหารแล้ว กำลังรอผลผลิต");return;}if(money<FEED[i]){notice("เหรียญไม่พอให้อาหาร");return;}farmMoney(-(FEED[i]));p.edit().putLong("pet_meal_"+i,System.currentTimeMillis()).putLong("animal_meals_"+i,Math.min(1000,p.getLong("animal_meals_"+i,0L)+1)).apply();produceAt[i]=System.currentTimeMillis()+PRODUCE_TIME[i];goalEvent(2);save();fx("fertilize.ogg");fx(i==0?"chicken.mp3":"cow.mp3");notice("ให้อาหาร"+PET[i]+"แล้ว");}
-void collectAnimal(int i){if(!gateOpen()){notice("ประตูคอกปิด");return;}if(!petOwned[i]||!productReady(i)){notice(PRODUCT[i]+"ยังไม่พร้อมเก็บ");return;}if(animalGoods[i]==Integer.MAX_VALUE){notice("กระเป๋าเต็ม");return;}animalGoods[i]++;produceAt[i]=0;if(i==1)goalEvent(5);save();fx("harvest.ogg");notice("เก็บ"+PRODUCT[i]+" 1 ชิ้นแล้ว");}
+void collectAnimal(int i){if(!gateOpen()){notice("ประตูคอกปิด");return;}if(isolatedPet(i)){notice("สัตว์ยังอยู่คอกพักฟื้น ไม่เก็บผลผลิต");return;}if(!petOwned[i]||!productReady(i)){notice(PRODUCT[i]+"ยังไม่พร้อมเก็บ");return;}if(animalGoods[i]==Integer.MAX_VALUE){notice("กระเป๋าเต็ม");return;}animalGoods[i]++;produceAt[i]=0;if(i==1)goalEvent(5);save();fx("harvest.ogg");notice("เก็บ"+PRODUCT[i]+" 1 ชิ้นแล้ว");}
 void animalMarket(){for(int i=0;i<2;i++){final int n=i;add(root,"ขาย"+PRODUCT[i]+" ชิ้นละ "+PRODUCT_PRICE[i]+" เหรียญ",()->{if(animalGoods[n]==0){notice("ยังไม่มี"+PRODUCT[n]+"ให้ขาย");return;}if(money>Integer.MAX_VALUE-PRODUCT_PRICE[n]){notice("เหรียญเต็ม");return;}animalGoods[n]--;farmMoney((PRODUCT_PRICE[n]));save();fx("sell.ogg");notice("ขาย"+PRODUCT[n]+"แล้ว เหลือ "+animalGoods[n]+" ชิ้น");});}}
 
 void notice(String text){feedback.setText(text);recordFarmEvent(text);}
@@ -157,7 +157,7 @@ case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ
 case 1:
 label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
 case 2:
-label("จัดการแปลง");moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
+label("จัดการแปลง");moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"แก้ปัญหาในฟาร์ม",this::farmProblems);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
 
 LinearLayout r=row();add(r,"ปลูกทุกแปลง",()->{if(plantableCount()==0){notice("ไม่มีแปลงพร้อมปลูก");return;}browse(5,-1,0);});add(r,"รดน้ำทั้งหมด",this::waterAll);add(root,"เก็บเกี่ยวทั้งหมด",this::harvestAll);add(root,"เตรียมดินด้วยรถไถ",this::tractorMenu);add(root,"ใส่ปุ๋ยอัตโนมัติ",()->{for(int i=0;i<owned;i++)if(plots[i]!=0&&!ready(i)&&!fertilized[i]){pos=i;fertilize();return;}notice("ไม่มีแปลงที่ต้องใส่ปุ๋ย");});add(root,"ถอนวัชพืชอัตโนมัติ",()->autoRemoveThreat(1));add(root,"กำจัดแมลงอัตโนมัติ",()->autoRemoveThreat(2));break;
 case 9: animalPens();break;
@@ -269,6 +269,39 @@ void moistureControls(){
   boolean enable=!sensorWatering();p.edit().putBoolean("sensor_watering",enable).apply();page(2);notice(enable?"เปิดรดน้ำตามเซ็นเซอร์แล้ว":"ปิดรดน้ำตามเซ็นเซอร์แล้ว");
  });
 }
+static final String[] PROBLEM_NAMES={"พืชเหี่ยวเฉา","แมลงศัตรูพืช","วัชพืชปกคลุม","ดินเสื่อม","สัตว์ป่า","สัตว์เลี้ยงป่วย","เครื่องจักรเสีย","น้ำไม่พอ","น้ำท่วม","ผลผลิตเน่าง่าย","โรงเรือนเสียหาย","คอกสกปรก","ราคาตลาดตก","เมล็ดไม่งอก","แสงไม่พอ","ไฟฟ้าขัดข้อง","ทางเดินชำรุด","สัตว์ไม่กินอาหาร","เงินทุนไม่พอ","พื้นที่ไม่พอ"};
+static final String[] PROBLEM_HELP={"ตรวจดินก่อน หากแห้งให้รดน้ำ หากแฉะให้ระบายน้ำ","พืชไล่แมลงเป็นทางเลือกธรรมชาติ หรือกำจัดแมลงในแปลงที่พบ","ถอนหรือไถถอนวัชพืชก่อนแย่งธาตุอาหาร","หมุนเวียนชนิดพืชและเติมปุ๋ยอินทรีย์","ใช้รั้วหรือสุนัขเฝ้าฟาร์ม","แยกสัตว์ป่วยและพาไปพบสัตวแพทย์","หยุดเครื่องและซ่อมก่อนใช้ใหม่","สำรองน้ำและลดการใช้น้ำ","ระบายน้ำ ยกแปลง และย้ายสัตว์ไปที่สูง","เก็บเย็นหรือแปรรูปทันที","ซ่อมโรงเรือนและย้ายพืชบอบบางไปที่ปลอดภัย","ทำความสะอาดคอกเพื่อป้องกันโรค","แปรรูปหรือรอราคาฟื้น","ตรวจคุณภาพเมล็ด ดิน และอุณหภูมิ","ตัดกิ่งที่บังแสงหรือย้ายไปบริเวณแดดดี","ใช้โซลาร์หรือเครื่องปั่นไฟสำรอง","ซ่อมและทำความสะอาดทางเดิน","ตรวจอาหารและสุขภาพสัตว์","ลดรายจ่ายและเลือกพืชที่ขายได้ไว","จัดสรรแปลงเดิมให้คุ้มก่อนขยายพื้นที่ หากพร้อมจึงซื้อแปลงถัดไป"};
+void farmProblems(){
+ String[] entries=new String[PROBLEM_NAMES.length];for(int i=0;i<entries.length;i++)entries[i]=(i+1)+". "+PROBLEM_NAMES[i];
+ new android.app.AlertDialog.Builder(this).setTitle("แก้ปัญหาในฟาร์ม ชุดที่ 1").setItems(entries,(d,i)->showFarmProblem(i)).setNegativeButton("ปิด",null).show();
+}
+void showFarmProblem(int i){
+ android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this).setTitle(PROBLEM_NAMES[i]).setMessage(PROBLEM_HELP[i]).setNegativeButton("กลับ",(d,w)->farmProblems());
+ switch(i){
+ case 0:dialog.setMessage(PROBLEM_HELP[i]+"\nแปลงที่เลือก: "+plotLabel(pos)+"\nน้ำสำรอง "+tank()+"/100").setPositiveButton("รดน้ำด้วยระบบเดิม",(d,w)->waterAll());break;
+ case 1:dialog.setPositiveButton("กำจัดแมลงในแปลงที่พบ",(d,w)->autoRemoveThreat(2));break;
+ case 2:dialog.setPositiveButton("ถอนวัชพืชในแปลงที่พบ",(d,w)->autoRemoveThreat(1));break;
+ case 3:dialog.setPositiveButton("ตรวจธาตุอาหาร",(d,w)->soilMinerals()).setNeutralButton("ทำปุ๋ยอินทรีย์",(d,w)->recyclePanel());break;
+ case 5:dialog.setPositiveButton("ตรวจสุขภาพสัตว์",(d,w)->animalScan()).setNeutralButton("จัดคอกแยก",(d,w)->isolationPanel());break;
+ case 17:dialog.setPositiveButton("ตรวจสุขภาพสัตว์",(d,w)->animalScan());break;
+ case 6:dialog.setPositiveButton("ตรวจรถไถ",(d,w)->tractorMenu());break;
+ case 7:dialog.setPositiveButton("ตรวจถังน้ำ",(d,w)->tankPanel()).setNeutralButton(p.getBoolean("water_saver",false)?"ปิดโหมดประหยัดน้ำ":"เปิดโหมดประหยัดน้ำ",(d,w)->{boolean enabled=!p.getBoolean("water_saver",false);p.edit().putBoolean("water_saver",enabled).apply();notice(enabled?"ประหยัดน้ำ: ใช้ 7 หน่วยต่อแปลง":"กลับมาใช้น้ำ 10 หน่วยต่อแปลง");});break;
+ case 8:dialog.setPositiveButton("ดูระดับความเสี่ยง",(d,w)->hazardPanel());break;
+ case 9:case 12:dialog.setPositiveButton("เดินไปอาคารแปรรูป",(d,w)->walkArea(2));break;
+ case 11:dialog.setPositiveButton("ตรวจระดับกลิ่น",(d,w)->odorPanel());break;
+ case 13:dialog.setPositiveButton("ตรวจแร่ธาตุในดิน",(d,w)->soilMinerals());break;
+ case 14:dialog.setPositiveButton("ดูการตั้งไฟโรงเรือน",(d,w)->greenhouseControls());break;
+ case 15:dialog.setPositiveButton("ตรวจพลังงานสำรอง",(d,w)->powerControls());break;
+ case 18:dialog.setPositiveButton("ดูรายรับรายจ่าย",(d,w)->farmLedger());break;
+ case 19:dialog.setMessage(PROBLEM_HELP[i]+"\nใช้งานได้ "+owned+"/"+plots.length+" แปลง · พร้อมปลูก "+plantableCount()+" แปลง").setPositiveButton(owned<plots.length?"ดูแปลงที่ขยายได้":"กลับไปจัดแปลง",(d,w)->{page(2);if(owned<plots.length)selectPlot(owned);});break;
+ }dialog.show();
+}
+void isolationPanel(){
+ java.util.ArrayList<Integer> ids=new java.util.ArrayList<>();java.util.ArrayList<String> names=new java.util.ArrayList<>();for(int j=0;j<petOwned.length;j++)if(petOwned[j]){ids.add(j);names.add(PET[j]+" · "+(isolatedPet(j)?"อยู่คอกแยก":"อยู่คอกปกติ"));}
+ if(ids.isEmpty()){notice("ยังไม่มีสัตว์เลี้ยง");return;}
+ new android.app.AlertDialog.Builder(this).setTitle("คอกแยกสัตว์ป่วยในเกม").setItems(names.toArray(new String[0]),(d,s)->{int j=ids.get(s);boolean was=isolatedPet(j);p.edit().putBoolean("pet_isolation_"+j,!was).apply();notice(was?"ย้ายกลับคอกปกติ":"แยกสัตว์เข้าคอกพักฟื้นแล้ว");}).setNegativeButton("ปิด",null).show();
+}
+boolean isolatedPet(int i){return p.getBoolean("pet_isolation_"+i,false);}
 void farmTech(){
  String[] choices={"หุ่นยนต์เตรียมดินและหว่านเมล็ด","พยากรณ์อากาศและพลังงาน","คลังสินค้าอัจฉริยะ","พลังงานและกำจัดแมลงอัตโนมัติ","โรงเรือนอัจฉริยะ","สแกนสัตว์","ประวัติพันธุ์พืช","วิเคราะห์กำไร","คัดเกรดผลผลิต","เส้นทางรถไถ","กล้องเฝ้าสัตว์ป่า","แผงควบคุมอุปกรณ์ในเกม","ตรวจคุณภาพและกรองน้ำ","เทคโนโลยีชุดที่ 2"};
  new android.app.AlertDialog.Builder(this).setTitle("เทคโนโลยีในฟาร์ม").setItems(choices,(d,i)->{
@@ -522,7 +555,7 @@ void packGoods(boolean pack,boolean automatic){
  if(automatic&&changed==0)return;
  saveKinds(e);e.putInt("crop",crop).apply();draw();notice(changed==0?"ไม่มีรายการที่ทำได้":pack?"บรรจุสินค้าเข้าคลังแล้ว":"คืนสินค้าแบบชิ้นเข้าคลังแล้ว");if(!automatic){if(!pack)p.edit().putBoolean("auto_pack",false).apply();packPanel();}
 }
-String petLocation(int i){int zone=p.getInt("pet_zone_"+i,0);return zone==1?"คอกสัตว์ขนาดเล็ก":zone==2?"คอกสัตว์ขนาดใหญ่":PEN[i];}
+String petLocation(int i){if(isolatedPet(i))return "คอกแยกพักฟื้น";int zone=p.getInt("pet_zone_"+i,0);return zone==1?"คอกสัตว์ขนาดเล็ก":zone==2?"คอกสัตว์ขนาดใหญ่":PEN[i];}
 void animalTags(boolean sort){
  StringBuilder text=new StringBuilder();for(int i=0;i<petOwned.length;i++)if(petOwned[i])text.append("TAG-").append(i+1).append(" · ").append(PET[i]).append(" · ").append(petInTransit(i)?"กำลังเดินไป ":"").append(petLocation(i)).append("\n").append(p.getString("pet_route_"+i,"")).append("\n");
  android.app.AlertDialog.Builder panel=new android.app.AlertDialog.Builder(this).setTitle(sort?"จัดสัตว์เข้าคอกตามขนาด":"แท็กติดตามการย้ายคอก").setMessage(text.length()==0?"ยังไม่มีสัตว์":text.toString()).setNegativeButton("ปิด",null);
@@ -614,13 +647,13 @@ void tickHarvestRobot(){
  }
  if(canHarvest)harvestAll();
 }
-void tickMoisture(){if(sensorWatering()&&dryPlots()>0&&tank()>=10)waterAll();}
+void tickMoisture(){if(sensorWatering()&&dryPlots()>0&&tank()>=(p.getBoolean("water_saver",false)?7:10))waterAll();}
 void showMoisture(){
  if(moistureStatus==null)return;
  int dry=dryPlots();String status="เซ็นเซอร์ดินจำลอง: "+(dry==0?"ไม่มีแปลงที่ต้องรดน้ำ":"พบพืชต้องการน้ำ "+dry+" แปลง")+" · รดน้ำตามเซ็นเซอร์ "+(sensorWatering()?"เปิด":"ปิด");
  if(!status.contentEquals(moistureStatus.getText()))moistureStatus.setText(status);
 }
-void waterAll(){int count=0;long now=System.currentTimeMillis();int quality=irrigationQuality(), available=tank();for(int i=0;i<owned;i++){if(plots[i]!=1||available<10)continue;available-=10;long duration=(fertilized[i]?650L:1000L)*seconds(growing[i]);plots[i]=now+(quality<60?duration*125/100:duration);p.edit().putLong("lit_ms_"+i,0L).apply();scheduleThreats(i);earn(3);count++;}if(count==0){notice(dryPlots()>0?"น้ำในถังไม่พอ กรุณาเติมถัง":"ไม่มีแปลงที่ต้องรดน้ำ");return;}p.edit().putInt("irrigation_tank",available).apply();save();fx("water.mp3");notice("รดน้ำแล้ว "+count+" แปลง"+(available<=20?" · น้ำในถังต่ำ":""));}
+void waterAll(){int count=0;long now=System.currentTimeMillis();int quality=irrigationQuality(),available=tank(),waterCost=p.getBoolean("water_saver",false)?7:10;for(int i=0;i<owned;i++){if(plots[i]!=1||available<waterCost)continue;available-=waterCost;long duration=(fertilized[i]?650L:1000L)*seconds(growing[i]);plots[i]=now+(quality<60?duration*125/100:duration);p.edit().putLong("lit_ms_"+i,0L).apply();scheduleThreats(i);earn(3);count++;}if(count==0){notice(dryPlots()>0?"น้ำในถังไม่พอ กรุณาเติมถัง":"ไม่มีแปลงที่ต้องรดน้ำ");return;}p.edit().putInt("irrigation_tank",available).apply();save();fx("water.mp3");notice("รดน้ำแล้ว "+count+" แปลง"+(available<=20?" · น้ำในถังต่ำ":""));}
 void harvestAll(){
  checkThreats();
  int harvested=0,lost=0,full=0;
