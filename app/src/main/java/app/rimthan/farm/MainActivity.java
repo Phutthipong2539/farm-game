@@ -471,7 +471,7 @@ void problemTwoAction(int i){switch(i){
  case 3:hivePanel();break;
  case 4:fuelPanel();break;
  case 5:new android.app.AlertDialog.Builder(this).setTitle("ช่องทางระบายสินค้า").setMessage("ผลผลิตยังอยู่ในคลังเมื่อออเดอร์ถูกยกเลิก").setPositiveButton("ไปตลาด",(d,w)->walkArea(3)).setNeutralButton("ไปแปรรูป",(d,w)->walkArea(2)).setNegativeButton("ปิด",this::playDialogClose).show();break;
- case 6:protectSelected("mulch_","คลุมดินด้วยฟาง",1);break;
+ case 6:new android.app.AlertDialog.Builder(this).setTitle("คลุมดินด้วยฟาง").setMessage("ใช้ฟางคลุมแปลงที่เลือกเพื่อชะลอวัชพืช").setPositiveButton("คลุมดิน · 1 บาทในเกม",(d,w)->protectSelected("mulch_","คลุมดินด้วยฟาง",1)).setNegativeButton("ยกเลิก",this::playDialogClose).show();break;
  case 7:rodentPanel();break;
  case 8:pollinationPanel();break;
  case 9:digDrain();break;
