@@ -897,7 +897,7 @@ android.app.NotificationManager farmAlertManager(){
 void androidAlertPanel(){fx("button.ogg");
  farmAlertManager();boolean on=p.getBoolean("farm_android_alerts",false);
  new android.app.AlertDialog.Builder(this).setTitle("แจ้งเตือน Android").setMessage((on?"เปิด":"ปิด")+" · แจ้งเหตุการณ์ขณะเกมตรวจพบ\n"+p.getString("farm_notice_log","ยังไม่มีรายการ")).setPositiveButton(on?"ปิดแจ้งเตือน":"เปิดแจ้งเตือน",(d,w)->{
- p.edit().putBoolean("farm_android_alerts",!on).apply();if(on)return;
+ playFarmFeedbackCue();p.edit().putBoolean("farm_android_alerts",!on).apply();if(on)return;
  if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},411);return;}
  postFarmAlert("เปิดแจ้งเตือนฟาร์มแล้ว");
  }).setNeutralButton("ตั้งค่า Android",(d,w)->{fx("button.ogg");startActivity(new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}).setNegativeButton("ปิด",this::playDialogClose).show();
