@@ -307,7 +307,7 @@ void refreshTractorSound(){
  Integer id=sample.get(tillPlot!=-1?"tractor-plow.mp3":"tractor-engine.wav");
  float v=soundLevel(tillPlot!=-1?"tractor-plow.mp3":"tractor-engine.wav");if(tractorOn&&id!=null&&v>0)tractorStream=audio.play(id,v,v,1,-1,1f);
 }
-@Override protected void onPause(){eyeStarted=0;if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}super.onPause();}
+@Override protected void onPause(){if(!inFarm&&!pin.isEmpty()){pin="";if(input!=null)inputLabel();}eyeStarted=0;if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}super.onPause();}
 @Override protected void onResume(){super.onResume();eyeStarted=android.os.SystemClock.elapsedRealtime();if(inFarm)refreshTractorSound();}
 static final String[] SOIL_LABEL={"พร้อมปลูก","ต้องไถพรวนดิน","ต้องไถยกร่อง","ต้องปล่อยน้ำเข้าแปลง"};
 boolean canPlant(int i){return i>=0&&i<owned&&plots[i]==0&&soil[i]==0;}
