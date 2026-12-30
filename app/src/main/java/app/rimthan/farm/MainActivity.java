@@ -671,6 +671,7 @@ void saveIncidentCheckpoint(){
  org.json.JSONObject data=new org.json.JSONObject();try{for(java.util.Map.Entry<String,?> row:state.entrySet())if(checkpointKey(row.getKey()))data.put(row.getKey(),row.getValue());boolean ok=incidentStore().edit().putString("checkpoint",data.toString()).putLong("checkpoint_time",System.currentTimeMillis()).commit();if(ok)logIncident("CHECKPOINT_SAVED","base_farm","manual");notice(ok?"บันทึกจุดกู้คืนข้อมูลพื้นฐานในเครื่องแล้ว":"บันทึกจุดกู้คืนไม่สำเร็จ");}catch(org.json.JSONException e){notice("สร้างจุดกู้คืนไม่ได้");}
 }
 void restoreIncidentCheckpoint(){
+ playFarmFeedbackCue();
  new android.app.AlertDialog.Builder(this).setTitle("กู้ข้อมูลฟาร์มพื้นฐาน").setMessage("จะแทนที่บาทในเกม เมล็ด ผลผลิต และสถานะแปลงด้วยจุดกู้คืนในเครื่อง ไม่ใช่การกู้บัญชีหรือทั้งเกม").setPositiveButton("กู้และตรวจอีกครั้ง",(d,w)->applyIncidentCheckpoint()).setNegativeButton("ยกเลิก",this::playDialogClose).show();
 }
 void applyIncidentCheckpoint(){
@@ -678,10 +679,10 @@ void applyIncidentCheckpoint(){
  String issue=localStateProblem(values);if(!issue.isEmpty()||!assetIntegrityIssue().isEmpty()){logIncident("RESTORE_CHECK_FAILED","base_farm","validation");incidentStatus("จุดกู้คืนหรือไฟล์เสียงไม่ผ่านการตรวจ");return;}
  android.content.SharedPreferences.Editor edit=p.edit();for(String k:p.getAll().keySet())if(checkpointKey(k))edit.remove(k);
  for(java.util.Map.Entry<String,Object> row:values.entrySet()){String k=row.getKey();Object v=row.getValue();if(v instanceof Integer)edit.putInt(k,(Integer)v);else if(v instanceof Long)edit.putLong(k,(Long)v);else if(v instanceof Boolean)edit.putBoolean(k,(Boolean)v);else if(v instanceof String)edit.putString(k,(String)v);else throw new org.json.JSONException("unsupported type");}
- if(!edit.remove("local_quarantine").remove("signed_in").commit()){incidentStatus("บันทึกการกู้คืนไม่สำเร็จ");return;}logIncident("CHECKPOINT_RESTORED","base_farm","verified_types_and_assets");inFarm=false;login();loginError.setText("กู้ข้อมูลพื้นฐานแล้ว กรุณาเข้าสู่ระบบใหม่");
+ if(!edit.remove("local_quarantine").remove("signed_in").commit()){incidentStatus("บันทึกการกู้คืนไม่สำเร็จ");return;}logIncident("CHECKPOINT_RESTORED","base_farm","verified_types_and_assets");playFarmFeedbackCue();inFarm=false;login();loginError.setText("กู้ข้อมูลพื้นฐานแล้ว กรุณาเข้าสู่ระบบใหม่");
  }catch(org.json.JSONException ex){logIncident("RESTORE_CHECK_FAILED","base_farm","invalid_snapshot");incidentStatus("อ่านจุดกู้คืนไม่ได้");}
 }
-void incidentStatus(String message){if(inFarm&&feedback!=null)notice(message);else if(loginError!=null)loginError.setText(message);}
+void incidentStatus(String message){if(inFarm&&feedback!=null)notice(message);else if(loginError!=null){playFarmFeedbackCue();loginError.setText(message);}}
 void incidentGuide(){techMessage("คู่มือทีม · ยังไม่ส่งออก","1. แยกระบบที่ได้รับผลและเก็บหลักฐานโดยไม่ใส่ข้อมูลลับ\n2. ตรวจข้อมูลและขอบเขต ออกงานแก้ไขและแพตช์\n3. กู้จากข้อมูลที่ตรวจแล้วและตรวจซ้ำก่อนเปิดบริการ\n4. ให้ผู้รับผิดชอบพิจารณาการแจ้งผู้เล่นหรือส่งให้ฝ่ายกฎหมาย\n5. บันทึกบทเรียนและนัดฝึกซ้อมทีม\nการแจ้งทีม การบล็อก IP และการสั่งหยุดเซิร์ฟเวอร์ยังไม่เชื่อมต่อ");}
 void farmTech(){
  String[] choices={"หุ่นยนต์เตรียมดินและหว่านเมล็ด","พยากรณ์อากาศและพลังงาน","คลังสินค้าอัจฉริยะ","พลังงานและกำจัดแมลงอัตโนมัติ","โรงเรือนอัจฉริยะ","สแกนสัตว์","ประวัติพันธุ์พืช","วิเคราะห์กำไร","คัดเกรดผลผลิต","เส้นทางรถไถ","กล้องเฝ้าสัตว์ป่า","แผงควบคุมอุปกรณ์ในเกม","ตรวจคุณภาพและกรองน้ำ","เทคโนโลยีชุดที่ 2"};
