@@ -871,9 +871,9 @@ void tickTechTwo(){
  }
 }
 int farmMinute(){int phase=farmPhase(),slot=phase/300000;return (FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440;}
-void feedSchedulePanel(){
+void feedSchedulePanel(){fx("button.ogg");
  boolean on=techTwoOn(3);int time=p.getInt("feed_minute",360);
- new android.app.AlertDialog.Builder(this).setTitle("ให้อาหารตามเวลาในเกม").setMessage(String.format(java.util.Locale.ROOT,"%02d:%02d · %s",time/60,time%60,on?"เปิด":"ปิด")).setPositiveButton("ตั้งเวลา",(d,w)->new android.app.TimePickerDialog(this,(v,hour,minute)->{p.edit().putInt("feed_minute",hour*60+minute).putBoolean(TECH2_KEYS[3],true).apply();feedSchedulePanel();},time/60,time%60,true).show()).setNeutralButton(on?"ปิดระบบ":"เปิดระบบ",(d,w)->{p.edit().putBoolean(TECH2_KEYS[3],!on).apply();feedSchedulePanel();}).setNegativeButton("ปิด",this::playDialogClose).show();
+ new android.app.AlertDialog.Builder(this).setTitle("ให้อาหารตามเวลาในเกม").setMessage(String.format(java.util.Locale.ROOT,"%02d:%02d · %s",time/60,time%60,on?"เปิด":"ปิด")).setPositiveButton("ตั้งเวลา",(d,w)->{fx("button.ogg");new android.app.TimePickerDialog(this,(v,hour,minute)->{p.edit().putInt("feed_minute",hour*60+minute).putBoolean(TECH2_KEYS[3],true).apply();feedSchedulePanel();},time/60,time%60,true).show();}).setNeutralButton(on?"ปิดระบบ":"เปิดระบบ",(d,w)->{p.edit().putBoolean(TECH2_KEYS[3],!on).apply();feedSchedulePanel();}).setNegativeButton("ปิด",this::playDialogClose).show();
 }
 void extraTech(){
  String[] names={"ถังน้ำและแจ้งเตือน","โดรนพ่นปุ๋ยและกำจัดแมลง","ประตูคอกตั้งเวลา","ไฟเตือนไฟไหม้และน้ำท่วม","เครื่องชั่งผลผลิตและสัตว์","วิเคราะห์แร่ธาตุในดิน","บรรจุสินค้า","แท็กติดตามสัตว์","แสงเทียมในโรงเรือน","เครื่องลดกลิ่นคอก","เตรียมสำรองข้อมูลคลาวด์","จัดกลุ่มสัตว์ตามขนาด","ประวัติแจ้งเตือนฟาร์ม","รีไซเคิลเศษพืช"};
@@ -939,7 +939,7 @@ void scalePanel(){
 int mineral(int i,int k){return p.getInt("plot_mineral_"+i+"_"+k,60);}
 void adjustMinerals(int i,int n,int ph,int k){int[] delta={n,ph,k};android.content.SharedPreferences.Editor e=p.edit();for(int j=0;j<3;j++)e.putInt("plot_mineral_"+i+"_"+j,Math.max(0,Math.min(100,mineral(i,j)+delta[j])));e.apply();}
 void soilMinerals(){int i=pos;techMessage("แร่ธาตุในเกม แปลง "+(i+1),"ไนโตรเจน "+mineral(i,0)+"/100\nฟอสฟอรัส "+mineral(i,1)+"/100\nโพแทสเซียม "+mineral(i,2)+"/100\nเปลี่ยนตามการปลูก ใส่ปุ๋ย และเก็บเกี่ยว");}
-void packPanel(){
+void packPanel(){fx("button.ogg");
  StringBuilder text=new StringBuilder("กล่องละ 5 ชิ้น\n");for(int i=0;i<goods.length;i++){int boxes=p.getInt("packed_"+i,0);if(goods[i]>0||boxes>0)text.append(plants[i]).append(": ").append(boxes).append(" กล่อง · เหลือแบบชิ้น ").append(goods[i]).append("\n");}
  new android.app.AlertDialog.Builder(this).setTitle("คลังกล่องผลผลิต").setMessage(text).setPositiveButton("บรรจุทั้งหมด",(d,w)->packGoods(true)).setNeutralButton("แกะทุกกล่อง",(d,w)->packGoods(false)).setNegativeButton(p.getBoolean("auto_pack",false)?"ปิดบรรจุอัตโนมัติ":"เปิดบรรจุอัตโนมัติ",(d,w)->{p.edit().putBoolean("auto_pack",!p.getBoolean("auto_pack",false)).apply();packPanel();}).show();
 }
