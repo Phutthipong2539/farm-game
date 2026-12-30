@@ -62,10 +62,10 @@ public class FarmUpdater extends Activity {
  private void confirmInstall(){
   if(!getPackageManager().canRequestPackageInstalls())offer("ต้องอนุญาตการติดตั้ง", "เปิดอนุญาตจากแหล่งนี้สำหรับ KK Farm Thailand แล้วกลับมาที่เกม", "เปิดการตั้งค่าอนุญาตติดตั้ง",()->startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())),601));
   else offer("ดาวน์โหลดเสร็จแล้ว", "Android จะเปิดหน้าติดตั้งทับแอปเดิม", "เปิดหน้าติดตั้งอัปเดต",()->{
-   Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(Uri.parse("content://"+getPackageName()+".updates/apk"),"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);try{startActivity(i);}catch(ActivityNotFoundException e){Toast.makeText(this,"เปิดตัวติดตั้ง Android ไม่ได้",Toast.LENGTH_LONG).show();}
+   Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(Uri.parse("content://"+getPackageName()+".updates/apk"),"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);try{startActivity(i);}catch(ActivityNotFoundException e){fx("button.ogg");Toast.makeText(this,"เปิดตัวติดตั้ง Android ไม่ได้",Toast.LENGTH_LONG).show();}
   });
  }
- @Override protected void onActivityResult(int r,int c,Intent data){super.onActivityResult(r,c,data);if(r==601&&getPackageManager().canRequestPackageInstalls())confirmInstall();}
+ @Override protected void onActivityResult(int r,int c,Intent data){super.onActivityResult(r,c,data);if(r==601){if(!alive())return;fx("button.ogg");if(getPackageManager().canRequestPackageInstalls())confirmInstall();}}
  public static class ApkProvider extends ContentProvider {
   public boolean onCreate(){return true;}
   public String getType(Uri u){return "application/vnd.android.package-archive";}
