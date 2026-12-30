@@ -30,8 +30,8 @@ public class FarmUpdater extends Activity {
  private void offer(String title,String message,String action,Runnable r){
   LinearLayout box=new LinearLayout(this);box.setOrientation(1);int pad=Math.round(20*getResources().getDisplayMetrics().density);box.setPadding(pad,pad,pad,pad);
   TextView text=new TextView(this);text.setText(message);text.setTextSize(17);box.addView(text);
-  Button yes=new Button(this);yes.setText(action);yes.setContentDescription(action);yes.setSoundEffectsEnabled(false);yes.setMinimumHeight(Math.round(56*getResources().getDisplayMetrics().density));box.addView(yes);
-  Button later=new Button(this);later.setText("ไว้ทีหลัง");later.setContentDescription("ไว้ทีหลัง");later.setSoundEffectsEnabled(false);box.addView(later);
+  Button yes=new Button(this);yes.setText(action);yes.setContentDescription(action);yes.setSoundEffectsEnabled(false);yes.setFilterTouchesWhenObscured(true);yes.setMinimumHeight(Math.round(56*getResources().getDisplayMetrics().density));box.addView(yes);
+  Button later=new Button(this);later.setText("ไว้ทีหลัง");later.setContentDescription("ไว้ทีหลัง");later.setSoundEffectsEnabled(false);later.setFilterTouchesWhenObscured(true);box.addView(later);
   AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(box).create();yes.setOnClickListener(v->{dialog.dismiss();r.run();});later.setOnClickListener(v->dialog.dismiss());dialog.show();
  }
  private static HttpURLConnection connect(String url)throws Exception{
