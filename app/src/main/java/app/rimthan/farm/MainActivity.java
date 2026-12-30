@@ -708,7 +708,7 @@ void tickSowingRobot(){
  if(soil[i]==1){if(p.getInt("tractor_wear",0)>=100){clearSowingRobot();notice("หยุดหุ่นยนต์: รถไถต้องซ่อม");return;}if(!tractorOn)tractorAction(-1,0,"สตาร์ตเครื่อง");tractorAction(i,1,"ไถพรวนดิน");return;}
  if(soil[i]==2){if(!tractorOn)tractorAction(-1,0,"สตาร์ตเครื่อง");tractorAction(i,2,"ไถยกร่อง");return;}
  if(soil[i]==3){tractorAction(i,3,"ปล่อยน้ำเข้าแปลง");return;}
- if(!canPlant(i)){clearSowingRobot();if(tractorOn)tractorAction(-1,4,"หยุดเครื่อง");return;}
+ if(!canPlant(i)){clearSowingRobot();if(tractorOn)tractorAction(-1,4,"หยุดเครื่อง");notice("งานหว่านถูกยกเลิก: สภาพดินยังไม่พร้อมปลูก");return;}
  sowPlot(i,seed);save();clearSowingRobot();
  if(tractorOn)tractorAction(-1,4,"หยุดเครื่อง");if(plots[i]==1)fx("plant.wav");notice("หุ่นยนต์หว่าน"+plants[seed]+" ในแปลง "+(i+1)+(plots[i]==1?" แล้ว":" แต่เมล็ดไม่งอก"));
 }
