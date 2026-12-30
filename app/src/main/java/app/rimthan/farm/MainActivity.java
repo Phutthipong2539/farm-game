@@ -386,7 +386,7 @@ void showFarmProblem(int i){
  case 17:dialog.setPositiveButton("ตรวจอาหารสัตว์",(d,w)->{playFarmFeedbackCue();feedQualityPanel();}).setNeutralButton("ตรวจสุขภาพ",(d,w)->{playFarmFeedbackCue();animalScan();});break;
  case 6:dialog.setPositiveButton("ตรวจและซ่อมรถไถ",(d,w)->{playFarmFeedbackCue();tractorRepair();});break;
  case 7:dialog.setPositiveButton("จัดการบ่อเก็บน้ำ",(d,w)->{playFarmFeedbackCue();pondPanel();}).setNeutralButton(p.getBoolean("water_saver",false)?"ปิดโหมดประหยัดน้ำ":"เปิดโหมดประหยัดน้ำ",(d,w)->{boolean enabled=!p.getBoolean("water_saver",false);p.edit().putBoolean("water_saver",enabled).apply();notice(enabled?"ประหยัดน้ำ: ใช้ 7 หน่วยต่อแปลง":"กลับมาใช้น้ำ 10 หน่วยต่อแปลง");});break;
- case 8:dialog.setPositiveButton("ย้ายสัตว์ขึ้นที่สูง",(d,w)->{playFarmFeedbackCue();elevateAnimals();}).setNeutralButton("ยกแปลงที่เลือก",(d,w)->{playFarmFeedbackCue();raiseSelectedPlot();});break;
+ case 8:dialog.setPositiveButton("ย้ายสัตว์ขึ้นที่สูง",(d,w)->{playFarmFeedbackCue();elevateAnimals();}).setNeutralButton("ยกแปลงที่เลือก · 3 บาทในเกม",(d,w)->{playFarmFeedbackCue();raiseSelectedPlot();});break;
  case 9:dialog.setPositiveButton("ห้องเย็น",(d,w)->{playFarmFeedbackCue();coldPanel();}).setNeutralButton("ไปแปรรูป",(d,w)->{playFarmFeedbackCue();walkArea(2);});break;
  case 10:dialog.setPositiveButton("ซ่อมโรงเรือน",(d,w)->{playFarmFeedbackCue();repairGreenhouse();}).setNeutralButton("ย้ายพืชไปแปลงยกสูง",(d,w)->{playFarmFeedbackCue();transplantPanel(true);});break;
  case 12:dialog.setMessage(PROBLEM_HELP[i]+"\nราคาแปรตามรอบวันในเกม · "+new String[]{"ราคาต่ำ","ราคาปกติ","ราคาสูง"}[(int)Math.floorMod(powerDay(),3L)]).setPositiveButton("เดินไปอาคารแปรรูป",(d,w)->{playFarmFeedbackCue();walkArea(2);});break;
