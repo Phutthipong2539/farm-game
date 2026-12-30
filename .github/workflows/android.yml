@@ -43,6 +43,13 @@ jobs:
               versionCode 11
               versionName '0.11-dev'
             }
+            buildTypes {
+              release {
+                debuggable false
+                minifyEnabled true
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+              }
+            }
           }
           EOF
           cat >app/src/main/AndroidManifest.xml <<'EOF'
@@ -95,6 +102,7 @@ jobs:
           ffmpeg -v error -y -i "$media/crickets.ogg" -i "$media/owl.mp3" -filter_complex '[1:a]atrim=duration=28,asetpts=PTS-STARTPTS,afade=t=in:d=1,afade=t=out:st=25:d=3,volume=0.40,adelay=7000:all=1[owl];[0:a][owl]amix=inputs=2:duration=first:normalize=0,volume=0.90[out]' -map '[out]' -c:a libvorbis -q:a 4 "$assets/farm-night.ogg"
           for audio in farm-day farm-night; do ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$assets/$audio.ogg" | grep -qx vorbis; done
           printf '%s\n' 'CC0 farm-day.ogg: Felix Blume https://freesound.org/people/felix.blume/sounds/390434/' 'CC0 farm-night.ogg: sengjinn https://freesound.org/people/sengjinn/sounds/175020/?downloaders=1' 'CC0 owl in farm-night.ogg: darthbaul https://freesound.org/people/darthbaul/sounds/266898/' >> "$assets/audio-license.txt"
+          (cd app/src/main/assets; find . -type f ! -name 'farm-integrity.sha256' -print0 | sort -z | xargs -0 -r sha256sum > farm-integrity.sha256; test -s farm-integrity.sha256)
           gradle :app:assembleRelease --no-daemon
       - name: Sign and verify release APK
         if: github.event_name == 'workflow_dispatch' && inputs.sign_release
