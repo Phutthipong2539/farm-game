@@ -127,9 +127,9 @@ void loadAnimals(){for(int i=0;i<2;i++){petOwned[i]=p.getBoolean("pet_owned_"+i,
 void saveAnimals(SharedPreferences.Editor e){for(int i=0;i<2;i++)e.putBoolean("pet_owned_"+i,petOwned[i]).putLong("pet_due_"+i,produceAt[i]).putInt("pet_goods_"+i,animalGoods[i]);}
 boolean productReady(int i){return produceAt[i]>0&&produceAt[i]<=System.currentTimeMillis();}
 String animalNotices(boolean first){String result="";for(int i=0;i<2;i++){if(!petOwned[i])continue;String event=produceAt[i]==0?PET[i]+"หิว":productReady(i)?PRODUCT[i]+"พร้อมเก็บ":"";if(!event.isEmpty()){result+=(first?"":"; ")+PEN[i]+": "+event;first=false;}}return result;}
-void animalShop(){for(int i=0;i<2;i++){final int n=i;add(root,"ซื้อ"+PET[i]+" "+PET_PRICE[i]+" เหรียญ ต้องเลเวล "+PET_LEVEL[i],()->{if(petOwned[n]){notice("มี"+PET[n]+"แล้ว");return;}if(level()<PET_LEVEL[n]){notice("ต้องมีเลเวล "+PET_LEVEL[n]);return;}if(money<PET_PRICE[n]){notice("เหรียญไม่พอ");return;}farmMoney(-(PET_PRICE[n]));petOwned[n]=true;save();notice("ซื้อ"+PET[n]+"แล้ว อยู่ที่"+PEN[n]);});}}
+void animalShop(){for(int i=0;i<2;i++){final int n=i;add(root,"ซื้อ"+PET[i]+" "+PET_PRICE[i]+" เหรียญ ต้องเลเวล "+PET_LEVEL[i],()->{if(petOwned[n]){notice("มี"+PET[n]+"แล้ว");return;}if(level()<PET_LEVEL[n]){notice("ต้องมีเลเวล "+PET_LEVEL[n]);return;}if(money<PET_PRICE[n]){notice("เหรียญไม่พอ");return;}farmMoney(-(PET_PRICE[n]));petOwned[n]=true;p.edit().putLong("pet_meal_"+n,System.currentTimeMillis()).putLong("pet_water_"+n,System.currentTimeMillis()).apply();save();notice("ซื้อ"+PET[n]+"แล้ว อยู่ที่"+PEN[n]);});}}
 void animalPens(){label("พื้นที่สัตว์เลี้ยง ถัดจากแปลงปลูก");add(root,"ฟังเสียงลูกหมู",()->fx("pig.wav"));add(root,"ฟังเสียงควาย",()->fx("buffalo.mp3"));LinearLayout pens=row();for(int i=0;i<2;i++){final int n=i;LinearLayout pen=new LinearLayout(this);pen.setOrientation(LinearLayout.VERTICAL);pens.addView(pen,new LinearLayout.LayoutParams(0,-2,1));TextView title=new TextView(this);title.setText(PEN[i]);pen.addView(title);add(pen,"ให้อาหาร"+PET[i]+" "+FEED[i]+" เหรียญ",()->feedAnimal(n));add(pen,"เก็บ"+PRODUCT[i],()->collectAnimal(n));}}
-void feedAnimal(int i){if(!petOwned[i]){notice("ยังไม่มี"+PET[i]);return;}if(produceAt[i]!=0){notice(productReady(i)?"เก็บ"+PRODUCT[i]+"ก่อน":"ให้อาหารแล้ว กำลังรอผลผลิต");return;}if(money<FEED[i]){notice("เหรียญไม่พอให้อาหาร");return;}farmMoney(-(FEED[i]));produceAt[i]=System.currentTimeMillis()+PRODUCE_TIME[i];goalEvent(2);save();fx("fertilize.ogg");fx(i==0?"chicken.mp3":"cow.mp3");notice("ให้อาหาร"+PET[i]+"แล้ว");}
+void feedAnimal(int i){if(!petOwned[i]){notice("ยังไม่มี"+PET[i]);return;}if(produceAt[i]!=0){notice(productReady(i)?"เก็บ"+PRODUCT[i]+"ก่อน":"ให้อาหารแล้ว กำลังรอผลผลิต");return;}if(money<FEED[i]){notice("เหรียญไม่พอให้อาหาร");return;}farmMoney(-(FEED[i]));p.edit().putLong("pet_meal_"+i,System.currentTimeMillis()).apply();produceAt[i]=System.currentTimeMillis()+PRODUCE_TIME[i];goalEvent(2);save();fx("fertilize.ogg");fx(i==0?"chicken.mp3":"cow.mp3");notice("ให้อาหาร"+PET[i]+"แล้ว");}
 void collectAnimal(int i){if(!petOwned[i]||!productReady(i)){notice(PRODUCT[i]+"ยังไม่พร้อมเก็บ");return;}if(animalGoods[i]==Integer.MAX_VALUE){notice("กระเป๋าเต็ม");return;}animalGoods[i]++;produceAt[i]=0;if(i==1)goalEvent(5);save();fx("harvest.ogg");notice("เก็บ"+PRODUCT[i]+" 1 ชิ้นแล้ว");}
 void animalMarket(){for(int i=0;i<2;i++){final int n=i;add(root,"ขาย"+PRODUCT[i]+" ชิ้นละ "+PRODUCT_PRICE[i]+" เหรียญ",()->{if(animalGoods[n]==0){notice("ยังไม่มี"+PRODUCT[n]+"ให้ขาย");return;}if(money>Integer.MAX_VALUE-PRODUCT_PRICE[n]){notice("เหรียญเต็ม");return;}animalGoods[n]--;farmMoney((PRODUCT_PRICE[n]));save();fx("sell.ogg");notice("ขาย"+PRODUCT[n]+"แล้ว เหลือ "+animalGoods[n]+" ชิ้น");});}}
 
@@ -320,11 +320,35 @@ void greenhouseControls(){
 void farmInfo(String title,String text,Runnable configure){new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("ตั้งค่า",(d,w)->configure.run()).setNegativeButton("ปิด",null).show();}
 
 int farmHour(){int phase=farmPhase(),slot=phase/300000;return ((FARM_TIMES[slot]+(phase%300000)*(FARM_TIMES[slot+1]-FARM_TIMES[slot])/300000)%1440)/60;}
+static final long PET_HOUR=3600000L,PET_VACCINE_WINDOW=24*PET_HOUR;
+long careAge(int i,String key){return Math.max(0,System.currentTimeMillis()-p.getLong("pet_"+key+"_"+i,System.currentTimeMillis()));}
+boolean petVaccinated(int i){long until=p.getLong("pet_vaccine_until_"+i,0);return until>System.currentTimeMillis();}
+int petHealth(int i){int food=(int)Math.min(35,careAge(i,"meal")/PET_HOUR*5),water=(int)Math.min(45,careAge(i,"water")/PET_HOUR*8);int penalty=petVaccinated(i)?0:10;return Math.max(0,100-food-water-penalty);}
 void animalScan(){
- StringBuilder text=new StringBuilder("ประเมินจากสถานะการให้อาหารในเกม ไม่ใช่การวินิจฉัย\n");boolean found=false;
- for(int i=0;i<petOwned.length;i++)if(petOwned[i]){found=true;text.append(PET[i]).append(": ").append(produceAt[i]==0?"รอให้อาหาร":productReady(i)?"ผลผลิตพร้อมเก็บ":"ให้อาหารแล้ว กำลังรอผลผลิต").append("\n");}
- if(!found)text.append("ยังไม่มีสัตว์ในฟาร์ม");
- new android.app.AlertDialog.Builder(this).setTitle("สแกนสถานะสัตว์").setMessage(text).setPositiveButton("ปิด",null).show();
+ java.util.ArrayList<Integer> ids=new java.util.ArrayList<>();java.util.ArrayList<String> names=new java.util.ArrayList<>();
+ for(int i=0;i<petOwned.length;i++)if(petOwned[i]){ids.add(i);int pet=i;android.content.SharedPreferences.Editor e=p.edit();for(String key:new String[]{"meal","water"})if(!p.contains("pet_"+key+"_"+pet))e.putLong("pet_"+key+"_"+pet,System.currentTimeMillis());e.apply();names.add(PET[i]+" · สุขภาพ "+petHealth(i)+"/100");}
+ if(ids.isEmpty()){notice("ยังไม่มีสัตว์ในฟาร์ม");return;}
+ new android.app.AlertDialog.Builder(this).setTitle("สแกนสุขภาพสัตว์ในเกม").setItems(names.toArray(new String[0]),(d,i)->petCare(ids.get(i))).setNegativeButton("ปิด",null).show();
+}
+void petCare(int i){
+ int health=petHealth(i);String status=health<45?"ต้องดูแลทันที":health<75?"ควรดูแล":"ปกติ";
+ String vaccine=petVaccinated(i)?"ยังมีผล":"ถึงกำหนด";
+ String info="สุขภาพ "+health+"/100 · "+status+"\nให้อาหารล่าสุด "+careAge(i,"meal")/PET_HOUR+" ชม.\nให้น้ำล่าสุด "+careAge(i,"water")/PET_HOUR+" ชม.\nวัคซีนในเกม: "+vaccine;
+ new android.app.AlertDialog.Builder(this).setTitle(PET[i]).setMessage(info).setPositiveButton("ดูแล",(d,w)->petCareActions(i)).setNeutralButton("ประวัติ",(d,w)->new android.app.AlertDialog.Builder(this).setTitle("ประวัติการดูแล "+PET[i]).setMessage(p.getString("pet_care_history_"+i,"ยังไม่มีประวัติ")).setPositiveButton("กลับ",(dd,ww)->petCare(i)).show()).setNegativeButton("ปิด",null).show();
+}
+void petCareActions(int i){
+ String[] actions={"ให้อาหาร (ใช้ระบบเดิม)","เติมน้ำ","รักษาในเกม · 5 เหรียญ","ฉีดวัคซีนในเกม · 3 เหรียญ"};
+ new android.app.AlertDialog.Builder(this).setTitle("ดูแล "+PET[i]).setItems(actions,(d,a)->{
+  long now=System.currentTimeMillis();if(a==0){feedAnimal(i);return;}
+  if(a==1){p.edit().putLong("pet_water_"+i,now).apply();notice("เติมน้ำให้"+PET[i]+"แล้ว");return;}
+  if(a==2&&petHealth(i)>=75){notice("สุขภาพปกติ ไม่ต้องรักษา");return;}if(a==3&&petVaccinated(i)){notice("วัคซีนยังมีผล");return;}
+  int cost=a==2?5:3;if(money<cost){notice("เหรียญไม่พอ");return;}
+  farmMoney(-cost);android.content.SharedPreferences.Editor e=p.edit();
+  if(a==2)e.putLong("pet_meal_"+i,now).putLong("pet_water_"+i,now);else e.putLong("pet_vaccine_until_"+i,now+PET_VACCINE_WINDOW);
+  String date=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.ROOT).format(new java.util.Date(now));
+  String history=date+" · "+actions[a]+"\n"+p.getString("pet_care_history_"+i,"");
+  e.putString("pet_care_history_"+i,history.substring(0,Math.min(1500,history.length()))).apply();save();petCare(i);
+ }).setNegativeButton("กลับ",(d,w)->petCare(i)).show();
 }
 void sowPlot(int i,int seed){stock[seed]--;seeds--;growing[i]=seed;recordVariety(seed);plots[i]=1;earn(4);goalEvent(0);}
 void recordVariety(int seed){String key="variety_sown_"+seed;long count=p.getLong(key,0);if(count<Long.MAX_VALUE)p.edit().putLong(key,count+1).apply();}
