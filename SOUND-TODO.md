@@ -816,3 +816,18 @@
 - ปิดแล้ว — `androidAlertPanel()` ไปหน้าตั้งค่า Android: `button.ogg` ก่อนเปิดหน้าตั้งค่าการแจ้งเตือนของแอป
 
 ยอดล่าสุด: ปิดแล้ว 227 บันทึกผล; ยังไม่ยืนยันความครอบคลุมทุกแขนง
+
+## ผลตรวจเสียง 10 จุด: ผังแปลงและเมนูแก้ปัญหาชุด 2
+
+- ปิดแล้ว — `plotPlanner()` เลือกแปลง: `playFarmFeedbackCue()` ก่อนเปิดรายการวัตถุประสงค์
+- ปิดแล้ว — `plotPlanner()` ปิดกล่องวัตถุประสงค์: `playDialogClose()` ไม่บันทึกค่าใหม่
+- ปิดแล้ว — `plotPlanner()` ปิดผังหลัก: `playDialogClose()`
+- ปิดแล้ว — `buildingPlanner()` ไม่มีอาคารให้ย้าย: `notice()` ก่อนเปิดรายการ
+- ปิดแล้ว — `buildingPlanner()` เลือกอาคาร: `playFarmFeedbackCue()` ก่อนตรวจงานค้าง
+- ปิดแล้ว — `buildingPlanner()` ปิดรายการอาคาร: `playDialogClose()`
+- ปิดแล้ว — `buildingPlanner()` ปิดรายการช่องปลายทาง: `playDialogClose()` โดยไม่ย้ายอาคาร
+- ปิดแล้ว — `farmProblemsTwo()` เปิดเมนูหลัก: `playFarmFeedbackCue()`
+- ปิดแล้ว — `farmProblemsTwo()` ปิดเมนูหลัก: `playDialogClose()`
+- ปิดแล้ว — `problemTwoAction(5)` ปิดกล่องช่องทางระบายสินค้า: `playDialogClose()` ไม่รวมเสียงเปิดกล่องและเหตุยกเลิกออเดอร์ที่ปิดแล้ว
+
+ยอดล่าสุด: ปิดแล้ว 237 บันทึกผล; ยังไม่ยืนยันความครอบคลุมทุกแขนง
