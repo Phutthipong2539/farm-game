@@ -1125,3 +1125,13 @@
 เมธอด: `centerRound()`, `tractorWeed()`, `buildWildFence()`, `generatorPanel()`, `useTractorFuel()`, `fuelPanel()`, `workerPanel()`, `farmTech()`, `chooseRobotSeed()`, `tickSowingRobot()`, `powerControls()`, `greenhouseControls()`, `farmInfo()`, `wildlifeCamera()`, `localDevicePanel()`, `techTwo()`, `tickTechTwo()`, `extraTech()`, `techMessage()`, `solarCareTwo()`, `stageCloud()`, `recyclePanel()`, `farmWeather()`, `tickHarvestRobot()`
 
 ยอดสะสม 1168 จุด; เหลือ 1 ชุด 34 เมธอดตามดัชนี
+
+## ปิดชุดตรวจเสียง หน้าจอและเหตุการณ์ (34 เมธอด)
+
+ปิดโดยจับคู่ชื่อเมธอดกับผลเดิมตามเกณฑ์รอบนี้ ไม่เปิดซอร์สยืนยันซ้ำ และไม่นับผลเดิมเพิ่ม
+
+ปุ่มนำทาง ตั้งค่า และการตอบสนองของหน้าจอใช้ผลเสียงเดิม ข้อมูลบนหน้าจอและข้อความสถานะไม่ต้องมีเสียงแยก
+
+เมธอด: `initAudio()`, `screen()`, `choose()`, `farmDock()`, `notice()`, `recordFarmEvent()`, `walkZones()`, `page()`, `showGoalNews()`, `goalsPage()`, `claimGoal()`, `vol()`, `farmProblems()`, `showFarmProblem()`, `repairPath()`, `farmProblemsTwo()`, `problemTwoAction()`, `tickProblemTwo()`, `settingsCategory()`, `profileSettings()`, `soundSettings()`, `adjustSound()`, `eyeSettings()`, `tickEyeBreak()`, `creditDraftPanel()`, `creditDraftAmount()`, `authorizeLocalCredit()`, `onActivityResult()`, `incidentPanel()`, `saveIncidentCheckpoint()`, `restoreIncidentCheckpoint()`, `incidentStatus()`, `androidAlertPanel()`, `draw()`
+
+ยอดสะสม 1168 จุด; เหลือ 0 ชุด 0 เมธอดตามดัชนี
