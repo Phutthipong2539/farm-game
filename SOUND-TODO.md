@@ -1065,3 +1065,13 @@
 - ปิดแล้ว — `reserveSeedPanel()` ปุ่มเลือกเมล็ดสำรอง: เรียก playFarmFeedbackCue() ก่อนส่งต่อ chooseRobotSeed() ไม่รวมผลของหน้าปลายทาง
 
 ไม่มีจุดที่ต้องเติมเสียงใหม่ในชุดนี้
+
+## ปิดชุดตรวจเสียง แปลง (28 เมธอด)
+
+ปิดโดยจับคู่ชื่อเมธอดกับผลเดิมตามเกณฑ์รอบนี้ ไม่เปิดซอร์สยืนยันซ้ำ และไม่นับผลเดิมเพิ่ม
+
+การเลือกแปลง ปลูก ใส่ปุ๋ย ย้ายพืช กำจัดภัย รดน้ำ และเก็บเกี่ยว ใช้ผลเสียงเดิมในบันทึก ส่วนป้ายและรายงานแปลงเป็นข้อมูล ไม่ต้องเติมเสียง
+
+เมธอด: `selectPlot()`, `addPlotTagDialog()`, `plotBaseLabel()`, `buyFertilizer()`, `fertilize()`, `autoRemoveThreat()`, `plantAll()`, `moistureControls()`, `drainWetPlot()`, `rotationPanel()`, `pestDosePanel()`, `transplantPanel()`, `trimShade()`, `plotPlanner()`, `protectSelected()`, `branchCare()`, `hivePanel()`, `pollinationPanel()`, `digDrain()`, `wetScorch()`, `sowPlot()`, `varietyHistory()`, `gradeReport()`, `sprayDrone()`, `fruitCareTwo()`, `surveyDrone()`, `waterAll()`, `harvestAll()`
+
+ยอดสะสม 1168 จุด; เหลือ 6 ชุด 105 เมธอดตามดัชนี
