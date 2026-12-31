@@ -1344,5 +1344,5 @@ if(plots[i]>0){for(int j=0;j<3;j++){float xx=x+(j-1)*rx*.32f,yy=y+ry*(rng.nextFl
 ink.setColor(0xfffff4d3);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(h*.063f);c.drawText(String.valueOf(i+1),x,y+ry*.64f,ink);
 String tag=p.getString("map_plot_tag_"+i,"");boolean favorite=p.getInt("map_favorite_plot",-1)==i;
 if(favorite||!tag.isEmpty()){ink.setTextSize(h*.046f);String text=android.text.TextUtils.ellipsize((favorite?"★ ":"")+tag,new android.text.TextPaint(ink),w*.20f,android.text.TextUtils.TruncateAt.END).toString();float half=ink.measureText(text)/2f;float tx=Math.max(half+4,Math.min(w-half-4,x));float ty=y-ry*.56f;ink.setColor(0xff29372c);c.drawRoundRect(tx-half-3,ty-h*.047f,tx+half+3,ty+h*.012f,4,4,ink);ink.setColor(0xfffff4d3);c.drawText(text,tx,ty,ink); }
-}}c.restoreToCount(viewport);}
+}c.restoreToCount(viewport);}}
 }
