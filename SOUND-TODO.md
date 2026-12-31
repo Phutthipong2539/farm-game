@@ -1105,3 +1105,13 @@
 เมธอด: `tickOrder()`, `finishOrder()`, `updateOrderStatus()`, `marketStall()`, `coldPanel()`, `spoilLooseLots()`, `fastCashPanel()`, `expirePacked()`, `rodentPanel()`, `reserveSeedPanel()`, `orderSeed()`, `farmMoney()`, `farmLedger()`, `packPanel()`, `packGoods()`, `publicityTwo()`, `startPublicityTwo()`, `smartInventory()`
 
 ยอดสะสม 1168 จุด; เหลือ 3 ชุด 65 เมธอดตามดัชนี
+
+## ปิดชุดตรวจเสียง อาคารแปรรูป (7 เมธอด)
+
+ปิดโดยจับคู่ชื่อเมธอดกับผลเดิมตามเกณฑ์รอบนี้ ไม่เปิดซอร์สยืนยันซ้ำ และไม่นับผลเดิมเพิ่ม
+
+ซื้อ ย้าย เริ่มผลิต เก็บ และขายสินค้าแปรรูปใช้ผลเสียงเดิม ป้ายชื่อ ช่อง และราคาเป็นข้อมูล
+
+เมธอด: `factoryArea()`, `buyFactory()`, `startFactory()`, `collectFactory()`, `factoryMarket()`, `buildingPlanner()`, `recipeCareTwo()`
+
+ยอดสะสม 1168 จุด; เหลือ 2 ชุด 58 เมธอดตามดัชนี
