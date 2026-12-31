@@ -1,1 +1,6 @@
-{"versionCode":10,"versionName":"0.10-dev","apk":"farm-game-0.10-dev.apk","sha256":"fae45fcfad71265d1a400460a1ee8248ea47cb82b9d67d69e7deb23404149a3e"}
+{
+  "versionCode": 15,
+  "versionName": "0.15",
+  "apk": "farm-game-0.15-dev.apk",
+  "sha256": "b2c82ec037dd8b52238130f4a558593fffe55566d9c5e3e5de42d459a0edc962"
+}
