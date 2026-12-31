@@ -40,8 +40,8 @@ jobs:
               applicationId 'app.rimthan.farm'
               minSdk 26
               targetSdk 35
-              versionCode 11
-              versionName '0.11'
+              versionCode 13
+              versionName '0.13'
             }
             buildTypes {
               release {
@@ -57,7 +57,7 @@ jobs:
             <uses-permission android:name="android.permission.INTERNET"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
             <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-            <application android:label="KK Farm Thailand" android:icon="@drawable/farm_mark" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <application android:label="ATK" android:icon="@drawable/farm_mark" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
               <provider android:name=".FarmUpdater$ApkProvider" android:authorities="app.rimthan.farm.updates" android:exported="false" android:grantUriPermissions="true"/>
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -95,8 +95,8 @@ jobs:
           trap 'rm -f "$jks"' EXIT
           printf '%s' "$FARM_KEYSTORE_B64" | base64 --decode > "$jks"
           apktool="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.11.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$apktool" verify --verbose --print-certs farm-game-0.11.apk > "$RUNNER_TEMP/farm-verify.txt"
+          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.13.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$apktool" verify --verbose --print-certs farm-game-0.13.apk > "$RUNNER_TEMP/farm-verify.txt"
           actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/farm-verify.txt")
           expected=$(printf '%s' "$FARM_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$expected"
@@ -104,6 +104,6 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.sign_release
         uses: actions/upload-artifact@v4
         with:
-          name: farm-game-0.11-signed
-          path: farm-game-0.11.apk
+          name: farm-game-0.13-signed
+          path: farm-game-0.13.apk
           if-no-files-found: error
