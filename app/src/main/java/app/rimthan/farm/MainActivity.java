@@ -54,7 +54,7 @@ private static android.media.MediaPlayer welcomePlayer;
 private void playWelcomeOnce(){
  if(welcomeAttempted)return;
  welcomeAttempted=true;
- final float level=0.85f;
+ final float level=0.20f;
  android.media.MediaPlayer player=new android.media.MediaPlayer();
  try(android.content.res.AssetFileDescriptor fd=getAssets().openFd("ttsMP3.com_VoiceText_2026-12-31_14-34-47.mp3")){
   player.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
@@ -67,10 +67,10 @@ private void playWelcomeOnce(){
   player.prepareAsync();
  }catch(java.io.IOException|RuntimeException ex){welcomePlayer=null;player.release();android.util.Log.w("FarmAudio","Welcome audio unavailable",ex);}
 }
-public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);volume=p.getFloat("volume",0.85f);if(b==null)playWelcomeOnce();
- android.view.accessibility.AccessibilityManager am=(android.view.accessibility.AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);
- if(b!=null||(am!=null&&am.isEnabled())||!android.animation.ValueAnimator.areAnimatorsEnabled()){openAfterSunrise();return;}
- android.widget.FrameLayout cover=new android.widget.FrameLayout(this);cover.setBackgroundColor(0xff132e2b);
+public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);volume=p.getFloat("volume",0.20f);if(b==null)playWelcomeOnce();
+ 
+ 
+ android.widget.FrameLayout cover=new android.widget.FrameLayout(this);cover.setBackgroundColor(0xff000000);
  android.widget.ImageView mark=new android.widget.ImageView(this);mark.setImageResource(R.drawable.farm_mark);mark.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);mark.setContentDescription("Sunrise Valley Farm");
  int size=Math.min(dp(320),getResources().getDisplayMetrics().widthPixels-dp(32));
  android.widget.FrameLayout.LayoutParams img=new android.widget.FrameLayout.LayoutParams(size,size,android.view.Gravity.CENTER);cover.addView(mark,img);
@@ -241,7 +241,7 @@ label(categories[group]+" หน้า "+(sheet+1)+" จาก "+Math.max(1,(ids
 int from=sheet*5;for(int n=from;n<Math.min(from+5,ids.size());n++){final int i=ids.get(n);if(mode==0)label(plants[i]+" เมล็ด "+stock[i]+" ผลผลิต "+goods[i]);else if(mode==1&&level()<seedLevel(i))label(plants[i]+" ปลดล็อกที่เลเวล "+seedLevel(i));else if(mode==1)add(root,plants[i]+" ซื้อ "+cost(i)+" บาทในเกม โต "+seconds(i)+" วินาที ขาย "+value(i)+" บาทในเกม",()->{orderSeed(i);});else add(root,"ปลูก"+plants[i]+" มี "+stock[i]+" เมล็ด",()->plantAll(i));}
 if(sheet>0)add(root,"หน้าก่อน",()->browse(mode,group,sheet-1));if(from+5<ids.size())add(root,"หน้าถัดไป",()->browse(mode,group,sheet+1));
 }
-boolean inFarm; int section; TextView feedback; float volume=0.85f;
+boolean inFarm; int section; TextView feedback; float volume=0.20f;
 void farmDock(ScrollView scroll){
 FrameLayout frame=new FrameLayout(this);frame.addView(scroll,new FrameLayout.LayoutParams(-1,-1));root.setPadding(20,20,20,24+dp(62));
 LinearLayout dock=new LinearLayout(this);dock.setGravity(Gravity.BOTTOM);FrameLayout.LayoutParams at=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.LEFT);at.setMargins(dp(6),0,dp(6),dp(6));frame.addView(dock,at);
@@ -250,10 +250,10 @@ Button toggle=new Button(this);toggle.setText("☰");toggle.setContentDescriptio
 Button goals=add(dock,"ภารกิจและเทศกาล",()->page(8));goals.setAllCaps(false);goals.setTextSize(12);
 LinearLayout fan=new LinearLayout(this);fan.setGravity(Gravity.BOTTOM);dock.addView(fan,new LinearLayout.LayoutParams(0,dp(92),1));fan.setVisibility(View.GONE);
 String[] names={"กระเป๋า","ฟาร์ม","ร้านค้า","ตั้งค่า"};int[] pages={0,2,6,4};for(int j=0;j<4;j++){final int page=pages[j];Button b=add(fan,names[j],()->{group=-1;sheet=0;page(page);});b.setAllCaps(false);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);b.setTextSize(12);LinearLayout.LayoutParams bp=(LinearLayout.LayoutParams)b.getLayoutParams();bp.bottomMargin=dp(new int[]{35,24,12,0}[j]);b.setLayoutParams(bp);}
-toggle.setOnClickListener(z->{fx("button.ogg");boolean opening=fan.getVisibility()!=View.VISIBLE;fan.setVisibility(opening?View.VISIBLE:View.GONE);toggle.setContentDescription(opening?"ปิดเมนูหลัก":"เปิดเมนูหลัก");android.view.accessibility.AccessibilityManager am=(android.view.accessibility.AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);if(opening&&!am.isTouchExplorationEnabled())for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.setTranslationX(-dp(18));b.setTranslationY(dp(12));b.setAlpha(0);b.animate().translationX(0).translationY(0).alpha(1).setStartDelay(j*38L).setDuration(180).start();}else for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.animate().cancel();b.setTranslationX(0);b.setTranslationY(0);b.setAlpha(1);}});setContentView(frame);
+toggle.setOnClickListener(z->{fx("button.ogg");boolean opening=fan.getVisibility()!=View.VISIBLE;fan.setVisibility(opening?View.VISIBLE:View.GONE);toggle.setContentDescription(opening?"ปิดเมนูหลัก":"เปิดเมนูหลัก");if(opening)for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.setTranslationX(-dp(18));b.setTranslationY(dp(12));b.setAlpha(0);b.animate().translationX(0).translationY(0).alpha(1).setStartDelay(j*38L).setDuration(180).start();}else for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.animate().cancel();b.setTranslationX(0);b.setTranslationY(0);b.setAlpha(1);}});setContentView(frame);
 }
 int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-void farm(){observeOwnDebugger();String problem=localStateProblem(p.getAll());if(problem.isEmpty())problem=assetIntegrityIssue();if(!problem.isEmpty()){suspendLocalFarm(problem);return;}xp=p.getInt("player_xp",0);owned=Math.max(6,Math.min(9,p.getInt("owned_plots",6)));if(pos>=owned)pos=0;money=p.getInt("money",0);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<9;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadKinds();loadSoil();loadCare();loadAnimals();loadFactories();loadOrders();loadGoals();inFarm=true;getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);page(0);}
+void farm(){observeOwnDebugger();String problem=localStateProblem(p.getAll());if(problem.isEmpty())problem=assetIntegrityIssue();if(!problem.isEmpty()){suspendLocalFarm(problem);return;}xp=p.getInt("player_xp",0);owned=Math.max(6,Math.min(9,p.getInt("owned_plots",6)));if(pos>=owned)pos=0;money=p.getInt("money",0);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<9;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.20f);loadKinds();loadSoil();loadCare();loadAnimals();loadFactories();loadOrders();loadGoals();inFarm=true;getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);page(0);}
 
 
 static final String[] FACTORY={"โรงเบเกอรี่ ซ้าย","โรงแปรรูปพืช กลาง","โรงชีส ขวา"}, MADE={"ขนมอบ","ผลผลิตแปรรูป","ชีส"};
