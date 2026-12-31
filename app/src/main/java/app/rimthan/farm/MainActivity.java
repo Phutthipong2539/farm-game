@@ -85,7 +85,101 @@ void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(darkFarm(
 String hash(String code,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(code.toCharArray(),salt,210000,256);try{return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),2);}finally{spec.clearPassword();}}
 LinearLayout keypad; boolean pinStage, newUser; Button input; TextView loginError;
 void login(){phone="";pin="";showLoginStep(false);}
-void signOut(){p.edit().remove("signed_in").commit();login();}
+
+// Online accounts and balances are independent of this device's offline save.
+private String onlineSession;
+private android.app.AlertDialog onlineMapDialog;
+private java.util.List<OnlineFriendPresence.Position> onlineRows=java.util.Collections.emptyList();
+private boolean onlineBusy;
+private long onlineEpoch;
+private static final String ONLINE_API="https://bdflysxmmealhaykjofl.supabase.co/rest/v1/rpc/";
+private static final String ONLINE_PUBLIC_KEY="sb_publishable_we1sFKIL5RO2BOlJ-HrWzA_afZXsKQp";
+private Object onlineRpc(String name,org.json.JSONObject args) throws Exception {
+ java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(ONLINE_API+name).openConnection();
+ try {
+  c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setRequestMethod("POST");c.setDoOutput(true);
+  c.setRequestProperty("apikey",ONLINE_PUBLIC_KEY);c.setRequestProperty("Content-Type","application/json");
+  try(java.io.OutputStream out=c.getOutputStream()){out.write(args.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+  int status=c.getResponseCode();if(status==401||status==403)throw new SecurityException();if(status!=200)throw new java.io.IOException();
+  try(java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+   byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(out.size()+n>1048576)throw new java.io.IOException();out.write(buf,0,n);}
+   return new org.json.JSONTokener(out.toString("UTF-8")).nextValue();
+  }
+ } finally {c.disconnect();}
+}
+private void runOnline(java.util.concurrent.Callable<Object> work,java.util.function.Consumer<Object> done){
+ if(onlineBusy){notice("กำลังติดต่อเซิร์ฟเวอร์");return;}onlineBusy=true;final long epoch=onlineEpoch;
+ new Thread(()->{Object result;try{result=work.call();}catch(SecurityException denied){result=Boolean.FALSE;}catch(Exception ignored){result=null;}
+  final Object value=result;runOnUiThread(()->{onlineBusy=false;if(epoch==onlineEpoch&&!isFinishing()&&!isDestroyed())done.accept(value);});
+ },"farm-online").start();
+}
+private void clearOnline(){onlineEpoch++;onlineSession=null;onlineRows=java.util.Collections.emptyList();if(onlineMapDialog!=null)onlineMapDialog.dismiss();}
+private final OnlineFriendPresence onlinePlayers=onlineFriendPresence(new OnlineFriendPresence.Feed(){
+ public boolean connected(){return onlineSession!=null;}
+ public java.util.List<OnlineFriendPresence.Position> visibleOnlineFriends(){return onlineRows;}
+},(area,x,y)->false);
+private OnlineAdminGateway onlineAdmin(final String session){return new OnlineAdminGateway(){
+ public Result grant(Grant grant){
+  if(grant.audience!=Audience.FARM_ACCOUNT||grant.satangPerAccount!=50000L)return Result.DENIED;
+  try{String player=java.util.UUID.fromString(grant.accountReference).toString();return Boolean.TRUE.equals(onlineRpc("farm_grant_starting_v2",new org.json.JSONObject().put("p_session",session).put("p_player",player)))?Result.APPLIED:Result.DENIED;}
+  catch(IllegalArgumentException|SecurityException ex){return Result.DENIED;}catch(Exception ex){return Result.UNAVAILABLE;}
+ }
+ public Result relayLockNotice(String incident,long expiresAt){return Result.UNAVAILABLE;}
+};}
+private void onlinePanel(){
+ if(onlineSession==null){new AlertDialog.Builder(this).setTitle("Sunrise Valley Farm ออนไลน์").setItems(new String[]{"เข้าสู่ระบบออนไลน์","สมัครบัญชีออนไลน์"},(d,i)->onlineLoginForm(i==1)).setNegativeButton("ปิด",this::playDialogClose).show();return;}
+ new AlertDialog.Builder(this).setTitle("ฟาร์มออนไลน์").setItems(new String[]{"ดูตำแหน่งผู้เล่นออนไลน์","ดูเงินตั้งต้นออนไลน์","อนุมัติเงินตั้งต้น 500 บาท สำหรับแอดมิน","ออกจากระบบออนไลน์"},(d,i)->{
+  if(i==0)onlineMap();else if(i==1)onlineBalance();else if(i==2)onlineGrant();else{clearOnline();notice("ออกจากระบบออนไลน์แล้ว");}
+ }).setNegativeButton("ปิด",this::playDialogClose).show();
+}
+private void onlineLoginForm(boolean signup){
+ LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(20),0,dp(20),0);
+ EditText ph=new EditText(this),pw=new EditText(this);ph.setHint("เบอร์โทร 10 หลัก");ph.setInputType(3);ph.setSingleLine(true);
+ pw.setHint("รหัสผ่านตัวเลข 6 หลัก");pw.setInputType(18);pw.setSingleLine(true);form.addView(ph);form.addView(pw);
+ AlertDialog dialog=new AlertDialog.Builder(this).setTitle(signup?"สมัครบัญชีออนไลน์":"เข้าสู่ระบบออนไลน์").setView(form).setNegativeButton("ยกเลิก",this::playDialogClose).setPositiveButton(signup?"สมัครและเข้าสู่ระบบ":"เข้าสู่ระบบ",null).create();
+ dialog.setOnShowListener(d->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+  String phoneNumber=ph.getText().toString().trim(),pass=pw.getText().toString();
+  if(!phoneNumber.matches("0[0-9]{9}")){ph.setError("ใส่เบอร์โทร 10 หลัก");return;}
+  if(!pass.matches("[0-9]{6}")){pw.setError("ใส่รหัสตัวเลข 6 หลัก");return;}
+  pw.setText("");dialog.dismiss();runOnline(()->{
+   org.json.JSONObject args=new org.json.JSONObject().put("p_phone",phoneNumber).put("p_pin",pass);
+   if(signup&&!Boolean.TRUE.equals(onlineRpc("farm_phone_signup_v2",args)))return Boolean.FALSE;
+   return onlineRpc("farm_phone_login_v2",args);
+  },value->{if(value instanceof String&&!((String)value).isEmpty()){onlineSession=(String)value;notice("เข้าสู่ระบบออนไลน์แล้ว");onlinePanel();}else notice(value==null?"ติดต่อเซิร์ฟเวอร์ไม่ได้":"สมัครหรือเข้าสู่ระบบไม่สำเร็จ กรุณาตรวจข้อมูลหรือลองใหม่ภายหลัง");});
+ });});dialog.show();
+}
+private void onlineMap(){
+ TextView status=new TextView(this);status.setPadding(dp(18),dp(8),dp(18),dp(8));status.setText("กำลังโหลดตำแหน่งผู้เล่น");status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+ ScrollView scroll=new ScrollView(this);scroll.addView(status);
+ AlertDialog dialog=new AlertDialog.Builder(this).setTitle("ตำแหน่งผู้เล่นออนไลน์").setView(scroll).setNegativeButton("ปิด",this::playDialogClose).create();
+ onlineMapDialog=dialog;dialog.setOnDismissListener(d->{if(onlineMapDialog==dialog)onlineMapDialog=null;});dialog.show();refreshOnlineMap(dialog,status);
+}
+private void refreshOnlineMap(AlertDialog dialog,TextView status){
+ if(onlineSession==null||onlineMapDialog!=dialog||!dialog.isShowing()||isFinishing()||isDestroyed())return;
+ final String session=onlineSession;final int x=pos%3,y=pos/3;
+ runOnline(()->onlineRpc("farm_presence_v2",new org.json.JSONObject().put("p_session",session).put("p_x",x).put("p_y",y)),value->{
+  if(onlineMapDialog!=dialog||!dialog.isShowing())return;
+  java.util.ArrayList<OnlineFriendPresence.Position> rows=new java.util.ArrayList<>();
+  if(value instanceof org.json.JSONArray){org.json.JSONArray data=(org.json.JSONArray)value;for(int i=0;i<data.length();i++){org.json.JSONObject player=data.optJSONObject(i);if(player!=null&&!player.optString("player").isEmpty())rows.add(new OnlineFriendPresence.Position(player.optString("player"),"ผู้เล่น "+(i+1),"ฟาร์ม",player.optInt("x"),player.optInt("y")));}}
+  onlineRows=rows;StringBuilder text=new StringBuilder(value instanceof org.json.JSONArray?"ตำแหน่งของคุณ: "+x+", "+y:"โหลดตำแหน่งไม่สำเร็จ");
+  for(OnlineFriendPresence.Position row:onlinePlayers.snapshot())text.append("\n").append(row.displayName).append(": ").append(row.x).append(", ").append(row.y).append(" · ไอดี ").append(row.friendId);
+  if(value instanceof org.json.JSONArray&&rows.isEmpty())text.append("\nยังไม่มีผู้เล่นอื่นออนไลน์");status.setText(text.toString());
+  h.postDelayed(()->refreshOnlineMap(dialog,status),10000L);
+ });
+}
+private void onlineBalance(){final String session=onlineSession;runOnline(()->onlineRpc("farm_my_credit_v2",new org.json.JSONObject().put("p_session",session)),value->{
+ if(value instanceof Number){long satang=((Number)value).longValue();notice(String.format(java.util.Locale.ROOT,"เงินตั้งต้นออนไลน์ %,d.%02d บาท",satang/100,satang%100));}else notice("อ่านยอดออนไลน์ไม่ได้ กรุณาเข้าสู่ระบบใหม่หรือลองอีกครั้ง");
+});}
+private void onlineGrant(){
+ final String session=onlineSession;EditText who=new EditText(this);who.setHint("ไอดีผู้เล่นจากหน้าตำแหน่ง");who.setSingleLine(true);
+ new AlertDialog.Builder(this).setTitle("อนุมัติเงินตั้งต้น 500 บาท").setView(who).setNegativeButton("ยกเลิก",this::playDialogClose).setPositiveButton("อนุมัติ 500 บาท",(d,w)->{
+  String id=who.getText().toString().trim();try{id=java.util.UUID.fromString(id).toString();}catch(IllegalArgumentException ex){notice("ไอดีผู้เล่นไม่ถูกต้อง");return;}
+  final OnlineAdminGateway.Grant grant=new OnlineAdminGateway.Grant(java.util.UUID.randomUUID().toString(),OnlineAdminGateway.Audience.FARM_ACCOUNT,id,50000L);
+  runOnline(()->onlineAdmin(session).grant(grant),value->notice(value==OnlineAdminGateway.Result.APPLIED?"อนุมัติเงินตั้งต้น 500 บาทแล้ว":value==OnlineAdminGateway.Result.DENIED?"เซิร์ฟเวอร์ไม่อนุมัติ: ไม่มีสิทธิ์หรือเคยให้เงินแล้ว":"ติดต่อระบบอนุมัติไม่ได้"));
+ }).show();
+}
+
+void signOut(){clearOnline();p.edit().remove("signed_in").commit();login();}
 void showLoginStep(boolean pass){
 // Protect the PIN screen from ordinary capture; this is not memory-dump protection.
 getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
@@ -278,7 +372,7 @@ void walkArea(int i){
 }
 void page(int page){section=page;board=null;orderStatus=null;moistureStatus=null;screen();TextView header=label("Sunrise Valley Farm");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);farmClock=label("");stats=label("");progress=label("");progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);if(farmAreaIndex(page)>=0)farmAreaNav(page);switch(page){
 case 0:
-label("กระเป๋า");label("เครดิตในเกม: "+localCreditBaht()+" บาท");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
+label("กระเป๋า");add(root,"ฟาร์มออนไลน์",this::onlinePanel);label("เครดิตในเกม: "+localCreditBaht()+" บาท");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
 case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ๋ย 5 บาทในเกม",this::buyFertilizer);add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->page(3));break;
 case 1:
 label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
