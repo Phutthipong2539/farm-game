@@ -21,7 +21,7 @@ int seedLevel(int i){return 1+(i%25)/5;}
 int plotLevel(int i){return i-4;}
 int plotCost(int i){return 25+15*(i-6);}
 void selectPlot(int i){
- if(i<owned){pos=i;draw();notice("เลือกแปลง "+(i+1));return;}
+ if(i<owned){pos=i;if(board!=null)board.focusPlot(i);draw();notice("เลือกแปลง "+(i+1));return;}
  if(i!=owned||level()<plotLevel(i)){notice("ต้องมีเลเวล "+plotLevel(i)+" และซื้อแปลงก่อนหน้าก่อน");return;}
  if(money<plotCost(i)){notice("บาทในเกมไม่พอซื้อแปลง");return;}
  farmMoney(-(plotCost(i)));owned++;pos=i;save();fx("buy.ogg");notice("ซื้อแปลง "+(i+1)+" แล้ว");
@@ -378,7 +378,7 @@ void addPlotTagDialog(int plot,String tag){
  .setNegativeButton(favorite>=0&&favorite<owned?"เลือกแปลงโปรด "+(favorite+1):"ปิด",(d,w)->{if(favorite>=0&&favorite<owned){pos=favorite;page(2);notice("เลือกแปลงโปรด "+(favorite+1));}else playDialogClose(d,w);}).create();
  dialog.show();
 }
-void walkZones(){
+void walkZones(){if(board!=null)board.zoomTo(1f);
  String[] areas={"แปลงผัก","สวนไม้ผล","กลางทุ่งนา"};int[] pages={2,21,22};
  new android.app.AlertDialog.Builder(this).setTitle("เดินไปพื้นที่ฟาร์ม").setItems(areas,(d,i)->{playFarmFeedbackCue();if(p.getBoolean("farm_path_damaged",false)&&section!=pages[i]){notice("เส้นทางเสียหาย ต้องซ่อมก่อนเดิน");return;}fx("walk.mp3");page(pages[i]);}).setNegativeButton("ปิด",this::playDialogClose).show();
 }
@@ -394,7 +394,7 @@ void farmAreaNav(int page){
  if(i>0)add(root,"เดินกลับไป"+AREA_NAMES[i-1],()->walkArea(i-1));
  if(i+1<AREA_PAGES.length)add(root,"เดินไป"+AREA_NAMES[i+1],()->walkArea(i+1));
 }
-void walkArea(int i){
+void walkArea(int i){if(board!=null)board.zoomTo(1f);
  if(tractorMounted){notice("ต้องลงจากรถไถก่อนเดิน");return;}
  if(p.getBoolean("farm_path_damaged",false)){notice("ทางเดินชำรุด ใช้เมนูแก้ปัญหาเพื่อซ่อม");return;}
  if((i==1||section==AREA_PAGES[1])&&!gateOpen()){notice("ประตูคอกปิด เดินผ่านไม่ได้");return;}
@@ -1192,12 +1192,12 @@ class PenMap extends View {
  final android.graphics.Paint pen=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
  PenMap(){super(MainActivity.this);setContentDescription("แผนที่คอก: เล้าไก่แยกจากคอกวัว และคอกหมูกับควาย");}
  @Override protected void onDraw(Canvas c){
-  float width=getWidth(),height=getHeight();c.drawColor(0xffe4eed0);pen.setTextAlign(android.graphics.Paint.Align.CENTER);pen.setTextSize(14*getResources().getDisplayMetrics().scaledDensity);
-  String[] labels={"คอกเดิม","คอกเล็ก","คอกใหญ่"};pen.setColor(0xff334522);c.drawText("ที่สูง",width*.88f,height*.075f,pen);
+  float width=getWidth(),height=getHeight();c.drawColor(0xff000000);pen.setTextAlign(android.graphics.Paint.Align.CENTER);pen.setTextSize(14*getResources().getDisplayMetrics().scaledDensity);
+  String[] labels={"คอกเดิม","คอกเล็ก","คอกใหญ่"};pen.setColor(0xfff4f4f4);c.drawText("ที่สูง",width*.88f,height*.075f,pen);
   float spacing=Math.min(width,height)*.64f;
   if(width<=0||height<=0)return;
-  for(int i=0;i<PET.length;i++){float x=width*penHomeX(i,width,height),y=height*penHomeY(i,width,height);pen.setColor(i==0?0xfff6e8a8:0xffcbbba1);c.drawRoundRect(x-spacing*.22f,y-spacing*.22f,x+spacing*.22f,y+spacing*.22f,12,12,pen);pen.setColor(0xff334522);c.drawText(PEN[i],x,y-spacing*.24f,pen);}
-  pen.setColor(0xff334522);c.drawText("ระยะระหว่างคอกติดกัน 50 ม.",width*.5f,height*.08f,pen);
+  for(int i=0;i<PET.length;i++){float x=width*penHomeX(i,width,height),y=height*penHomeY(i,width,height);pen.setColor(i==0?0xfff6e8a8:0xffcbbba1);c.drawRoundRect(x-spacing*.22f,y-spacing*.22f,x+spacing*.22f,y+spacing*.22f,12,12,pen);pen.setColor(0xfff4f4f4);c.drawText(PEN[i],x,y-spacing*.24f,pen);}
+  pen.setColor(0xfff4f4f4);c.drawText("ระยะระหว่างคอกติดกัน 50 ม.",width*.5f,height*.08f,pen);
   boolean moving=false;
   for(int i=0;i<petOwned.length;i++)if(petOwned[i]){int to=p.getInt("pet_zone_"+i,0),from=p.getInt("pet_from_zone_"+i,to);long age=System.currentTimeMillis()-p.getLong("pet_move_start_"+i,0);float t=Math.max(0f,Math.min(1f,age/6000f));moving|=t<1f;double roam=(System.currentTimeMillis()%12000L)/12000.0*2*Math.PI+i;long highAge=System.currentTimeMillis()-p.getLong("pet_high_move_"+i,0L);float highProgress=Math.max(0f,Math.min(1f,highAge/6000f));boolean high=p.getBoolean("pet_high_ground_"+i,false),wasHigh=p.getBoolean("pet_high_from_"+i,high);float climb=(wasHigh?1f:0f)+((high?1f:0f)-(wasHigh?1f:0f))*highProgress;moving|=highProgress<1f;float x=width*(petMapX(from)+(petMapX(to)-petMapX(from))*t+(t==1f?.055f*(float)Math.sin(roam):0)),y=height*(.39f+i*.25f+(t==1f?.065f*(float)Math.cos(roam):0)-climb*.24f);if(from==0||to==0){float startX=from==0?penHomeX(i,width,height):petMapX(from),endX=to==0?penHomeX(i,width,height):petMapX(to);float startY=from==0?penHomeY(i,width,height):.55f,endY=to==0?penHomeY(i,width,height):.55f;x=width*(startX+(endX-startX)*t);y=height*(startY+(endY-startY)*t-climb*.24f);}else y=height*(.55f-climb*.24f);x=x*(1-climb)+width*.88f*climb;pen.setColor(0xff275a40);c.drawCircle(x,y,height*.072f,pen);pen.setColor(android.graphics.Color.WHITE);c.drawText(Integer.toString(i+1),x,y+pen.getTextSize()*.32f,pen);pen.setColor(0xff233b22);c.drawText(PET[i],x,y+height*.13f,pen);}
   postInvalidateDelayed(moving?33:80);
@@ -1314,6 +1314,10 @@ void harvestAll(){
 boolean ready(int i){return plots[i]>1&&plots[i]<=System.currentTimeMillis();} void save(){openGoals();android.content.SharedPreferences.Editor e=p.edit().putInt("money",money).putInt("seeds",seeds).putInt("crop",crop).putInt("player_xp",xp).putInt("owned_plots",owned);for(int i=0;i<9;i++)e.putLong("plot"+i,plots[i]);saveAnimals(e);saveFactories(e);saveKinds(e);saveSoil(e);saveCare(e);saveOrders(e);saveGoals(e);e.apply();draw();}
 void draw(){showMoisture();showGoalNews();drawClock();updateOrderStatus();String levelText="เลเวล "+level()+" · ค่าประสบการณ์ "+(xp%25)+" จาก 25 ถึงเลเวลถัดไป · รวม "+xp;if(!levelText.contentEquals(progress.getText())){progress.setText(levelText);progress.setContentDescription(levelText);}String s="เงิน "+money+" บาทในเกม · เมล็ด "+seeds+" · ผลผลิต "+crop+" · ปุ๋ย "+fertilizer+" · ไข่ "+animalGoods[0]+" · นม "+animalGoods[1];String warning="";for(int i=0;i<9;i++)if(threats[i]!=0)warning+=(warning.isEmpty()?"พบปัญหาในฟาร์ม: ":"; ")+"แปลง "+(i+1)+threatLabel(i);warning+=animalNotices(warning.isEmpty());String ready=factoryNotices();if(!ready.isEmpty())warning+=(warning.isEmpty()?"":"; ")+ready;s+=" · ขนมอบ "+processed[0]+" · ผลผลิตแปรรูป "+processed[1]+" · ชีส "+processed[2];if(!warning.contentEquals(incident.getText()))incident.setText(warning);if(!s.contentEquals(stats.getText()))stats.setText(s);if(board==null)return;for(int i=0;i<9;i++){String a=plotLabel(i);if(!a.contentEquals(spots[i].getContentDescription()))spots[i].setContentDescription(a);spots[i].setSelected(i==pos);}board.invalidate();}
 class Board extends View {
+float cameraScale=1f,cameraX=.5f,cameraY=.5f;android.animation.ValueAnimator cameraMotion;
+void focusPlot(int plot){if(plot<0||plot>=px.length)return;cameraX=px[plot];cameraY=py[plot];zoomTo(1.08f);}
+void zoomTo(float goal){if(cameraMotion!=null)cameraMotion.cancel();cameraMotion=android.animation.ValueAnimator.ofFloat(cameraScale,goal);cameraMotion.setDuration(260);cameraMotion.addUpdateListener(a->{cameraScale=(Float)a.getAnimatedValue();invalidate();});cameraMotion.start();}
+
 final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
 final float[] px={.38f,.60f,.79f,.20f,.46f,.68f,.20f,.43f,.91f},py={.24f,.35f,.55f,.47f,.66f,.81f,.78f,.91f,.43f};
 Board(Context c){super(c);}
@@ -1330,7 +1334,7 @@ for(int[] p:new int[][]{{95,266},{903,279},{88,697},{958,596},{894,948}}){int x=
 for(int[] p:new int[][]{{73,382},{884,365},{124,829},{325,895},{522,935},{923,695}}){for(int j=0;j<4;j++){int x=p[0]+j*10,y=p[1]+(j%2)*12;ink.setColor(0xff497743);ink.setStrokeWidth(3);c.drawLine(x,y+16,x,y,ink);oval(c,j%2==0?0xffffdc7f:0xfff2a5a9,x,y,6,7);}}
 ink.setColor(0xff79593f);ink.setStrokeWidth(8);c.drawLine(98,590,98,673,ink);c.drawLine(68,610,128,610,ink);ink.setColor(0xffd37959);c.drawRect(82,603,114,636,ink);oval(c,0xffffdb91,98,592,12,14);oval(c,0xffa96f40,98,580,21,6);c.restore();
 }
-protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();scenery(c,w,h);if(night())c.drawColor(0x66334070);java.util.Random rng=new java.util.Random(29);
+protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();int viewport=c.save();c.scale(cameraScale,cameraScale,w*cameraX,h*cameraY);scenery(c,w,h);if(night())c.drawColor(0x66334070);java.util.Random rng=new java.util.Random(29);
 
 for(int i:new int[]{0,1,3,2,4,5,6,7,8}){rng.setSeed(810L+i*97L);float x=px[i]*w,y=py[i]*h,rx=w*(.114f+(i%3)*.016f),ry=h*(.072f+(i%2)*.018f);if(i>=6){rx=w*.066f;ry=h*.049f;}if(i>=owned){oval(c,0xff5b6948,x,y,rx,ry);ink.setColor(0xfffff4d3);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(h*.045f);c.drawText(String.valueOf(i+1),x,y+h*.014f,ink);continue;}Path pth=new Path();
 for(int k=0;k<11;k++){double a=k*Math.PI*2/11;float mul=.78f+rng.nextFloat()*.33f;float xx=x+(float)Math.cos(a)*rx*mul,yy=y+(float)Math.sin(a)*ry*mul;if(k==0)pth.moveTo(xx,yy);else pth.lineTo(xx,yy);}pth.close();c.save();c.translate(0,h*.023f);ink.setColor(0xff4d3c27);c.drawPath(pth,ink);c.restore();ink.setColor(plots[i]>1?0xff6b4830:0xff88623e);c.drawPath(pth,ink);
@@ -1340,5 +1344,5 @@ if(plots[i]>0){for(int j=0;j<3;j++){float xx=x+(j-1)*rx*.32f,yy=y+ry*(rng.nextFl
 ink.setColor(0xfffff4d3);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(h*.063f);c.drawText(String.valueOf(i+1),x,y+ry*.64f,ink);
 String tag=p.getString("map_plot_tag_"+i,"");boolean favorite=p.getInt("map_favorite_plot",-1)==i;
 if(favorite||!tag.isEmpty()){ink.setTextSize(h*.046f);String text=android.text.TextUtils.ellipsize((favorite?"★ ":"")+tag,new android.text.TextPaint(ink),w*.20f,android.text.TextUtils.TruncateAt.END).toString();float half=ink.measureText(text)/2f;float tx=Math.max(half+4,Math.min(w-half-4,x));float ty=y-ry*.56f;ink.setColor(0xff29372c);c.drawRoundRect(tx-half-3,ty-h*.047f,tx+half+3,ty+h*.012f,4,4,ink);ink.setColor(0xfffff4d3);c.drawText(text,tx,ty,ink); }
-}}}
+}}c.restoreToCount(viewport);}
 }
