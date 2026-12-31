@@ -1006,3 +1006,23 @@
 - ปิดแล้ว — soundSettings() / ปิดรายการเสียง: playDialogClose() ไม่รวมหน้าปรับระดับ
 
 ปิดชุดนี้ 20 บันทึกผล; ยอดรวม 377; ยังต้องจับคู่ประมาณไม่เกิน 102 จุดอ้างอิงระดับเมธอด หลังจับคู่ผลบันทึกและยกเลิกของ profileSettings() ไม่หัก page(), farmDock(), settingsCategory() หรือ soundSettings() ไม่ใช่จำนวนแขนงค้างจริง
+
+## ผลตรวจเสียงเมนูเสียง ทางเชื่อมพื้นที่ และเมนูเหตุการณ์
+
+- ปิดแล้ว — soundSettings() / เลือกระดับเสียงรวม: playFarmFeedbackCue() ก่อน adjustSound(-1)
+- ปิดแล้ว — soundSettings() / เลือกเสียงรายรายการ: playFarmFeedbackCue() ก่อน adjustSound()
+- ปิดแล้ว — soundSettings() / เปิดข้อมูลสเตอริโอ/โมโน: techMessage() ใช้เสียงเปิดและปิดเดิม
+- ปิดแล้ว — farmAreaNav() / ข้อความชื่อพื้นที่: ไม่เรียกเสียงขณะวาด
+- ปิดแล้ว — farmAreaNav() / ปุ่มซ่อมทางเดินเมื่อทางเสีย: เสียงจาก add() ก่อนส่งต่อ ไม่รวมผลซ่อม
+- ปิดแล้ว — farmAreaNav() / ปุ่มเดินไปพื้นที่ก่อนหน้า: เสียงจาก add() ก่อน walkArea() ไม่รวมผลเดิน
+- ปิดแล้ว — farmAreaNav() / ปุ่มเดินไปพื้นที่ถัดไป: เสียงจาก add() ก่อน walkArea() ไม่รวมผลเดิน
+- ปิดแล้ว — incidentPanel() / เปิดเมนูทั้งแบบจำกัดและแบบเต็ม: playFarmFeedbackCue()
+- ปิดแล้ว — incidentPanel() / เลือกตรวจสถานะ: playFarmFeedbackCue() ก่อนเปิดผลตรวจ
+- ปิดแล้ว — incidentPanel() / เลือกคู่มือ: playFarmFeedbackCue() ก่อนเปิดคู่มือ
+- ปิดแล้ว — incidentPanel() / เลือกอ่านบันทึก: playFarmFeedbackCue() แล้ว techMessage()
+- ปิดแล้ว — incidentPanel() / เลือกสร้างจุดกู้คืน: playFarmFeedbackCue() ก่อนส่งต่อ ไม่รวมผลบันทึก
+- ปิดแล้ว — incidentPanel() / เลือกกู้ข้อมูล: playFarmFeedbackCue() ก่อนส่งต่อ ไม่รวมผลกู้
+- ปิดแล้ว — incidentPanel() / เลือกขอบเขตการป้องกัน: playFarmFeedbackCue() แล้ว techMessage()
+- ปิดแล้ว — incidentPanel() / ปิดเมนู: playDialogClose()
+
+ปิดชุดนี้ 15 บันทึกผล; ยอดรวม 392; ยังต้องจับคู่ประมาณไม่เกิน 100 จุดอ้างอิงระดับเมธอด หลังจับคู่ soundSettings() และ incidentPanel() ครบเฉพาะตัวเมธอด ไม่รวมเมธอดปลายทาง ไม่หัก page(), farmDock() หรือ settingsCategory() ไม่ใช่จำนวนแขนงค้างจริง
