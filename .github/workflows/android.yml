@@ -57,7 +57,7 @@ jobs:
             <uses-permission android:name="android.permission.INTERNET"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
             <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-            <application android:label="ATK" android:icon="@drawable/farm_mark" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <application android:label="Meadow Farm" android:icon="@drawable/farm_mark" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
               <provider android:name=".FarmUpdater$ApkProvider" android:authorities="app.rimthan.farm.updates" android:exported="false" android:grantUriPermissions="true"/>
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
