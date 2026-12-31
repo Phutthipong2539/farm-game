@@ -49,7 +49,26 @@ void fx(String f){
  if(id!=null&&readyAudioSamples.contains(id)&&v>0&&audio.play(id,v,v,1,0,1f)!=0)lastActionCue=android.os.SystemClock.elapsedRealtime();
 }
 private boolean sunriseStarted;
-public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);
+private static boolean welcomeAttempted;
+private static android.media.MediaPlayer welcomePlayer;
+private void playWelcomeOnce(){
+ if(welcomeAttempted)return;
+ welcomeAttempted=true;
+ float level=soundLevel("launch.ogg");
+ if(level<=0f)return;
+ android.media.MediaPlayer player=new android.media.MediaPlayer();
+ try(android.content.res.AssetFileDescriptor fd=getAssets().openFd("ttsMP3.com_VoiceText_2026-12-31_14-34-47.mp3")){
+  player.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+  player.setDataSource(fd.getFileDescriptor(),fd.getStartOffset(),fd.getLength());
+  player.setVolume(level,level);
+  player.setOnPreparedListener(android.media.MediaPlayer::start);
+  player.setOnCompletionListener(mp->{welcomePlayer=null;mp.release();});
+  player.setOnErrorListener((mp,what,extra)->{welcomePlayer=null;mp.release();return true;});
+  welcomePlayer=player;
+  player.prepareAsync();
+ }catch(java.io.IOException|RuntimeException ex){welcomePlayer=null;player.release();android.util.Log.w("FarmAudio","Welcome audio unavailable",ex);}
+}
+public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);volume=p.getFloat("volume",0.85f);if(b==null)playWelcomeOnce();
  android.view.accessibility.AccessibilityManager am=(android.view.accessibility.AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);
  if(b!=null||(am!=null&&am.isEnabled())||!android.animation.ValueAnimator.areAnimatorsEnabled()){openAfterSunrise();return;}
  android.widget.FrameLayout cover=new android.widget.FrameLayout(this);cover.setBackgroundColor(0xff132e2b);
