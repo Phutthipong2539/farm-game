@@ -1,0 +1,29 @@
+name: publish-release
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release
+      - run: |
+          set -euo pipefail
+          base=https://bdflysxmmealhaykjofl.supabase.co/storage/v1/object/public/farm-apk-transfer-014
+          apk=farm-game-0.15-dev.apk
+          curl -fsS --max-time 120 "$base/$apk" -o "$apk"
+          curl -fsS --max-time 30 "$base/version.json" -o version.json
+          sha=b2c82ec037dd8b52238130f4a558593fffe55566d9c5e3e5de42d459a0edc962
+          jq -e --arg a "$apk" --arg s "$sha" '.versionCode==15 and .versionName=="0.15" and .apk==$a and .sha256==$s' version.json
+          echo "$sha  $apk" | sha256sum -c -
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$apk" version.json
+          if ! git diff --cached --quiet; then git commit -m 'Publish Farm Game 0.15'; git push origin HEAD:release; fi
+          root=https://raw.githubusercontent.com/Phutthipong2539/farm-game/release
+          curl -fsS --retry 4 --max-time 120 "$root/$apk" -o /tmp/release.apk
+          curl -fsS --retry 4 --max-time 30 "$root/version.json" -o /tmp/release.json
+          cmp "$apk" /tmp/release.apk
+          cmp version.json /tmp/release.json
