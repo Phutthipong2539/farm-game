@@ -10,7 +10,7 @@ weed.ogg: https://bigsoundbank.com/miscanthus-sinensis-6-s1816.html
 pig.wav: Foleyhaven, CC0, converted to WAV: https://commons.wikimedia.org/wiki/File:618483_foleyhaven_piglet-squeal-01.flac
 tractor-done.ogg: https://bigsoundbank.com/small-bell-4-s0295.html
 launch.ogg: https://bigsoundbank.com/small-bell-1-s0292.html
-button.ogg: https://bigsoundbank.com/computer-mouse-s0029.html
+phone-tap.wav: zachrau — CC0, excerpt of recorded iPhone keyboard audio (0.377–0.492 seconds), https://freesound.org/people/zachrau/sounds/412025/
 water.mp3: https://bigsoundbank.com/watering-tomatoes-s0818.html
 buy.ogg: https://bigsoundbank.com/coins-1-s0193.html
 sell.ogg: https://bigsoundbank.com/coins-2-s0194.html
