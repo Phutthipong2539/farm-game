@@ -472,7 +472,7 @@ void refreshTractorSound(){
 @Override protected void onPause(){if(!inFarm&&!pin.isEmpty()){pin="";if(input!=null)inputLabel();}eyeStarted=0;if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}super.onPause();}
 @Override protected void onResume(){super.onResume();eyeStarted=android.os.SystemClock.elapsedRealtime();if(inFarm)refreshTractorSound();}
 static final String[] SOIL_LABEL={"พร้อมปลูก","ต้องไถพรวนดิน","ต้องไถยกร่อง","ต้องปล่อยน้ำเข้าแปลง"};
-boolean canPlant(int i){return i>=0&&i<owned&&plots[i]==0&&soil[i]==0;}
+boolean canPlant(int i){return !autoTilling&&i>=0&&i<owned&&plots[i]==0&&soil[i]==0;}
 String soilLabel(int i){return tillPlot==i?"กำลังไถพรวนดิน จุด "+Math.max(1,1+(System.currentTimeMillis()-tillStart)/5000)+" จาก "+((tillEnd-tillStart)/5000):SOIL_LABEL[soil[i]];}
 void loadSoil(){
  for(int i=0;i<soil.length;i++)soil[i]=Math.max(0,Math.min(3,p.getInt("soil_stage_"+i,0)));
@@ -490,15 +490,31 @@ void centerRound(){
  if(!tractorMounted||!tractorOn||tillPlot!=-1){notice("ต้องขึ้นรถ สตาร์ตเครื่อง และรอให้งานเดิมเสร็จ");return;}
  tillPlot=-2;tillStart=System.currentTimeMillis();tillEnd=tillStart+FIELD_ROUND_MS;save();refreshTractorSound();h.postDelayed(()->{if(inFarm)tickSoil();},FIELD_ROUND_MS);notice("กำลังไถกลางทุ่งนา 1 จุด");
 }
-void tractorMenu(){
- playFarmFeedbackCue();
- final String title="คุณได้เข้าใกล้รถไถแล้ว";
- if(!tractorMounted){new android.app.AlertDialog.Builder(this).setTitle(title).setPositiveButton("ขึ้นรถไถ",(d,w)->{tractorMounted=true;tractorMenu();}).setNegativeButton("ปิด",this::playDialogClose).show();return;}
- final String[] entries={"สตาร์ตเครื่อง","เริ่มไถพรวนดิน","ไถยกร่อง","ปล่อยน้ำเข้าแปลง","หยุดเครื่อง","ไถกลางทุ่งนา 1 จุด","ลงจากรถไถ"};
- android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(title).setItems(entries,(d,i)->{playFarmFeedbackCue();if(i==5)centerRound();else if(i==6){if(tractorOn||tillPlot!=-1)notice("ต้องหยุดเครื่องก่อนลงจากรถ");else tractorMounted=false;}else tractorAction(nextSoilPlot(i),i,entries[i]);}).setNegativeButton("ปิด",this::playDialogClose).create();
- dialog.show();
+private boolean autoTilling;
+private void tractorMenu(){
+ if(autoTilling){new AlertDialog.Builder(this).setTitle("รถไถกำลังทำงาน").setMessage("รอให้งานเตรียมดินเสร็จก่อน").setPositiveButton("ปิด",null).show();return;}
+ new AlertDialog.Builder(this).setTitle("เลือกงานรถไถ").setItems(new String[]{"เริ่มไถแปลงผักหรือสวน","เริ่มเตรียมแปลงไม้ใหญ่","เริ่มไถนา","หยุดเครื่อง"},(d,i)->{if(i==3)tractorAction(-1,4,"หยุดเครื่อง");else startAutoTill(i);}).setNegativeButton("ปิด",null).show();
 }
-void tractorAction(int plot,int action,String name){
+private void startAutoTill(int mode){
+ if(!inFarm||autoTilling||tillPlot!=-1)return;
+ final int plot=pos;if(plot<0||plot>=owned||plots[plot]!=0){notice("เลือกแปลงว่างก่อนเริ่มไถ");return;}
+ if(p.getInt("tractor_wear",0)>=100){notice("รถไถเสีย กรุณาซ่อมก่อนใช้งาน");return;}
+ if(!useTractorFuel())return;
+ final String[][] stages={{"เคลียร์พื้นที่","ไถดะ","ไถพรวน","ยกแปลงและปรับหน้าดิน"},{"เคลียร์พื้นที่และกำหนดตำแหน่งหลุม","ไถดะลึก","ไถพรวนและปรับปรุงดิน","ขุดหลุมปลูก"},{"เตรียมพื้นที่","สตาร์ตเครื่องไถ","ไถดิน","ตกแต่งแปลง"}};
+ autoTilling=true;tractorMounted=true;autoTillStep(plot,mode,stages[mode],0);
+}
+private void autoTillStep(int plot,int mode,String[] stages,int step){
+ if(!inFarm||isFinishing()||isDestroyed()||plots[plot]!=0){autoTilling=false;tractorOn=false;refreshTractorSound();return;}
+ if(step>=stages.length){autoTilling=false;tractorOn=false;soil[plot]=0;tractorWear();save();refreshTractorSound();fx("tractor-done.ogg");notice("เตรียมดินแปลง "+(plot+1)+" เสร็จแล้ว");return;}
+ if(step==0){threats[plot]&=~1;save();fx("walk.mp3");}
+ if(step==1){tractorOn=true;refreshTractorSound();fx("tractor-start.wav");}
+ if(step==2)fx("tractor-plow.mp3");
+ if(step==3)fx("tractor-stop.wav");
+ if(feedback!=null)feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+ notice("ขั้น "+(step+1)+" จาก 4: "+stages[step]);
+ h.postDelayed(()->autoTillStep(plot,mode,stages,step+1),step==2?4500L:2300L);
+}
+void tractorAction(int plot,int action,String name){if(autoTilling){notice("รถไถกำลังเตรียมดินอัตโนมัติ");return;}
  String reason=null;
  if(action!=4&&p.getInt("tractor_wear",0)>=100){notice("รถไถเสีย กรุณาซ่อมก่อนใช้งาน");return;}
  if(action==0){if(tractorOn)reason="เครื่องทำงานอยู่แล้ว";else{tractorOn=true;fx("tractor-start.wav");refreshTractorSound();}}
