@@ -134,8 +134,8 @@ private String savedOnline(){
  catch(Exception ignored){forgetOnline();return null;}
 }
 private void restoreOnline(){
- String token=savedOnline();if(token==null)return;
- runOnline(()->onlineRpc("farm_my_credit_v2",new org.json.JSONObject().put("p_session",token)),value->{if(Boolean.FALSE.equals(value)){clearOnline();return;}if(value!=null)onlineSession=token;});
+ String token=savedOnline();if(token==null){onlinePanel();return;}
+ runOnline(()->onlineRpc("farm_my_credit_v2",new org.json.JSONObject().put("p_session",token)),value->{if(Boolean.FALSE.equals(value)){clearOnline();onlinePanel();return;}if(value!=null)onlineSession=token;});
 }
 private void clearOnline(){forgetOnline();onlineEpoch++;onlineSession=null;onlineRows=java.util.Collections.emptyList();if(onlineMapDialog!=null)onlineMapDialog.dismiss();}
 private final OnlineFriendPresence onlinePlayers=onlineFriendPresence(new OnlineFriendPresence.Feed(){
@@ -156,11 +156,20 @@ private void onlinePanel(){
   if(i==0)onlineMap();else if(i==1)onlineBalance();else if(i==2)onlineGrant();else{clearOnline();notice("ออกจากระบบออนไลน์แล้ว");}
  }).setNegativeButton("ปิด",this::playDialogClose).show();
 }
+private void addOnlineDigits(LinearLayout form,EditText phoneInput,EditText pinInput){
+ phoneInput.setShowSoftInputOnFocus(false);pinInput.setShowSoftInputOnFocus(false);
+ phoneInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(10)});pinInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+ for(int r=0;r<4;r++){LinearLayout line=new LinearLayout(this);form.addView(line);for(int c=0;c<3;c++){
+  int n=r*3+c;String key=n<9?Integer.toString(n+1):n==9?"ลบ":n==10?"0":"ถัดไป";
+  Button button=new Button(this);button.setText(key);button.setContentDescription(key);button.setTextColor(0xffffffff);button.setTextSize(n<9||n==10?24:16);button.setMinHeight(dp(58));button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff272727));button.setSoundEffectsEnabled(false);button.setFilterTouchesWhenObscured(true);
+  line.addView(button,new LinearLayout.LayoutParams(0,-2,1));button.setOnClickListener(v->{EditText active=pinInput.hasFocus()?pinInput:phoneInput;android.text.Editable value=active.getText();if(n==11){pinInput.requestFocus();return;}if(n==9){if(value.length()>0)value.delete(value.length()-1,value.length());return;}value.append(key);if(active==phoneInput&&value.length()==10)pinInput.requestFocus();});
+ }}
+}
 private void onlineLoginForm(boolean signup){
  LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(20),0,dp(20),0);
  EditText ph=new EditText(this),pw=new EditText(this);ph.setHint("เบอร์โทร 10 หลัก");ph.setInputType(3);ph.setSingleLine(true);
- pw.setHint("รหัสผ่านตัวเลข 6 หลัก");pw.setInputType(18);pw.setSingleLine(true);form.addView(ph);form.addView(pw);
- AlertDialog dialog=new AlertDialog.Builder(this).setTitle(signup?"สมัครบัญชีออนไลน์":"เข้าสู่ระบบออนไลน์").setView(form).setNegativeButton("ยกเลิก",this::playDialogClose).setPositiveButton(signup?"สมัครและเข้าสู่ระบบ":"เข้าสู่ระบบ",null).create();
+ pw.setHint("รหัสผ่านตัวเลข 6 หลัก");pw.setInputType(18);pw.setSingleLine(true);form.addView(ph);form.addView(pw);addOnlineDigits(form,ph,pw);
+ AlertDialog dialog=new AlertDialog.Builder(this).setTitle(signup?"สมัครบัญชีออนไลน์":"เข้าสู่ระบบออนไลน์").setView(new ScrollView(this){{addView(form);setBackgroundColor(android.graphics.Color.BLACK);}}).setNegativeButton("ยกเลิก",this::playDialogClose).setPositiveButton(signup?"สมัครและเข้าสู่ระบบ":"เข้าสู่ระบบ",null).create();
  dialog.setOnShowListener(d->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
   String phoneNumber=ph.getText().toString().trim(),pass=pw.getText().toString();
   if(!phoneNumber.matches("0[0-9]{9}")){ph.setError("ใส่เบอร์โทร 10 หลัก");return;}
@@ -1298,7 +1307,7 @@ Board(Context c){super(c);}
 void oval(Canvas c,int color,float x,float y,float rx,float ry){ink.setColor(color);c.drawOval(x-rx,y-ry,x+rx,y+ry,ink);}
 void scenery(Canvas c,float w,float h){
 c.save();c.scale(w/1000f,h/1000f);
-ink.setShader(new LinearGradient(0,0,0,1000,new int[]{0xff8dd8eb,0xffffedbd,0xff9ec26b,0xff729b50},new float[]{0,.15f,.16f,1},Shader.TileMode.CLAMP));c.drawRect(0,0,1000,1000,ink);ink.setShader(null);
+ink.setShader(new LinearGradient(0,0,0,1000,new int[]{0xff000000,0xff000000,0xff000000,0xff000000},new float[]{0,.15f,.16f,1},Shader.TileMode.CLAMP));c.drawRect(0,0,1000,1000,ink);ink.setShader(null);
 oval(c,0xffffe397,795,48,34,34);for(int x:new int[]{150,480,885}){oval(c,0xfff4fbf2,x,68,75,17);oval(c,0xfff4fbf2,x-20,55,32,23);}
 oval(c,0xff80a975,180,148,290,68);oval(c,0xff659976,640,148,370,58);
 Path trail=new Path();trail.moveTo(320,170);trail.cubicTo(130,300,470,390,420,540);trail.cubicTo(320,720,750,740,800,1000);ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(40);ink.setColor(0xffc6a66d);c.drawPath(trail,ink);ink.setStrokeWidth(29);ink.setColor(0xffe2c58b);c.drawPath(trail,ink);ink.setStyle(Paint.Style.FILL);
