@@ -78,7 +78,7 @@ public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferen
  mark.animate().alpha(1f).setDuration(2200).start();
  playWelcomeOnce();
 }
-private void openAfterSunrise(){if(sunriseStarted||isFinishing()||isDestroyed())return;sunriseStarted=true;if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();h.post(tick);} protected void onDestroy(){pin="";if(welcomePlayer!=null){welcomePlayer.release();welcomePlayer=null;}h.removeCallbacksAndMessages(null);if(audio!=null)audio.release();super.onDestroy();}
+private void openAfterSunrise(){if(sunriseStarted||isFinishing()||isDestroyed())return;sunriseStarted=true;if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();restoreOnline();h.post(tick);} protected void onDestroy(){pin="";if(welcomePlayer!=null){welcomePlayer.release();welcomePlayer=null;}h.removeCallbacksAndMessages(null);if(audio!=null)audio.release();super.onDestroy();}
 void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(0xff000000);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setTextColor(0xffffffff);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setFilterTouchesWhenObscured(true);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(darkFarm()?0xff425744:0xffd7dfc1));b.setTextColor(darkFarm()?0xfff8f3e6:0xff203624);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("button.ogg");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
 String hash(String code,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(code.toCharArray(),salt,210000,256);try{return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),2);}finally{spec.clearPassword();}}
 LinearLayout keypad; boolean pinStage, newUser; Button input; TextView loginError;
@@ -111,7 +111,33 @@ private void runOnline(java.util.concurrent.Callable<Object> work,java.util.func
   final Object value=result;runOnUiThread(()->{onlineBusy=false;if(epoch==onlineEpoch&&!isFinishing()&&!isDestroyed())done.accept(value);});
  },"farm-online").start();
 }
-private void clearOnline(){onlineEpoch++;onlineSession=null;onlineRows=java.util.Collections.emptyList();if(onlineMapDialog!=null)onlineMapDialog.dismiss();}
+private static final String ONLINE_STORE_KEY = "farm_online_session_v1";
+private android.content.SharedPreferences onlinePrefs(){return getSharedPreferences("farm_online_private",MODE_PRIVATE);}
+private javax.crypto.SecretKey onlineStorageKey(boolean create) throws Exception{
+ java.security.KeyStore store=java.security.KeyStore.getInstance("AndroidKeyStore");store.load(null);
+ java.security.Key key=store.getKey(ONLINE_STORE_KEY,null);
+ if(key instanceof javax.crypto.SecretKey)return (javax.crypto.SecretKey)key;
+ if(!create)throw new java.security.KeyStoreException();
+ javax.crypto.KeyGenerator gen=javax.crypto.KeyGenerator.getInstance("AES","AndroidKeyStore");
+ gen.init(new android.security.keystore.KeyGenParameterSpec.Builder(ONLINE_STORE_KEY,android.security.keystore.KeyProperties.PURPOSE_ENCRYPT|android.security.keystore.KeyProperties.PURPOSE_DECRYPT).setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());return gen.generateKey();
+}
+private boolean rememberOnline(String token){
+ try{javax.crypto.Cipher cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,onlineStorageKey(true));
+ byte[] encrypted=cipher.doFinal(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+ return onlinePrefs().edit().putString("nonce",Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)).putString("encrypted",Base64.encodeToString(encrypted,Base64.NO_WRAP)).commit();
+ }catch(Exception ignored){forgetOnline();return false;}
+}
+private void forgetOnline(){onlinePrefs().edit().clear().commit();}
+private String savedOnline(){
+ String nonce=onlinePrefs().getString("nonce",null),encrypted=onlinePrefs().getString("encrypted",null);if(nonce==null||encrypted==null)return null;
+ try{javax.crypto.Cipher cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");cipher.init(javax.crypto.Cipher.DECRYPT_MODE,onlineStorageKey(false),new javax.crypto.spec.GCMParameterSpec(128,Base64.decode(nonce,Base64.NO_WRAP)));return new String(cipher.doFinal(Base64.decode(encrypted,Base64.NO_WRAP)),java.nio.charset.StandardCharsets.UTF_8);}
+ catch(Exception ignored){forgetOnline();return null;}
+}
+private void restoreOnline(){
+ String token=savedOnline();if(token==null)return;
+ runOnline(()->onlineRpc("farm_my_credit_v2",new org.json.JSONObject().put("p_session",token)),value->{if(Boolean.FALSE.equals(value)){clearOnline();return;}if(value!=null)onlineSession=token;});
+}
+private void clearOnline(){forgetOnline();onlineEpoch++;onlineSession=null;onlineRows=java.util.Collections.emptyList();if(onlineMapDialog!=null)onlineMapDialog.dismiss();}
 private final OnlineFriendPresence onlinePlayers=onlineFriendPresence(new OnlineFriendPresence.Feed(){
  public boolean connected(){return onlineSession!=null;}
  public java.util.List<OnlineFriendPresence.Position> visibleOnlineFriends(){return onlineRows;}
@@ -143,7 +169,7 @@ private void onlineLoginForm(boolean signup){
    org.json.JSONObject args=new org.json.JSONObject().put("p_phone",phoneNumber).put("p_pin",pass);
    if(signup&&!Boolean.TRUE.equals(onlineRpc("farm_phone_signup_v2",args)))return Boolean.FALSE;
    return onlineRpc("farm_phone_login_v2",args);
-  },value->{if(value instanceof String&&!((String)value).isEmpty()){onlineSession=(String)value;notice("เข้าสู่ระบบออนไลน์แล้ว");onlinePanel();}else notice(value==null?"ติดต่อเซิร์ฟเวอร์ไม่ได้":"สมัครหรือเข้าสู่ระบบไม่สำเร็จ กรุณาตรวจข้อมูลหรือลองใหม่ภายหลัง");});
+  },value->{if(value instanceof String&&!((String)value).isEmpty()){onlineSession=(String)value;boolean stored=rememberOnline(onlineSession);notice(stored?"เข้าสู่ระบบออนไลน์แล้ว":"เข้าออนไลน์แล้ว แต่เครื่องนี้จำการเข้าสู่ระบบไม่ได้");onlinePanel();}else notice(value==null?"ติดต่อเซิร์ฟเวอร์ไม่ได้":"สมัครหรือเข้าสู่ระบบไม่สำเร็จ กรุณาตรวจข้อมูลหรือลองใหม่ภายหลัง");});
  });});dialog.show();
 }
 private void onlineMap(){
