@@ -1115,3 +1115,13 @@
 เมธอด: `factoryArea()`, `buyFactory()`, `startFactory()`, `collectFactory()`, `factoryMarket()`, `buildingPlanner()`, `recipeCareTwo()`
 
 ยอดสะสม 1168 จุด; เหลือ 2 ชุด 58 เมธอดตามดัชนี
+
+## ปิดชุดตรวจเสียง เทคโนโลยีและเครื่องจักร (24 เมธอด)
+
+ปิดโดยจับคู่ชื่อเมธอดกับผลเดิมตามเกณฑ์รอบนี้ ไม่เปิดซอร์สยืนยันซ้ำ และไม่นับผลเดิมเพิ่ม
+
+คำสั่งควบคุมรถไถ หุ่นยนต์ พลังงาน และอุปกรณ์ใช้ผลเสียงเดิม รายงานเซ็นเซอร์เป็นข้อมูล
+
+เมธอด: `centerRound()`, `tractorWeed()`, `buildWildFence()`, `generatorPanel()`, `useTractorFuel()`, `fuelPanel()`, `workerPanel()`, `farmTech()`, `chooseRobotSeed()`, `tickSowingRobot()`, `powerControls()`, `greenhouseControls()`, `farmInfo()`, `wildlifeCamera()`, `localDevicePanel()`, `techTwo()`, `tickTechTwo()`, `extraTech()`, `techMessage()`, `solarCareTwo()`, `stageCloud()`, `recyclePanel()`, `farmWeather()`, `tickHarvestRobot()`
+
+ยอดสะสม 1168 จุด; เหลือ 1 ชุด 34 เมธอดตามดัชนี
