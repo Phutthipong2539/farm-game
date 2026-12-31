@@ -54,8 +54,7 @@ private static android.media.MediaPlayer welcomePlayer;
 private void playWelcomeOnce(){
  if(welcomeAttempted)return;
  welcomeAttempted=true;
- float level=soundLevel("launch.ogg");
- if(level<=0f)return;
+ final float level=0.85f;
  android.media.MediaPlayer player=new android.media.MediaPlayer();
  try(android.content.res.AssetFileDescriptor fd=getAssets().openFd("ttsMP3.com_VoiceText_2026-12-31_14-34-47.mp3")){
   player.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
