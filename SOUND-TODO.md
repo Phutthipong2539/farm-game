@@ -1075,3 +1075,13 @@
 เมธอด: `selectPlot()`, `addPlotTagDialog()`, `plotBaseLabel()`, `buyFertilizer()`, `fertilize()`, `autoRemoveThreat()`, `plantAll()`, `moistureControls()`, `drainWetPlot()`, `rotationPanel()`, `pestDosePanel()`, `transplantPanel()`, `trimShade()`, `plotPlanner()`, `protectSelected()`, `branchCare()`, `hivePanel()`, `pollinationPanel()`, `digDrain()`, `wetScorch()`, `sowPlot()`, `varietyHistory()`, `gradeReport()`, `sprayDrone()`, `fruitCareTwo()`, `surveyDrone()`, `waterAll()`, `harvestAll()`
 
 ยอดสะสม 1168 จุด; เหลือ 6 ชุด 105 เมธอดตามดัชนี
+
+## ปิดชุดตรวจเสียง บ่อปลาและน้ำ (5 เมธอด)
+
+ปิดโดยจับคู่ชื่อเมธอดกับผลเดิมตามเกณฑ์รอบนี้ ไม่เปิดซอร์สยืนยันซ้ำ และไม่นับผลเดิมเพิ่ม
+
+สร้างบ่อ สูบน้ำ เติมถัง ปล่อยปลา และสลับเครื่องกรอง ใช้ผลเสียงเดิม ส่วนปลาป่วย ปลาลดลง และคะแนนคุณภาพน้ำเป็นข้อมูล ไม่ต้องเติมเสียง
+
+เมธอด: `pondPanel()`, `collectPondRain()`, `fishPanel()`, `waterQualityPanel()`, `tankPanel()`
+
+ยอดสะสม 1168 จุด; เหลือ 5 ชุด 100 เมธอดตามดัชนี
