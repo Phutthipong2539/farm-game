@@ -1095,3 +1095,13 @@
 เมธอด: `animalShop()`, `animalPens()`, `collectAnimal()`, `animalMarket()`, `isolationPanel()`, `vetPanel()`, `vetJourney()`, `elevateAnimals()`, `cleanPens()`, `feedQualityPanel()`, `injuryPanel()`, `animalScan()`, `gatePanel()`, `animalTags()`, `moveHerd()`, `odorCareTwo()`, `odorPanel()`
 
 ยอดสะสม 1168 จุด; เหลือ 4 ชุด 83 เมธอดตามดัชนี
+
+## ปิดชุดตรวจเสียง ตลาดและคลัง (18 เมธอด)
+
+ปิดโดยจับคู่ชื่อเมธอดกับผลเดิมตามเกณฑ์รอบนี้ ไม่เปิดซอร์สยืนยันซ้ำ และไม่นับผลเดิมเพิ่ม
+
+รับและส่งออเดอร์ ขายสินค้า ใช้ห้องเย็น จัดกล่อง และสั่งเมล็ดใช้ผลเสียงเดิม รายงานสต็อกและยอดบาทในเกมเป็นข้อมูล
+
+เมธอด: `tickOrder()`, `finishOrder()`, `updateOrderStatus()`, `marketStall()`, `coldPanel()`, `spoilLooseLots()`, `fastCashPanel()`, `expirePacked()`, `rodentPanel()`, `reserveSeedPanel()`, `orderSeed()`, `farmMoney()`, `farmLedger()`, `packPanel()`, `packGoods()`, `publicityTwo()`, `startPublicityTwo()`, `smartInventory()`
+
+ยอดสะสม 1168 จุด; เหลือ 3 ชุด 65 เมธอดตามดัชนี
