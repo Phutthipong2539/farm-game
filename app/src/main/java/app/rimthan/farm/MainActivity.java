@@ -165,10 +165,11 @@ private void addOnlineDigits(LinearLayout form,EditText phoneInput,EditText pinI
   line.addView(button,new LinearLayout.LayoutParams(0,-2,1));button.setOnClickListener(v->{EditText active=pinInput.hasFocus()?pinInput:phoneInput;android.text.Editable value=active.getText();if(n==11){pinInput.requestFocus();return;}if(n==9){if(value.length()>0)value.delete(value.length()-1,value.length());return;}value.append(key);if(active==phoneInput&&value.length()==10)pinInput.requestFocus();});
  }}
 }
-private void onlineLoginForm(boolean signup){
+private void onlineLoginForm(boolean signup){onlineLoginForm(signup,"");}
+private void onlineLoginForm(boolean signup,String initialPhone){
  LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(20),0,dp(20),0);
  EditText ph=new EditText(this),pw=new EditText(this);ph.setHint("เบอร์โทร 10 หลัก");ph.setInputType(3);ph.setSingleLine(true);
- pw.setHint("รหัสผ่านตัวเลข 6 หลัก");pw.setInputType(18);pw.setSingleLine(true);form.addView(ph);form.addView(pw);addOnlineDigits(form,ph,pw);
+ pw.setHint("รหัสผ่านตัวเลข 6 หลัก");pw.setInputType(18);pw.setSingleLine(true);ph.setText(initialPhone);form.addView(ph);form.addView(pw);addOnlineDigits(form,ph,pw);
  AlertDialog dialog=new AlertDialog.Builder(this).setTitle(signup?"สมัครบัญชีออนไลน์":"เข้าสู่ระบบออนไลน์").setView(new ScrollView(this){{addView(form);setBackgroundColor(android.graphics.Color.BLACK);}}).setNegativeButton("ยกเลิก",this::playDialogClose).setPositiveButton(signup?"สมัครและเข้าสู่ระบบ":"เข้าสู่ระบบ",null).create();
  dialog.setOnShowListener(d->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
   String phoneNumber=ph.getText().toString().trim(),pass=pw.getText().toString();
@@ -176,9 +177,9 @@ private void onlineLoginForm(boolean signup){
   if(!pass.matches("[0-9]{6}")){pw.setError("ใส่รหัสตัวเลข 6 หลัก");return;}
   pw.setText("");dialog.dismiss();runOnline(()->{
    org.json.JSONObject args=new org.json.JSONObject().put("p_phone",phoneNumber).put("p_pin",pass);
-   if(signup&&!Boolean.TRUE.equals(onlineRpc("farm_phone_signup_v2",args)))return Boolean.FALSE;
+   if(signup)return onlineRpc("farm_phone_signup_v2",args);
    return onlineRpc("farm_phone_login_v2",args);
-  },value->{if(value instanceof String&&!((String)value).isEmpty()){onlineSession=(String)value;boolean stored=rememberOnline(onlineSession);notice(stored?"เข้าสู่ระบบออนไลน์แล้ว":"เข้าออนไลน์แล้ว แต่เครื่องนี้จำการเข้าสู่ระบบไม่ได้");onlinePanel();}else notice(value==null?"ติดต่อเซิร์ฟเวอร์ไม่ได้":"สมัครหรือเข้าสู่ระบบไม่สำเร็จ กรุณาตรวจข้อมูลหรือลองใหม่ภายหลัง");});
+  },value->{if(signup&&Boolean.TRUE.equals(value)){new AlertDialog.Builder(this).setTitle("สมัครสมาชิกสำเร็จ").setMessage("เข้าสู่ระบบด้วยเบอร์ที่เพิ่งสมัครได้เลย").setPositiveButton("เข้าสู่ระบบ",(d2,w)->onlineLoginForm(false,phoneNumber)).show();return;}if(!signup&&value instanceof String&&!((String)value).isEmpty()){onlineSession=(String)value;boolean stored=rememberOnline(onlineSession);new AlertDialog.Builder(this).setTitle("เข้าสู่ระบบสำเร็จ").setMessage(stored?"ยินดีต้อนรับสู่ฟาร์มออนไลน์":"เข้าออนไลน์แล้ว แต่เครื่องนี้จำการเข้าสู่ระบบไม่ได้").setPositiveButton("ตกลง",null).show();return;}new AlertDialog.Builder(this).setTitle(signup?"สมัครสมาชิกไม่สำเร็จ":"เข้าสู่ระบบไม่สำเร็จ").setMessage(value==null?"ติดต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่":"กรุณาตรวจข้อมูล หรือลองเข้าสู่ระบบหากสมัครแล้ว").setPositiveButton("ลองอีกครั้ง",(d2,w)->onlineLoginForm(signup,phoneNumber)).setNegativeButton("ปิด",null).show();});
  });});dialog.show();
 }
 private void onlineMap(){
