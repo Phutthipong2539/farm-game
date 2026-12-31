@@ -990,11 +990,14 @@ class PenMap extends View {
 }
 void moveHerd(boolean group){
  if(!gateOpen()){notice("ประตูปิด ย้ายสัตว์ไม่ได้");return;}
+ boolean moved=false;
  for(int i=0;i<petOwned.length;i++)if(petOwned[i]){
  if(i==0)continue; // Chickens stay separate; high-ground evacuation still applies.
  int zone=group?(animalWeight(i)<10000?1:2):0;if(zone==p.getInt("pet_zone_"+i,0)||petInTransit(i))continue;
  String from=petLocation(i);p.edit().putInt("pet_from_zone_"+i,p.getInt("pet_zone_"+i,0)).putLong("pet_move_start_"+i,System.currentTimeMillis()).putInt("pet_zone_"+i,zone).apply();String line=String.format(java.util.Locale.ROOT,"%02d:00 %s → %s\n",farmHour(),from,petLocation(i));String log=line+p.getString("pet_route_"+i,"");p.edit().putString("pet_route_"+i,log.substring(0,Math.min(240,log.length()))).apply();
- }page(AREA_PAGES[1]);notice("สัตว์กำลังเดินย้ายคอก ดูตำแหน่งได้บนแผนที่คอก");
+ moved=true;
+ }
+ if(moved){page(AREA_PAGES[1]);notice("สัตว์กำลังเดินย้ายคอก ดูตำแหน่งได้บนแผนที่คอก");}
 }
 void odorCareTwo(){playFarmFeedbackCue();new android.app.AlertDialog.Builder(this).setTitle("ลดกลิ่นคอก · "+penOdor()+"/100").setPositiveButton("ทำความสะอาด",(d,w)->cleanPens()).setNeutralButton("เติมจุลินทรีย์ในเกม",(d,w)->{p.edit().putLong("odor_microbes_until",System.currentTimeMillis()+3600000L).apply();notice("ลดกลิ่นด้วยจุลินทรีย์เป็นเวลา 1 ชั่วโมง");}).setNegativeButton("ปิด",this::playDialogClose).show();}
 void fruitCareTwo(){int i=pos;if(plots[i]<=0||growing[i]<0||growing[i]>=plants.length||!fruitTree(growing[i])){notice("เลือกแปลงไม้ผลก่อน");return;}techMessage("ตรวจผลไม้ก่อนร่วง","ตรวจน้ำในเมนูความชื้น · ปุ๋ย "+(fertilized[i]?"ใส่แล้ว":"ยังไม่ได้ใส่")+" · แมลง "+((threats[i]&2)!=0?"พบ":"ไม่พบ")+" · ใช้เมนูรดน้ำ ใส่ปุ๋ย และกำจัดแมลงเดิม");}
