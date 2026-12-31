@@ -801,3 +801,18 @@
 - ปิดแล้ว — `powerControls()` ปิดแผง: `playDialogClose()` ไม่รวมผลสลับกำจัดแมลงที่ปิดแล้ว
 
 ยอดล่าสุด: ปิดแล้ว 217 บันทึกผล; ยังไม่ยืนยันความครอบคลุมทุกแขนง
+
+## ผลตรวจเสียง 10 จุด: ควบคุมอุปกรณ์ในเครื่องและแจ้งเตือน Android
+
+- ปิดแล้ว — `localDevicePanel()` เปิด/ปิดแผง: `button.ogg` / `playDialogClose()`
+- ปิดแล้ว — `localDevicePanel()` สลับรดน้ำอัตโนมัติ: `playFarmFeedbackCue()` แล้วแจ้งสถานะผ่าน `notice()` เฉพาะเส้นทางจากแผงนี้
+- ปิดแล้ว — `localDevicePanel()` สลับหุ่นยนต์เก็บเกี่ยว: `playFarmFeedbackCue()` แล้วแจ้งสถานะผ่าน `notice()`
+- ปิดแล้ว — `localDevicePanel()` สลับกำจัดแมลง: `playFarmFeedbackCue()` แล้วแจ้งสถานะผ่าน `notice()` เฉพาะเส้นทางจากแผงนี้
+- ปิดแล้ว — `localDevicePanel()` รดน้ำตอนนี้: `playFarmFeedbackCue()` ก่อนส่งต่อไป `waterAll()` ไม่รวมผลรดน้ำ
+- ปิดแล้ว — `androidAlertPanel()` เปิด/ปิดกล่อง: `button.ogg` / `playDialogClose()`
+- ปิดแล้ว — `androidAlertPanel()` ปิดการแจ้งเตือน: `playFarmFeedbackCue()` แล้วบันทึกโดยไม่โพสต์แจ้งเตือน
+- ปิดแล้ว — `androidAlertPanel()` เปิดเมื่อมีสิทธิ์แล้วหรือไม่ต้องขอ: `playFarmFeedbackCue()` แล้วเรียก `postFarmAlert()`
+- ปิดแล้ว — `androidAlertPanel()` เปิดเมื่อต้องขอสิทธิ์: `playFarmFeedbackCue()` ก่อนแสดงคำขอ ไม่รวมผลตอบกลับสิทธิ์ที่ปิดแล้ว
+- ปิดแล้ว — `androidAlertPanel()` ไปหน้าตั้งค่า Android: `button.ogg` ก่อนเปิดหน้าตั้งค่าการแจ้งเตือนของแอป
+
+ยอดล่าสุด: ปิดแล้ว 227 บันทึกผล; ยังไม่ยืนยันความครอบคลุมทุกแขนง
