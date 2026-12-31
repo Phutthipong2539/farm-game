@@ -54,7 +54,7 @@ private android.media.MediaPlayer welcomePlayer;
 private void playWelcomeOnce(){
 
 
- final float level=0.20f;
+ final float level=soundPercent("welcome")/100f;
  android.media.MediaPlayer player=new android.media.MediaPlayer();
  try(android.content.res.AssetFileDescriptor fd=getAssets().openFd("ttsMP3.com_VoiceText_2026-12-31_14-34-47.mp3")){
   player.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
@@ -67,7 +67,7 @@ private void playWelcomeOnce(){
   player.prepareAsync();
  }catch(java.io.IOException|RuntimeException ex){welcomePlayer=null;player.release();android.util.Log.w("FarmAudio","Welcome audio unavailable",ex);openAfterSunrise();}
 }
-public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);volume=p.getFloat("volume",0.20f);
+public void onCreate(Bundle b){setTheme(android.R.style.Theme_Material_NoActionBar);super.onCreate(b);getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));initAudio();p=getSharedPreferences("farm",0);volume=p.getFloat("volume",0.20f);
  
  
  android.widget.FrameLayout cover=new android.widget.FrameLayout(this);cover.setBackgroundColor(0xff000000);
@@ -668,7 +668,7 @@ void tickSeedDelivery(){int kind=p.getInt("delivery_kind",-1);long due=p.getLong
 static final String[] PREF_SOUNDS={"launch.ogg","button.ogg","buy.ogg","sell.ogg","plant.wav","water.mp3","water-pump.mp3","harvest.ogg","fertilize.ogg","weed.ogg","pest.ogg","tractor-start.wav","tractor-stop.wav","tractor-engine.wav","tractor-plow.mp3","tractor-done.ogg","walk.mp3","credit-grant.mp3","chicken.mp3","cow.mp3","pig.wav","buffalo.mp3","farm-day.ogg","farm-night.mp3"};
 static final String[] SOUND_LABELS={"เปิดเกม","กดปุ่ม","ซื้อ","ขาย","ปลูก","รดน้ำ","เครื่องสูบน้ำ","เก็บเกี่ยว","ใส่ปุ๋ย","ถอนวัชพืช","กำจัดแมลง","สตาร์ทรถไถ","ดับรถไถ","เครื่องรถไถเดินเบา","ไถดิน","ไถเสร็จ","เดิน","แจกเครดิต","ไก่","วัว","หมู","ควาย","บรรยากาศกลางวัน","บรรยากาศกลางคืน"};
 boolean darkFarm(){return p!=null&&p.getBoolean("theme_dark",false);}
-int soundPercent(String name){return p==null?100:p.getInt("sound_level_"+name,100);}
+int soundPercent(String name){int fallback="welcome".equals(name)?20:100;return p==null?fallback:p.getInt("sound_level_"+name,fallback);}
 float soundLevel(String name){if(p==null)return volume;if(!p.getBoolean("sound_on_"+name,true))return 0;return volume*soundPercent(name)/100f;}
 @Override float ambienceVolume(){String name=night()?"farm-night.mp3":"farm-day.ogg";return super.ambienceVolume()*soundLevel(name);}
 void settingsHome(){
