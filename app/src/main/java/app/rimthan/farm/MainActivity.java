@@ -95,7 +95,7 @@ void applyDeviceUnlock(int result){
 }
 void loginDigit(String d){if(showLoginHold())return;if(d.equals("ซ่อนแป้น")){keypad.setVisibility(View.GONE);input.requestFocus();return;}loginError.setText("");if(pinStage){pin=edit(pin,d,6);}else{phone=edit(phone,d,10);if(phone.length()==10&&!d.equals("ลบ")){showLoginStep(true);return;}}inputLabel();}
 void submitLogin(){if(showLoginHold())return;if(phone.length()!=10||pin.length()!=6){loginError.setText("กรุณาใส่รหัสตัวเลขให้ครบ 6 หลัก");fx("button.ogg");return;}
-try{android.content.SharedPreferences.Editor out=p.edit();if(newUser){byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);out.putString("phone",phone).putString("salt",Base64.encodeToString(salt,2)).putString("key",hash(pin,salt));}
+try{android.content.SharedPreferences.Editor out=p.edit();if(newUser){byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);out.putBoolean("starter_pending",true).putInt("money",0).putString("phone",phone).putString("salt",Base64.encodeToString(salt,2)).putString("key",hash(pin,salt));}
 else if(!phone.equals(p.getString("phone",""))||!MessageDigest.isEqual(hash(pin,Base64.decode(p.getString("salt",""),2)).getBytes(java.nio.charset.StandardCharsets.UTF_8),p.getString("key","").getBytes(java.nio.charset.StandardCharsets.UTF_8))){pin="";inputLabel();localAuthDenied();return;}
 if(!out.remove("local_login_failures").remove("local_login_hold").putBoolean("signed_in",true).commit()){loginError.setText("บันทึกการเข้าสู่ระบบไม่ได้");playFarmFeedbackCue();return;}pin="";phone="";if(p.getBoolean("local_quarantine",false)){p.edit().remove("signed_in").commit();restoreIncidentCheckpoint();return;}farm();}
 catch(Exception ex){loginError.setText("เข้าเกมไม่ได้");fx("button.ogg");}finally{pin="";if(!inFarm&&input!=null)inputLabel();}}
@@ -127,7 +127,7 @@ String[] names={"กระเป๋า","ฟาร์ม","ร้านค้า
 toggle.setOnClickListener(z->{fx("button.ogg");boolean opening=fan.getVisibility()!=View.VISIBLE;fan.setVisibility(opening?View.VISIBLE:View.GONE);toggle.setContentDescription(opening?"ปิดเมนูหลัก":"เปิดเมนูหลัก");android.view.accessibility.AccessibilityManager am=(android.view.accessibility.AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);if(opening&&!am.isTouchExplorationEnabled())for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.setTranslationX(-dp(18));b.setTranslationY(dp(12));b.setAlpha(0);b.animate().translationX(0).translationY(0).alpha(1).setStartDelay(j*38L).setDuration(180).start();}else for(int j=0;j<4;j++){View b=fan.getChildAt(j);b.animate().cancel();b.setTranslationX(0);b.setTranslationY(0);b.setAlpha(1);}});setContentView(frame);
 }
 int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-void farm(){observeOwnDebugger();String problem=localStateProblem(p.getAll());if(problem.isEmpty())problem=assetIntegrityIssue();if(!problem.isEmpty()){suspendLocalFarm(problem);return;}xp=p.getInt("player_xp",0);owned=Math.max(6,Math.min(9,p.getInt("owned_plots",6)));if(pos>=owned)pos=0;money=p.getInt("money",START);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<9;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadKinds();loadSoil();loadCare();loadAnimals();loadFactories();loadOrders();loadGoals();inFarm=true;getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);page(0);}
+void farm(){observeOwnDebugger();String problem=localStateProblem(p.getAll());if(problem.isEmpty())problem=assetIntegrityIssue();if(!problem.isEmpty()){suspendLocalFarm(problem);return;}xp=p.getInt("player_xp",0);owned=Math.max(6,Math.min(9,p.getInt("owned_plots",6)));if(pos>=owned)pos=0;money=p.getInt("money",0);seeds=p.getInt("seeds",0);crop=p.getInt("crop",0);for(int i=0;i<9;i++)plots[i]=p.getLong("plot"+i,0);volume=p.getFloat("volume",0.85f);loadKinds();loadSoil();loadCare();loadAnimals();loadFactories();loadOrders();loadGoals();inFarm=true;getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);page(0);}
 
 
 static final String[] FACTORY={"โรงเบเกอรี่ ซ้าย","โรงแปรรูปพืช กลาง","โรงชีส ขวา"}, MADE={"ขนมอบ","ผลผลิตแปรรูป","ชีส"};
@@ -533,7 +533,7 @@ void settingsCategory(int i,String title){switch(i){
  case 5:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"โทนธรรมชาติพื้นครีม","ดาร์กโหมด","เปิดหน้าฟาร์ม"},(d,j)->{playFarmFeedbackCue();if(j==2)page(2);else{p.edit().putBoolean("theme_dark",j==1).apply();page(4);}}).setNegativeButton("ปิด",this::playDialogClose).show();break;
  case 6:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"คลังทั่วไป","คลังกล่องและตั้งบรรจุอัตโนมัติ"},(d,j)->{playFarmFeedbackCue();if(j==0)page(0);else packPanel();}).setNegativeButton("ปิด",this::playDialogClose).show();break;
  case 7:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"เปิดร้านค้า","สถานะจัดส่งเมล็ด"},(d,j)->{playFarmFeedbackCue();if(j==0)page(6);else techMessage(title,seedDeliveryStatus());}).setNegativeButton("ปิด",this::playDialogClose).show();break;
- case 8:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"เหตุการณ์ความปลอดภัย","เครดิตเงินบาท · ออฟไลน์"},(d,j)->{playFarmFeedbackCue();if(j==0)incidentPanel(false);else creditDraftPanel();}).setNegativeButton("ปิด",this::playDialogClose).show();break;
+ case 8:localAdminMenu();break;
  case 9:new android.app.AlertDialog.Builder(this).setTitle(title).setItems(new String[]{"ดูความคืบหน้าผู้เล่น","กำหนดเวลาพักสายตา"},(d,j)->{playFarmFeedbackCue();if(j==0)techMessage(title,"เลเวล "+level()+" · XP "+xp);else eyeSettings();}).setNegativeButton("ปิด",this::playDialogClose).show();break;
  }}
 void profileSettings(){android.widget.EditText input=new android.widget.EditText(this);input.setSingleLine(true);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});input.setHint("ชื่อที่แสดงในเครื่อง");input.setText(p.getString("local_display_name",""));new android.app.AlertDialog.Builder(this).setTitle("โปรไฟล์").setView(input).setPositiveButton("บันทึก",(d,w)->{playFarmFeedbackCue();p.edit().putString("local_display_name",input.getText().toString().trim()).apply();page(4);}).setNegativeButton("ยกเลิก",this::playDialogClose).show();}
@@ -635,6 +635,49 @@ void creditDraftAmount(String scope,int audience){
    .setNegativeButton("ยกเลิก",this::playDialogClose).show();
  });});form.show();
 }
+static final int ADMIN_SETUP=4122;
+SharedPreferences adminStore(){return getSharedPreferences("farm_local_admin",MODE_PRIVATE);}
+boolean adminConfigured(){return adminStore().contains("verifier");}
+void localAdminMenu(){
+ if(!adminConfigured()){
+  new AlertDialog.Builder(this).setTitle("ตั้งบัญชีแอดมินในเครื่อง").setMessage("เจ้าของเครื่องยืนยันตัวตนเพียงครั้งแรก แล้วตั้งรหัสแอดมินแยกจากผู้เล่น ผู้เล่นสมัครแล้วไม่ได้รับสิทธิ์แอดมิน").setPositiveButton("ตั้งบัญชีแอดมิน",(d,w)->{
+   KeyguardManager manager=(KeyguardManager)getSystemService(KEYGUARD_SERVICE);
+   Intent i=manager!=null&&manager.isDeviceSecure()?manager.createConfirmDeviceCredentialIntent("ตั้งบัญชีแอดมิน","เจ้าของเครื่องยืนยันก่อนสร้างบัญชีแอดมิน"):null;
+   if(i==null){notice("กรุณาตั้งล็อกหน้าจอ Android ก่อนสร้างบัญชีแอดมิน");return;}
+   try{startActivityForResult(i,ADMIN_SETUP);}catch(ActivityNotFoundException e){notice("เปิดการยืนยัน Android ไม่ได้");}
+  }).setNegativeButton("ปิด",this::playDialogClose).show();return;
+ }
+ new AlertDialog.Builder(this).setTitle("แอดมินในเครื่อง · ต้องยืนยันรหัสแยก").setItems(new String[]{"อนุมัติเงินตั้งต้น "+START+" บาท","เหตุการณ์ความปลอดภัย","เครดิตเงินบาทในเครื่อง"},(d,i)->{
+  if(i==0)adminPassword(false,this::approveStarter);else if(i==1)adminPassword(false,()->incidentPanel(false));else adminPassword(false,this::creditDraftPanel);
+ }).setNegativeButton("ปิด",this::playDialogClose).show();
+}
+void adminPassword(boolean setup,Runnable action){
+ EditText field=new EditText(this);field.setSingleLine(true);field.setInputType(129);field.setHint("รหัสแอดมิน อย่างน้อย 10 ตัวอักษร");field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(128)});
+ AlertDialog dialog=new AlertDialog.Builder(this).setTitle(setup?"สร้างรหัสบัญชีแอดมิน":"ยืนยันรหัสบัญชีแอดมิน").setView(field).setPositiveButton(setup?"สร้างบัญชีแอดมิน":"ยืนยันสิทธิ์แอดมิน",null).setNegativeButton("ยกเลิก",this::playDialogClose).create();
+ dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+  if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false)){dialog.dismiss();return;}
+  SharedPreferences admin=adminStore();String code=field.getText().toString();
+  try{
+   if(setup){if(adminConfigured()||code.length()<10||code.equals(pin)){field.setError("ตั้งรหัสแอดมินอย่างน้อย 10 ตัวอักษร");return;}
+    byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);
+    if(!admin.edit().putString("salt",Base64.encodeToString(salt,2)).putString("verifier",hash(code,salt)).commit()){field.setError("บันทึกไม่สำเร็จ");return;}
+   }else{
+    if(System.currentTimeMillis()<admin.getLong("locked_until",0)){field.setError("กรุณารอ 1 นาทีหลังใส่รหัสผิด");return;}
+    String expected=admin.getString("verifier","");String actual=hash(code,Base64.decode(admin.getString("salt",""),2));
+    if(expected.isEmpty()||!MessageDigest.isEqual(expected.getBytes(java.nio.charset.StandardCharsets.UTF_8),actual.getBytes(java.nio.charset.StandardCharsets.UTF_8))){admin.edit().putLong("locked_until",System.currentTimeMillis()+60000).commit();field.setError("รหัสแอดมินไม่ถูกต้อง");return;}
+   }
+   field.setText("");dialog.dismiss();if(setup)notice("สร้างบัญชีแอดมินแล้ว");else if(action!=null)action.run();
+  }catch(Exception e){field.setError("ยืนยันแอดมินไม่สำเร็จ");}
+ }));dialog.show();
+}
+void approveStarter(){
+ if(!p.getBoolean("starter_pending",false)||p.getBoolean("starter_approved",false)){notice("ไม่มีคำขอเงินตั้งต้นที่รออนุมัติ");return;}
+ if(money>Integer.MAX_VALUE-START){notice("ยอดเงินบาทเต็ม");return;}
+ int next=money+START;
+ if(!p.edit().putBoolean("starter_approved",true).remove("starter_pending").putInt("money",next).commit()){notice("บันทึกเงินตั้งต้นไม่สำเร็จ");return;}
+ money=next;page(4);notice("แอดมินอนุมัติเงินตั้งต้น "+START+" บาทแล้ว");
+}
+
 static final int LOCAL_CREDIT_AUTH=4121;
 long pendingCreditSatang;
 String pendingCreditAccount;
@@ -647,7 +690,7 @@ void authorizeLocalCredit(long satang,String account){
  try{startActivityForResult(prompt,LOCAL_CREDIT_AUTH);}catch(android.content.ActivityNotFoundException ex){pendingCreditAccount=null;pendingCreditSatang=0;notice("เปิดการยืนยัน Android ไม่ได้");}
 }
 @Override protected void onActivityResult(int request,int result,android.content.Intent data){
- super.onActivityResult(request,result,data);if(request==LOCAL_UNLOCK_AUTH){applyDeviceUnlock(result);return;}if(request!=LOCAL_CREDIT_AUTH)return;
+ super.onActivityResult(request,result,data);if(request==ADMIN_SETUP){if(result==RESULT_OK&&!adminConfigured()&&inFarm)adminPassword(true,null);return;}if(request==LOCAL_UNLOCK_AUTH){applyDeviceUnlock(result);return;}if(request!=LOCAL_CREDIT_AUTH)return;
  long grant=pendingCreditSatang;String account=pendingCreditAccount;pendingCreditSatang=0;pendingCreditAccount=null;
  if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false))return;
  if(result!=RESULT_OK||grant<=0||account==null||!account.equals(p.getString("phone",""))){notice("ไม่ได้อนุมัติเครดิต");return;}
