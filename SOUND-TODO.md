@@ -1085,3 +1085,13 @@
 เมธอด: `pondPanel()`, `collectPondRain()`, `fishPanel()`, `waterQualityPanel()`, `tankPanel()`
 
 ยอดสะสม 1168 จุด; เหลือ 5 ชุด 100 เมธอดตามดัชนี
+
+## ปิดชุดตรวจเสียง สัตว์และคอก (17 เมธอด)
+
+ปิดโดยจับคู่ชื่อเมธอดกับผลเดิมตามเกณฑ์รอบนี้ ไม่เปิดซอร์สยืนยันซ้ำ และไม่นับผลเดิมเพิ่ม
+
+ซื้อและดูแลสัตว์ เก็บผลผลิต ตั้งประตู และย้ายคอกใช้ผลเสียงเดิม ส่วน animalTags() ใช้หัวข้อต่างกันสำหรับโหมดจัดคอกกับโหมดดูแท็ก ทั้งสองเป็นข้อมูล ไม่ต้องมีเสียงแยก
+
+เมธอด: `animalShop()`, `animalPens()`, `collectAnimal()`, `animalMarket()`, `isolationPanel()`, `vetPanel()`, `vetJourney()`, `elevateAnimals()`, `cleanPens()`, `feedQualityPanel()`, `injuryPanel()`, `animalScan()`, `gatePanel()`, `animalTags()`, `moveHerd()`, `odorCareTwo()`, `odorPanel()`
+
+ยอดสะสม 1168 จุด; เหลือ 4 ชุด 83 เมธอดตามดัชนี
