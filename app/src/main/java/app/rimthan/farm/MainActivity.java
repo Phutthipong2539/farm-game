@@ -49,11 +49,11 @@ void fx(String f){
  if(id!=null&&readyAudioSamples.contains(id)&&v>0&&audio.play(id,v,v,1,0,1f)!=0)lastActionCue=android.os.SystemClock.elapsedRealtime();
 }
 private boolean sunriseStarted;
-private static boolean welcomeAttempted;
-private static android.media.MediaPlayer welcomePlayer;
+
+private android.media.MediaPlayer welcomePlayer;
 private void playWelcomeOnce(){
- if(welcomeAttempted)return;
- welcomeAttempted=true;
+
+
  final float level=0.20f;
  android.media.MediaPlayer player=new android.media.MediaPlayer();
  try(android.content.res.AssetFileDescriptor fd=getAssets().openFd("ttsMP3.com_VoiceText_2026-12-31_14-34-47.mp3")){
@@ -61,13 +61,13 @@ private void playWelcomeOnce(){
   player.setDataSource(fd.getFileDescriptor(),fd.getStartOffset(),fd.getLength());
   player.setVolume(level,level);
   player.setOnPreparedListener(android.media.MediaPlayer::start);
-  player.setOnCompletionListener(mp->{welcomePlayer=null;mp.release();});
-  player.setOnErrorListener((mp,what,extra)->{welcomePlayer=null;mp.release();return true;});
+  player.setOnCompletionListener(mp->{welcomePlayer=null;mp.release();openAfterSunrise();});
+  player.setOnErrorListener((mp,what,extra)->{welcomePlayer=null;mp.release();openAfterSunrise();return true;});
   welcomePlayer=player;
   player.prepareAsync();
- }catch(java.io.IOException|RuntimeException ex){welcomePlayer=null;player.release();android.util.Log.w("FarmAudio","Welcome audio unavailable",ex);}
+ }catch(java.io.IOException|RuntimeException ex){welcomePlayer=null;player.release();android.util.Log.w("FarmAudio","Welcome audio unavailable",ex);openAfterSunrise();}
 }
-public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);volume=p.getFloat("volume",0.20f);if(b==null)playWelcomeOnce();
+public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferences("farm",0);volume=p.getFloat("volume",0.20f);
  
  
  android.widget.FrameLayout cover=new android.widget.FrameLayout(this);cover.setBackgroundColor(0xff000000);
@@ -76,11 +76,11 @@ public void onCreate(Bundle b){super.onCreate(b);initAudio();p=getSharedPreferen
  android.widget.FrameLayout.LayoutParams img=new android.widget.FrameLayout.LayoutParams(size,size,android.view.Gravity.CENTER);cover.addView(mark,img);
  android.widget.Button skip=new android.widget.Button(this);skip.setText("ข้ามหน้าเปิดเกม");skip.setContentDescription("ข้ามหน้าเปิด Sunrise Valley Farm");skip.setOnClickListener(v->{mark.animate().cancel();openAfterSunrise();});
  android.widget.FrameLayout.LayoutParams jump=new android.widget.FrameLayout.LayoutParams(-2,-2,android.view.Gravity.BOTTOM|android.view.Gravity.CENTER_HORIZONTAL);jump.bottomMargin=dp(20);cover.addView(skip,jump);
- mark.setAlpha(0.42f);setContentView(cover);
- mark.animate().alpha(1f).setDuration(180).withEndAction(()->{if(!sunriseStarted)mark.animate().alpha(0.58f).setStartDelay(700).setDuration(1100).start();}).start();
- h.postDelayed(this::openAfterSunrise,2250);
+ mark.setAlpha(0.12f);setContentView(cover);
+ mark.animate().alpha(1f).setDuration(2200).start();
+ playWelcomeOnce();
 }
-private void openAfterSunrise(){if(sunriseStarted||isFinishing()||isDestroyed())return;sunriseStarted=true;if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();h.post(tick);} protected void onDestroy(){pin="";h.removeCallbacksAndMessages(null);if(audio!=null)audio.release();super.onDestroy();}
+private void openAfterSunrise(){if(sunriseStarted||isFinishing()||isDestroyed())return;sunriseStarted=true;if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();h.post(tick);} protected void onDestroy(){pin="";if(welcomePlayer!=null){welcomePlayer.release();welcomePlayer=null;}h.removeCallbacksAndMessages(null);if(audio!=null)audio.release();super.onDestroy();}
 void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(darkFarm()?0xff242b25:0xfff7eedb);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setTextColor(darkFarm()?0xfff0edde:0xff29372c);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setFilterTouchesWhenObscured(true);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(darkFarm()?0xff425744:0xffd7dfc1));b.setTextColor(darkFarm()?0xfff8f3e6:0xff203624);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("button.ogg");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
 String hash(String code,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(code.toCharArray(),salt,210000,256);try{return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),2);}finally{spec.clearPassword();}}
 LinearLayout keypad; boolean pinStage, newUser; Button input; TextView loginError;
