@@ -401,7 +401,11 @@ void walkArea(int i){if(board!=null)board.zoomTo(1f);
  if((i==1||section==AREA_PAGES[1])&&!gateOpen()){notice("ประตูคอกปิด เดินผ่านไม่ได้");return;}
  page(AREA_PAGES[i]);fx("walk.mp3");notice("มาถึง"+AREA_NAMES[i]+"แล้ว");
 }
-void page(int page){section=page;board=null;orderStatus=null;moistureStatus=null;screen();TextView header=label("Sunrise Valley Farm");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);farmClock=label("");stats=label("");progress=label("");progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);if(farmAreaIndex(page)>=0)farmAreaNav(page);switch(page){
+private static final int[] CAMERA_AREAS={2,9,10,11,21,22};
+private static final String[][] CAMERA_NEARBY={{"plots","tractor"},{"pens","animals","gate"},{"factory","cold-storage"},{"market","orders"},{"fruit-trees"},{"rice-field","tractor"}};
+private float areaCameraScale=1f;
+private void applyAreaCamera(int area){boolean near=false;for(int i=0;i<CAMERA_AREAS.length;i++)if(CAMERA_AREAS[i]==area){near=CAMERA_NEARBY[i].length>0;break;}float previous=areaCameraScale;areaCameraScale=near?1.035f:1f;final float target=areaCameraScale;final LinearLayout scene=root;scene.post(()->{if(scene!=root)return;scene.setPivotX(scene.getWidth()*.5f);scene.setPivotY(0f);scene.setScaleX(previous);scene.setScaleY(previous);if(previous!=target)scene.animate().scaleX(target).scaleY(target).setDuration(180).start();});}
+void page(int page){section=page;board=null;orderStatus=null;moistureStatus=null;screen();applyAreaCamera(page);TextView header=label("Sunrise Valley Farm");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);farmClock=label("");stats=label("");progress=label("");progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);if(farmAreaIndex(page)>=0)farmAreaNav(page);switch(page){
 case 0:
 label("กระเป๋า");add(root,"ฟาร์มออนไลน์",this::onlinePanel);label("เครดิตในเกม: "+localCreditBaht()+" บาท");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
 case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ๋ย 5 บาทในเกม",this::buyFertilizer);add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->page(3));break;
