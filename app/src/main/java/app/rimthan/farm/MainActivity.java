@@ -98,10 +98,10 @@ private Object onlineRpc(String name,org.json.JSONObject args) throws Exception 
   c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setRequestMethod("POST");c.setDoOutput(true);
   c.setRequestProperty("apikey",ONLINE_PUBLIC_KEY);c.setRequestProperty("Content-Type","application/json");
   try(java.io.OutputStream out=c.getOutputStream()){out.write(args.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
-  int status=c.getResponseCode();if(status==401||status==403)throw new SecurityException();if(status!=200)throw new java.io.IOException();
+  int status=c.getResponseCode();if(status==401||status==403)throw new SecurityException();if(status!=200)throw new IllegalStateException();
   try(java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
    byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(out.size()+n>1048576)throw new java.io.IOException();out.write(buf,0,n);}
-   return new org.json.JSONTokener(out.toString("UTF-8")).nextValue();
+   try{return new org.json.JSONTokener(out.toString("UTF-8")).nextValue();}catch(org.json.JSONException malformed){throw new IllegalStateException();}
   }
  } finally {c.disconnect();}
 }
@@ -165,6 +165,7 @@ private void addOnlineDigits(LinearLayout form,EditText phoneInput,EditText pinI
   line.addView(button,new LinearLayout.LayoutParams(0,-2,1));button.setOnClickListener(v->{fx("phone-tap.wav");EditText active=pinInput.hasFocus()?pinInput:phoneInput;android.text.Editable value=active.getText();if(n==11){pinInput.requestFocus();return;}if(n==9){if(value.length()>0)value.delete(value.length()-1,value.length());return;}value.append(key);if(active==phoneInput&&value.length()==10)pinInput.requestFocus();});
  }}
 }
+private enum OnlineAuthFailure { SERVER_RESPONSE }
 private void onlineLoginForm(boolean signup){onlineLoginForm(signup,"");}
 private void onlineLoginForm(boolean signup,String initialPhone){
  LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(20),0,dp(20),0);
@@ -177,9 +178,8 @@ private void onlineLoginForm(boolean signup,String initialPhone){
   if(!pass.matches("[0-9]{6}")){pw.setError("ใส่รหัสตัวเลข 6 หลัก");return;}
   pw.setText("");dialog.dismiss();runOnline(()->{
    org.json.JSONObject args=new org.json.JSONObject().put("p_phone",phoneNumber).put("p_pin",pass);
-   if(signup)return onlineRpc("farm_phone_signup_v2",args);
-   return onlineRpc("farm_phone_login_v2",args);
-  },value->{if(signup&&Boolean.TRUE.equals(value)){new AlertDialog.Builder(this).setTitle("สมัครสมาชิกสำเร็จ").setMessage("เข้าสู่ระบบด้วยเบอร์ที่เพิ่งสมัครได้เลย").setPositiveButton("เข้าสู่ระบบ",(d2,w)->onlineLoginForm(false,phoneNumber)).show();return;}if(!signup&&value instanceof String&&!((String)value).isEmpty()){onlineSession=(String)value;boolean stored=rememberOnline(onlineSession);new AlertDialog.Builder(this).setTitle("เข้าสู่ระบบสำเร็จ").setMessage(stored?"ยินดีต้อนรับสู่ฟาร์มออนไลน์":"เข้าออนไลน์แล้ว แต่เครื่องนี้จำการเข้าสู่ระบบไม่ได้").setPositiveButton("ตกลง",null).show();return;}new AlertDialog.Builder(this).setTitle(signup?"สมัครสมาชิกไม่สำเร็จ":"เข้าสู่ระบบไม่สำเร็จ").setMessage(value==null?"ติดต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่":"กรุณาตรวจข้อมูล หรือลองเข้าสู่ระบบหากสมัครแล้ว").setPositiveButton("ลองอีกครั้ง",(d2,w)->onlineLoginForm(signup,phoneNumber)).setNegativeButton("ปิด",null).show();});
+   try{return onlineRpc(signup?"farm_phone_signup_v2":"farm_phone_login_v2",args);}catch(IllegalStateException abnormal){return OnlineAuthFailure.SERVER_RESPONSE;}
+  },value->{if(signup&&Boolean.TRUE.equals(value)){new AlertDialog.Builder(this).setTitle("สมัครสมาชิกสำเร็จ").setMessage("เข้าสู่ระบบด้วยเบอร์ที่เพิ่งสมัครได้เลย").setPositiveButton("เข้าสู่ระบบ",(d2,w)->onlineLoginForm(false,phoneNumber)).show();return;}if(!signup&&value instanceof String&&!((String)value).isEmpty()){onlineSession=(String)value;boolean stored=rememberOnline(onlineSession);new AlertDialog.Builder(this).setTitle("เข้าสู่ระบบสำเร็จ").setMessage(stored?"ยินดีต้อนรับสู่ฟาร์มออนไลน์":"เข้าออนไลน์แล้ว แต่เครื่องนี้จำการเข้าสู่ระบบไม่ได้").setPositiveButton("ตกลง",null).show();return;}new AlertDialog.Builder(this).setTitle(signup?"สมัครสมาชิกไม่สำเร็จ":"เข้าสู่ระบบไม่สำเร็จ").setMessage(value==null?"เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่":(value==Boolean.FALSE||value==org.json.JSONObject.NULL||"".equals(value))?"เซิร์ฟเวอร์ไม่อนุมัติคำขอ กรุณาตรวจข้อมูลแล้วลองใหม่":"เซิร์ฟเวอร์ตอบกลับผิดปกติ กรุณาลองใหม่ภายหลัง").setPositiveButton("ลองอีกครั้ง",(d2,w)->onlineLoginForm(signup,phoneNumber)).setNegativeButton("ปิด",null).show();});
  });});dialog.show();
 }
 private void onlineMap(){
