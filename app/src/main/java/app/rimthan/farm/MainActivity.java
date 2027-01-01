@@ -181,7 +181,7 @@ private void onlineLoginForm(boolean signup){onlineLoginForm(signup,"");}
 private void onlineLoginForm(boolean signup,String initialPhone){
  LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(20),0,dp(20),0);
  EditText ph=new EditText(this),pw=new EditText(this);ph.setHint("เบอร์โทร 10 หลัก");ph.setInputType(3);ph.setSingleLine(true);
- pw.setHint("รหัสผ่านตัวเลข 6 หลัก");pw.setInputType(18);pw.setSingleLine(true);ph.setText(initialPhone);form.addView(ph);form.addView(pw);addOnlineDigits(form,ph,pw);
+ pw.setHint("รหัสผ่านตัวเลข 6 หลัก");pw.setInputType(18);pw.setSingleLine(true);ph.setText(initialPhone);form.addView(ph);form.addView(pw);
  AlertDialog dialog=new BlackDialogBuilder(this).setTitle(signup?"สมัครบัญชีออนไลน์":"เข้าสู่ระบบออนไลน์").setView(new ScrollView(this){{addView(form);setBackgroundColor(android.graphics.Color.BLACK);}}).setNegativeButton("ยกเลิก",this::playDialogClose).setPositiveButton(signup?"สมัครและเข้าสู่ระบบ":"เข้าสู่ระบบ",null).create();
  dialog.setOnShowListener(d->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
   String phoneNumber=ph.getText().toString().trim(),pass=pw.getText().toString();
