@@ -707,7 +707,7 @@ int soundPercent(String name){int fallback="ttsMP3.com_VoiceText_2026-12-31_14-3
 float soundLevel(String name){if(p==null)return volume;if(!p.getBoolean("sound_on_"+name,true))return 0;return volume*soundPercent(name)/100f;}
 @Override float ambienceVolume(){String name=night()?"farm-night.mp3":"farm-day.ogg";return super.ambienceVolume()*soundLevel(name);}
 void settingsHome(){
- label("ตั้งค่า · เก็บในเครื่อง");String profile=p.getString("local_display_name","");if(!profile.isEmpty())label("ผู้เล่น: "+profile);String[] names={"โปรไฟล์","เสียง","แจ้งเตือน","ความเป็นส่วนตัว","บัญชี","หน้าฟาร์ม","กระเป๋า","ร้านค้า","แอดมิน","ผู้เล่น"};for(int i=0;i<names.length;i++){final int n=i;add(root,names[i],()->settingsCategory(n,names[n]));}
+ label("ตั้งค่า · เก็บในเครื่อง");String profile=p.getString("local_display_name","");if(!profile.isEmpty())label("ผู้เล่น: "+profile);String[] names={"โปรไฟล์","เสียง","แจ้งเตือน","ความเป็นส่วนตัว","บัญชี","หน้าฟาร์ม","กระเป๋า","ร้านค้า","แอดมิน","ผู้เล่น"}; View previous=root.getChildAt(root.getChildCount()-1);previous.setId(View.generateViewId());for(int i=0;i<names.length;i++){if(i==8)continue;final int n=i;Button item=add(root,names[i],()->settingsCategory(n,names[n]));item.setId(View.generateViewId());if(Build.VERSION.SDK_INT>=22)item.setAccessibilityTraversalAfter(previous.getId());previous=item;}
 }
 void settingsCategory(int i,String title){switch(i){
  case 0:profileSettings();break;
