@@ -264,12 +264,54 @@ private void onlineBuyV19(String session,String id,int quantity,int quote){
 private void shopNoticeV19(String message){
  new BlackDialogBuilder(this).setTitle("ร้านค้า").setMessage(message).setPositiveButton("ปิด",this::playDialogClose).show();
 }
+private void catalogAreaV19(org.json.JSONObject state,String area,String title,FarmCatalogV19.Area kind){
+ if(onlineSession==null)return;
+ screen();label(title);add(root,"กลับหน้าทำงาน",()->onlineWorkMenu(state));
+ label("ปุ๋ย "+state.optInt("fertilizer")+" ถุง");
+ org.json.JSONObject plots=state.optJSONObject("catalog_plots");
+ for(int i=0;i<6;i++){
+  final int plot=i;
+  org.json.JSONObject info=plots==null?null:plots.optJSONObject(area+":"+i);
+  if(info==null){add(root,"ปลูกแปลง "+(i+1),()->pickCatalogCropV19(state,area,title,kind,plot));continue;}
+  String cropName=info.optString("id");
+  for(FarmCatalogV19.Item item:FarmCatalogV19.ITEMS)if(item.id.equals(cropName)){cropName=item.name;break;}
+  label("แปลง "+(i+1)+" · "+cropName);
+  add(root,"เก็บเกี่ยวแปลง "+(i+1),()->catalogCommandV19(state,area,title,kind,plot,"harvest",null));
+  if(info.optInt("fertilizer_uses")<(kind==FarmCatalogV19.Area.VEGETABLE?2:1))
+   add(root,"ใส่ปุ๋ยแปลง "+(i+1),()->catalogCommandV19(state,area,title,kind,plot,"fertilize",null));
+ }
+}
+private void pickCatalogCropV19(org.json.JSONObject state,String area,String title,FarmCatalogV19.Area kind,int plot){
+ org.json.JSONObject stock=state.optJSONObject("shop_stock");
+ java.util.ArrayList<FarmCatalogV19.Item> options=new java.util.ArrayList<>();
+ java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+ for(FarmCatalogV19.Item item:FarmCatalogV19.ITEMS)if(item.area==kind){
+  options.add(item);labels.add(item.name+" · "+item.minutes+" นาที · มี "+(stock==null?0:stock.optInt(item.id)));
+ }
+ new BlackDialogBuilder(this).setTitle("เลือกพืชสำหรับ "+title).setItems(labels.toArray(new String[0]),(dialog,i)->catalogCommandV19(state,area,title,kind,plot,"plant",options.get(i).id)).setNegativeButton("ปิด",null).show();
+}
+private void catalogCommandV19(org.json.JSONObject previous,String area,String title,FarmCatalogV19.Area kind,int plot,String action,String id){
+ final String session=onlineSession;if(session==null||onlineBusy)return;
+ runOnline(()->onlineRpc("farm_catalog_work_v19",new org.json.JSONObject().put("p_session",session).put("p_action",action).put("p_area",area).put("p_plot",plot).put("p_item",id==null?org.json.JSONObject.NULL:id)),value->{
+  if(!session.equals(onlineSession))return;
+  org.json.JSONObject result=value instanceof org.json.JSONObject?(org.json.JSONObject)value:null;
+  String status=result==null?"":result.optString("status");
+  if("signed_out".equals(status)){signOut();return;}
+  org.json.JSONObject state=result==null?null:result.optJSONObject("state");
+  if("ok".equals(status)&&state!=null)catalogAreaV19(state,area,title,kind);
+  else shopNoticeV19("no_stock".equals(status)?"ไม่มีเมล็ดหรือต้นพันธุ์ชนิดนี้":"ยังทำรายการในแปลงไม่ได้ โปรดตรวจเวลาและสต็อก");
+ });
+}
 private void onlineWorkMenu(org.json.JSONObject state){
  if(onlineSession==null)return;
  screen();TextView title=label("หน้าทำงาน");if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
  if(state.optLong("revision")==0)add(root,"เริ่มฟาร์ม",()->onlineWorkCommand("start",-1));
  else{
   add(root,"ร้านค้า",this::openOnlineShopV19);add(root,"ขายผลผลิต",()->onlineWorkCommand("sell_crop",-1));
+  add(root,"แปลงผัก",()->catalogAreaV19(state,"vegetable","แปลงผัก",FarmCatalogV19.Area.VEGETABLE));
+  add(root,"สวน",()->catalogAreaV19(state,"orchard","สวน",FarmCatalogV19.Area.ORCHARD));
+  add(root,"ไร่",()->catalogAreaV19(state,"field","ไร่",FarmCatalogV19.Area.FIELD));
+  label("กลางทุ่งนา");
   label("ปุ๋ย "+state.optInt("fertilizer")+" หน่วย");
   // Fertilizer is purchased from the catalog shop.
   org.json.JSONObject timing=state.optJSONObject("plot_timing");
