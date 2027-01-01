@@ -161,7 +161,7 @@ private String savedOnline(){
 }
 private void restoreOnline(){
  String token=savedOnline();if(token==null)return;
- runOnline(()->onlineRpc("farm_my_credit_v2",new org.json.JSONObject().put("p_session",token)),value->{if(Boolean.FALSE.equals(value)){clearOnline();return;}if(value!=null)onlineSession=token;});
+ runOnline(()->onlineRpc("farm_my_credit_v2",new org.json.JSONObject().put("p_session",token)),value->{if(Boolean.FALSE.equals(value)){clearOnline();return;}if(value!=null){onlineSession=token;if(!inFarm)openOnlineFarm();}});
 }
 private void clearOnline(){forgetOnline();onlineEpoch++;onlineSession=null;onlineRows=java.util.Collections.emptyList();if(onlineMapDialog!=null)onlineMapDialog.dismiss();}
 private final OnlineFriendPresence onlinePlayers=onlineFriendPresence(new OnlineFriendPresence.Feed(){
@@ -215,13 +215,27 @@ private void onlineLoginForm(boolean signup,String initialPhone){
    org.json.JSONObject args=new org.json.JSONObject().put("p_phone","+66"+phoneNumber.substring(1)).put("p_pin",pass);
    if(signup)args.put("p_name",name);
    try{return onlineRpc(signup?"farm_signup_v19":"farm_phone_login_v2",args);}catch(SecurityException denied){return org.json.JSONObject.NULL;}catch(IllegalStateException abnormal){return OnlineAuthFailure.SERVER_RESPONSE;}
-  },value->{if(value==OnlineAuthFailure.SERVER_RESPONSE){new BlackDialogBuilder(this).setTitle("เซิร์ฟเวอร์ตอบกลับผิดปกติ").setMessage("เซิร์ฟเวอร์ไม่สามารถประมวลผลคำขอได้ กรุณาลองใหม่ภายหลัง").setPositiveButton("ตกลง",null).show();return;}if(signup&&Boolean.FALSE.equals(value)){new BlackDialogBuilder(this).setTitle("สมัครสมาชิกไม่สำเร็จ").setMessage("หากเบอร์นี้มีบัญชีอยู่แล้ว ให้เข้าสู่ระบบด้วยบัญชีเดิม").setPositiveButton("เข้าสู่ระบบ",(d2,w)->onlineLoginForm(false,phoneNumber)).setNegativeButton("ปิด",null).show();return;}if(value instanceof String&&!((String)value).isEmpty()){onlineSession=(String)value;boolean stored=rememberOnline(onlineSession);Toast.makeText(this,stored?"เข้าสู่ระบบออนไลน์แล้ว":"เข้าออนไลน์แล้ว แต่เครื่องนี้จำการเข้าสู่ระบบไม่ได้",Toast.LENGTH_LONG).show();return;}new BlackDialogBuilder(this).setTitle(signup?"สมัครสมาชิกไม่สำเร็จ":"เข้าสู่ระบบไม่สำเร็จ").setMessage(value==null?"เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่":(value==Boolean.FALSE||value==org.json.JSONObject.NULL||"".equals(value))?"เซิร์ฟเวอร์ไม่อนุมัติคำขอ กรุณาตรวจข้อมูลแล้วลองใหม่":"เซิร์ฟเวอร์ตอบกลับผิดปกติ กรุณาลองใหม่ภายหลัง").setPositiveButton("ลองอีกครั้ง",(d2,w)->onlineLoginForm(signup,phoneNumber)).setNegativeButton("ปิด",null).show();});
+  },value->{if(value==OnlineAuthFailure.SERVER_RESPONSE){new BlackDialogBuilder(this).setTitle("เซิร์ฟเวอร์ตอบกลับผิดปกติ").setMessage("เซิร์ฟเวอร์ไม่สามารถประมวลผลคำขอได้ กรุณาลองใหม่ภายหลัง").setPositiveButton("ตกลง",null).show();return;}if(signup&&Boolean.FALSE.equals(value)){new BlackDialogBuilder(this).setTitle("สมัครสมาชิกไม่สำเร็จ").setMessage("หากเบอร์นี้มีบัญชีอยู่แล้ว ให้เข้าสู่ระบบด้วยบัญชีเดิม").setPositiveButton("เข้าสู่ระบบ",(d2,w)->onlineLoginForm(false,phoneNumber)).setNegativeButton("ปิด",null).show();return;}if(value instanceof String&&!((String)value).isEmpty()){onlineSession=(String)value;boolean stored=rememberOnline(onlineSession);Toast.makeText(this,stored?"เข้าสู่ระบบออนไลน์แล้ว":"เข้าออนไลน์แล้ว แต่เครื่องนี้จำการเข้าสู่ระบบไม่ได้",Toast.LENGTH_LONG).show();if(!inFarm)openOnlineFarm();return;}new BlackDialogBuilder(this).setTitle(signup?"สมัครสมาชิกไม่สำเร็จ":"เข้าสู่ระบบไม่สำเร็จ").setMessage(value==null?"เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่":(value==Boolean.FALSE||value==org.json.JSONObject.NULL||"".equals(value))?"เซิร์ฟเวอร์ไม่อนุมัติคำขอ กรุณาตรวจข้อมูลแล้วลองใหม่":"เซิร์ฟเวอร์ตอบกลับผิดปกติ กรุณาลองใหม่ภายหลัง").setPositiveButton("ลองอีกครั้ง",(d2,w)->onlineLoginForm(signup,phoneNumber)).setNegativeButton("ปิด",null).show();});
  });});dialog.show();
  if(!signup){pw.addTextChangedListener(new android.text.TextWatcher(){
   public void beforeTextChanged(CharSequence s,int start,int count,int after){}
   public void onTextChanged(CharSequence s,int start,int before,int count){}
   public void afterTextChanged(android.text.Editable entered){if(entered.length()!=6)return;pw.post(()->{if(dialog.isShowing()&&!onlineBusy&&ph.getText().toString().trim().matches("0[0-9]{9}")&&pw.getText().toString().matches("[0-9]{6}"))formSubmit.performClick();});}
  });}
+}
+private void openOnlineFarm(){
+ final String session=onlineSession;if(session==null)return;
+ runOnline(()->onlineRpc("farm_load_state_v19",new org.json.JSONObject().put("p_session",session)),value->{
+  if(!session.equals(onlineSession)||inFarm)return;
+  if(!(value instanceof org.json.JSONObject)){
+   new BlackDialogBuilder(this).setTitle("โหลดฟาร์มไม่สำเร็จ").setMessage("ยังเปิดเซฟออนไลน์ไม่ได้ กรุณาลองใหม่").setPositiveButton("ลองใหม่",(d,w)->openOnlineFarm()).setNegativeButton("ออกจากระบบ",(d,w)->signOut()).show();return;
+  }
+  org.json.JSONObject state=(org.json.JSONObject)value;screen();TextView title=label("ฟาร์มออนไลน์");brand(title);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
+  label("เงิน "+state.optInt("money")+" บาท · เมล็ด "+state.optInt("seeds")+" · ผลผลิต "+state.optInt("crop"));
+  org.json.JSONArray savedPlots=state.optJSONArray("plots");label("แปลงในเซฟ: "+(savedPlots==null?0:savedPlots.length()));
+  label("ดูสถานะจากเซิร์ฟเวอร์เท่านั้น ยังไม่เปิดการเล่นในหน้านี้");
+  add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"ออกจากระบบ",this::signOut);
+ });
 }
 private void onlineMap(){
  TextView status=new TextView(this);status.setPadding(dp(18),dp(8),dp(18),dp(8));status.setText("กำลังโหลดตำแหน่งผู้เล่น");status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
