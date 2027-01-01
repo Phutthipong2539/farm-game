@@ -18,7 +18,7 @@ public class FarmSound extends FarmUpdater {
  @Override protected void onResume(){super.onResume();if(!getSharedPreferences("farm",0).contains("ambience_epoch"))getSharedPreferences("farm",0).edit().putLong("ambience_epoch",System.currentTimeMillis()).apply();active=true;cycle.run();}
  @Override protected void onPause(){active=false;clock.removeCallbacks(cycle);releaseAmbience();super.onPause();}
  void toggleAmbience(){boolean enable=ambienceVolume()==0;getSharedPreferences("farm",0).edit().putFloat("ambience_volume",enable?.22f:0f).apply();refreshSound();}
- private void releaseAmbience(){if(background!=null){background.release();background=null;}}
+ final void releaseAmbience(){if(background!=null){background.release();background=null;}}
  private void refreshSound(){float volume=ambienceVolume();if(!farmPlaying()){releaseAmbience();return;}boolean now=night();if(wasNight!=now){releaseAmbience();wasNight=now;}if(volume==0&&background!=null){background.release();background=null;}if(volume>0&&background==null)background=playLoop(now?"farm-night.mp3":"farm-day.ogg",volume);else if(background!=null)background.setVolume(volume,volume);
  }
  private MediaPlayer playLoop(String file,float volume){
