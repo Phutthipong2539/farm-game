@@ -551,7 +551,7 @@ void addPlotTagDialog(int plot,String tag){
 }
 void walkZones(){if(board!=null)board.zoomTo(1f);
  String[] areas={"แปลงผัก","สวนไม้ผล","กลางทุ่งนา"};int[] pages={2,21,22};
- new BlackDialogBuilder(this).setTitle("เดินไปพื้นที่ฟาร์ม").setItems(areas,(d,i)->{playFarmFeedbackCue();if(p.getBoolean("farm_path_damaged",false)&&section!=pages[i]){notice("เส้นทางเสียหาย ต้องซ่อมก่อนเดิน");return;}fx("walk.mp3");page(pages[i]);}).setNegativeButton("ปิด",this::playDialogClose).show();
+ new BlackDialogBuilder(this).setTitle("เดินไปพื้นที่ฟาร์ม").setItems(areas,(d,i)->{playFarmFeedbackCue();fx("walk.mp3");page(pages[i]);}).setNegativeButton("ปิด",this::playDialogClose).show();
 }
 void orchardPage(){
  label("สวนไม้ผล · แปลงที่ปลูกไม้ผลแล้ว");boolean any=false;
@@ -559,7 +559,6 @@ void orchardPage(){
  if(!any)label("ยังไม่มีไม้ผล · เริ่มปลูกในแปลงเดิมก่อน");
 }
 void farmAreaNav(int page){
- if(p.getBoolean("farm_path_damaged",false))add(root,"ซ่อมทางเดิน",()->{repairPath();page(page);});
  int i=farmAreaIndex(page);
  TextView area=label("พื้นที่ปัจจุบัน: "+AREA_NAMES[i]);if(Build.VERSION.SDK_INT>=28)area.setAccessibilityHeading(true);
  if(i>0)add(root,"เดินกลับไป"+AREA_NAMES[i-1],()->walkArea(i-1));
@@ -567,7 +566,6 @@ void farmAreaNav(int page){
 }
 void walkArea(int i){if(board!=null)board.zoomTo(1f);
  if(tractorMounted){notice("ต้องลงจากรถไถก่อนเดิน");return;}
- if(p.getBoolean("farm_path_damaged",false)){notice("ทางเดินชำรุด ใช้เมนูแก้ปัญหาเพื่อซ่อม");return;}
  if((i==1||section==AREA_PAGES[1])&&!gateOpen()){notice("ประตูคอกปิด เดินผ่านไม่ได้");return;}
  page(AREA_PAGES[i]);fx("walk.mp3");notice("มาถึง"+AREA_NAMES[i]+"แล้ว");
 }
@@ -586,7 +584,7 @@ label("จัดการแปลง");add(root,"แท็กแปลงแล
 
 LinearLayout r=row();add(r,"ปลูกทุกแปลง",()->{if(plantableCount()==0){notice("ไม่มีแปลงพร้อมปลูก");return;}browse(5,-1,0);});add(r,"รดน้ำทั้งหมด",this::waterAll);add(root,"เก็บเกี่ยวทั้งหมด",this::harvestAll);add(root,"เตรียมดินด้วยรถไถ",this::tractorMenu);add(root,"ใส่ปุ๋ยอัตโนมัติ",()->{for(int i=0;i<owned;i++)if(plots[i]!=0&&!ready(i)&&!fertilized[i]){pos=i;fertilize();return;}notice("ไม่มีแปลงที่ต้องใส่ปุ๋ย");});add(root,"ถอนวัชพืชอัตโนมัติ",()->autoRemoveThreat(1));add(root,"กำจัดแมลงอัตโนมัติ",()->autoRemoveThreat(2));break;
 case 21: orchardPage();break;
-case 22: label("กลางทุ่งนา");add(root,"ควบคุมรถไถ",this::tractorMenu);if(p.getBoolean("farm_path_damaged",false))add(root,"ซ่อมทางเดิน",this::repairPath);break;
+case 22: label("กลางทุ่งนา");add(root,"ควบคุมรถไถ",this::tractorMenu);break;
 case 9: animalPens();break;
 case 10: factoryArea();break;
 case 11: label("ลานค้าขาย");add(root,"กระดานออเดอร์",()->page(7));add(root,"แผงตลาด",()->page(3));break;
@@ -715,11 +713,11 @@ void moistureControls(){
   boolean enable=!sensorWatering();p.edit().putBoolean("sensor_watering",enable).apply();page(2);notice(enable?"เปิดรดน้ำตามเซ็นเซอร์แล้ว":"ปิดรดน้ำตามเซ็นเซอร์แล้ว");
  });
 }
-static final String[] PROBLEM_NAMES={"พืชเหี่ยวเฉา","แมลงศัตรูพืช","วัชพืชปกคลุม","ดินเสื่อม","สัตว์ป่า","สัตว์เลี้ยงป่วย","เครื่องจักรเสีย","น้ำไม่พอ","น้ำท่วม","ผลผลิตเน่าง่าย","โรงเรือนเสียหาย","คอกสกปรก","ราคาตลาดตก","เมล็ดไม่งอก","แสงไม่พอ","ไฟฟ้าขัดข้อง","ทางเดินชำรุด","สัตว์ไม่กินอาหาร","เงินทุนไม่พอ","พื้นที่ไม่พอ"};
-static final String[] PROBLEM_HELP={"ตรวจดินก่อน หากแห้งให้รดน้ำ หากแฉะให้ระบายน้ำ","พืชไล่แมลงเป็นทางเลือกธรรมชาติ หรือกำจัดแมลงในแปลงที่พบ","ถอนหรือไถถอนวัชพืชก่อนแย่งธาตุอาหาร","หมุนเวียนชนิดพืชและเติมปุ๋ยอินทรีย์","ใช้รั้วหรือสุนัขเฝ้าฟาร์ม","แยกสัตว์ป่วยและพาไปพบสัตวแพทย์","หยุดเครื่องและซ่อมก่อนใช้ใหม่","สำรองน้ำและลดการใช้น้ำ","ระบายน้ำ ยกแปลง และย้ายสัตว์ไปที่สูง","เก็บเย็นหรือแปรรูปทันที","ซ่อมโรงเรือนและย้ายพืชบอบบางไปที่ปลอดภัย","ทำความสะอาดคอกเพื่อป้องกันโรค","แปรรูปหรือรอราคาฟื้น","ตรวจคุณภาพเมล็ด ดิน และอุณหภูมิ","ตัดกิ่งที่บังแสงหรือย้ายไปบริเวณแดดดี","ใช้โซลาร์หรือเครื่องปั่นไฟสำรอง","ซ่อมและทำความสะอาดทางเดิน","ตรวจอาหารและสุขภาพสัตว์","ลดรายจ่ายและเลือกพืชที่ขายได้ไว","จัดสรรแปลงเดิมให้คุ้มก่อนขยายพื้นที่ หากพร้อมจึงซื้อแปลงถัดไป"};
+static final String[] PROBLEM_NAMES={"พืชเหี่ยวเฉา","แมลงศัตรูพืช","วัชพืชปกคลุม","ดินเสื่อม","สัตว์ป่า","สัตว์เลี้ยงป่วย","เครื่องจักรเสีย","น้ำไม่พอ","น้ำท่วม","ผลผลิตเน่าง่าย","โรงเรือนเสียหาย","คอกสกปรก","ราคาตลาดตก","เมล็ดไม่งอก","แสงไม่พอ","ไฟฟ้าขัดข้อง","","สัตว์ไม่กินอาหาร","เงินทุนไม่พอ","พื้นที่ไม่พอ"};
+static final String[] PROBLEM_HELP={"ตรวจดินก่อน หากแห้งให้รดน้ำ หากแฉะให้ระบายน้ำ","พืชไล่แมลงเป็นทางเลือกธรรมชาติ หรือกำจัดแมลงในแปลงที่พบ","ถอนหรือไถถอนวัชพืชก่อนแย่งธาตุอาหาร","หมุนเวียนชนิดพืชและเติมปุ๋ยอินทรีย์","ใช้รั้วหรือสุนัขเฝ้าฟาร์ม","แยกสัตว์ป่วยและพาไปพบสัตวแพทย์","หยุดเครื่องและซ่อมก่อนใช้ใหม่","สำรองน้ำและลดการใช้น้ำ","ระบายน้ำ ยกแปลง และย้ายสัตว์ไปที่สูง","เก็บเย็นหรือแปรรูปทันที","ซ่อมโรงเรือนและย้ายพืชบอบบางไปที่ปลอดภัย","ทำความสะอาดคอกเพื่อป้องกันโรค","แปรรูปหรือรอราคาฟื้น","ตรวจคุณภาพเมล็ด ดิน และอุณหภูมิ","ตัดกิ่งที่บังแสงหรือย้ายไปบริเวณแดดดี","ใช้โซลาร์หรือเครื่องปั่นไฟสำรอง","","ตรวจอาหารและสุขภาพสัตว์","ลดรายจ่ายและเลือกพืชที่ขายได้ไว","จัดสรรแปลงเดิมให้คุ้มก่อนขยายพื้นที่ หากพร้อมจึงซื้อแปลงถัดไป"};
 void farmProblems(){
- String[] entries=new String[PROBLEM_NAMES.length];for(int i=0;i<entries.length;i++)entries[i]=(i+1)+". "+PROBLEM_NAMES[i];
- new BlackDialogBuilder(this).setTitle("แก้ปัญหาในฟาร์ม ชุดที่ 1").setItems(entries,(d,i)->{playFarmFeedbackCue();showFarmProblem(i);}).setNegativeButton("ปิด",this::playDialogClose).show();
+ String[] entries=new String[PROBLEM_NAMES.length-1];for(int i=0;i<entries.length;i++)entries[i]=(i+1)+". "+PROBLEM_NAMES[i<16?i:i+1];
+ new BlackDialogBuilder(this).setTitle("แก้ปัญหาในฟาร์ม ชุดที่ 1").setItems(entries,(d,i)->{playFarmFeedbackCue();showFarmProblem(i<16?i:i+1);}).setNegativeButton("ปิด",this::playDialogClose).show();
 }
 void showFarmProblem(int i){
  android.app.AlertDialog.Builder dialog=new BlackDialogBuilder(this).setTitle(PROBLEM_NAMES[i]).setMessage(PROBLEM_HELP[i]).setNegativeButton("กลับ",(d,w)->{playFarmFeedbackCue();farmProblems();});
@@ -741,7 +739,6 @@ void showFarmProblem(int i){
  case 13:dialog.setPositiveButton("ตรวจการงอก",(d,w)->{playFarmFeedbackCue();germinationPanel();});break;
  case 14:dialog.setPositiveButton("ตัดกิ่งบังแสง",(d,w)->{playFarmFeedbackCue();trimShade();}).setNeutralButton("ย้ายไปแปลงที่แสงดีกว่า",(d,w)->{playFarmFeedbackCue();transplantPanel(false);});break;
  case 15:dialog.setPositiveButton("เครื่องปั่นสำรอง",(d,w)->{playFarmFeedbackCue();generatorPanel();}).setNeutralButton("ตรวจแบตเตอรี่",(d,w)->{playFarmFeedbackCue();powerControls();});break;
- case 16:dialog.setPositiveButton("ซ่อมและล้างทางเดิน",(d,w)->{playFarmFeedbackCue();repairPath();});break;
  case 18:dialog.setPositiveButton("ดูพืชขายเร็ว",(d,w)->{playFarmFeedbackCue();fastCashPanel();}).setNeutralButton("ดูบัญชี",(d,w)->{playFarmFeedbackCue();farmLedger();});break;
  case 19:dialog.setNeutralButton("ผังแปลง",(d,w)->{playFarmFeedbackCue();plotPlanner();}).setMessage(PROBLEM_HELP[i]+"\nใช้งานได้ "+owned+"/"+plots.length+" แปลง · พร้อมปลูก "+plantableCount()+" แปลง").setPositiveButton(owned<plots.length?"ดูแปลงที่ขยายได้":"กลับไปจัดแปลง",(d,w)->{fx("phone-tap.wav");page(2);if(owned<plots.length)selectPlot(owned);});break;
  }dialog.show();
@@ -790,12 +787,11 @@ void germinationPanel(){techMessage("ตรวจการงอก แปลง
 void trimShade(){if(p.getBoolean("trimmed_"+pos,false)){notice("แปลงนี้ตัดกิ่งบังแสงแล้ว");return;}p.edit().putBoolean("trimmed_"+pos,true).apply();notice("ตัดกิ่งบังแสงแล้ว แปลงรับแสงแดดดีขึ้น");}
 boolean generatorActive(){return p.getLong("generator_until",0L)>System.currentTimeMillis();}
 void generatorPanel(){fx("phone-tap.wav");new BlackDialogBuilder(this).setTitle("เครื่องปั่นไฟสำรองในเกม").setMessage(generatorActive()?"กำลังจ่ายไฟสำรอง":"พร้อมเปิดใช้งาน · 5 บาทในเกม ใช้ได้ 5 นาทีจริง").setPositiveButton("เปิดกำลังสำรอง",(d,w)->{if(generatorActive()){notice("เครื่องปั่นทำงานอยู่แล้ว");return;}if(money<5){notice("บาทในเกมไม่พอ");return;}farmMoney(-5);p.edit().putLong("generator_until",System.currentTimeMillis()+300000L).apply();save();notice("เปิดเครื่องปั่นไฟสำรองแล้ว");}).setNegativeButton("ปิด",this::playDialogClose).show();}
-void repairPath(){if(!p.getBoolean("farm_path_damaged",false)){notice("ทางเดินสะอาดและใช้งานได้");return;}p.edit().putBoolean("farm_path_damaged",false).apply();notice("ซ่อมและทำความสะอาดทางเดินแล้ว");}
 void feedQualityPanel(){fx("phone-tap.wav");boolean fresh=p.getLong("feed_fresh_until",0L)>System.currentTimeMillis();new BlackDialogBuilder(this).setTitle("คุณภาพอาหารสัตว์").setMessage(fresh?"อาหารใหม่ · คุณภาพดี":"อาหารมาตรฐาน · สัตว์สุขภาพต่ำอาจไม่ยอมกิน").setPositiveButton("เปลี่ยนเป็นอาหารใหม่ · 2 บาทในเกม",(d,w)->{if(money<2){notice("บาทในเกมไม่พอ");return;}farmMoney(-2);p.edit().putLong("feed_fresh_until",System.currentTimeMillis()+3600000L).apply();save();notice("เปลี่ยนเป็นอาหารใหม่แล้ว");}).setNegativeButton("ปิด",this::playDialogClose).show();}
 void fastCashPanel(){fx("phone-tap.wav");java.util.ArrayList<Integer> ids=new java.util.ArrayList<>();for(int i=0;i<plants.length;i++)if(stock[i]>0||money>=cost(i)&&level()>=seedLevel(i))ids.add(i);ids.sort((a,b)->Integer.compare(seconds(a),seconds(b)));StringBuilder text=new StringBuilder("พืชที่มีเมล็ดหรือซื้อไหว เรียงจากโตเร็วที่สุด\n");for(int i=0;i<Math.min(5,ids.size());i++){int j=ids.get(i);text.append(plants[j]).append(" · ").append(seconds(j)).append(" วินาที · ขาย ").append(itemPrice(j)).append(" บาทในเกม\n");}if(ids.isEmpty())text.append("ยังไม่มีพืชที่ซื้อไหว");techMessage("ตัวช่วยเงินทุนหมุนเวียน",text.toString());}
 void plotPlanner(){String[] labels=new String[owned];for(int i=0;i<owned;i++)labels[i]=plotLabel(i)+" · "+p.getString("plot_plan_"+i,"ยังไม่วางแผน");new BlackDialogBuilder(this).setTitle("ผังการใช้แปลง").setPositiveButton("ย้ายอาคาร",(d,w)->{playFarmFeedbackCue();buildingPlanner();}).setItems(labels,(d,i)->{playFarmFeedbackCue();String[] purpose={"ปลูกพืชขายเร็ว","หมุนเวียนพืช","เว้นพักดิน"};new BlackDialogBuilder(this).setTitle("แผนแปลง "+(i+1)).setItems(purpose,(dd,j)->{playFarmFeedbackCue();p.edit().putString("plot_plan_"+i,purpose[j]).apply();plotPlanner();}).setNegativeButton("ปิด",this::playDialogClose).show();}).setNegativeButton("ปิด",this::playDialogClose).show();}
 long farmDamageCheck;
-void tickFarmDamage(){long now=System.currentTimeMillis();if(now<farmDamageCheck)return;farmDamageCheck=now+10000;spoilLooseLots();expirePacked(now,coldStorage()?7200000L:1800000L);long day=powerDay();if(farmHazard()!=2||p.getLong("storm_damage_day",Long.MIN_VALUE)==day)return;p.edit().putLong("storm_damage_day",day).putBoolean("greenhouse_broken",true).putBoolean("farm_path_damaged",true).putLong("outage_until",now+60000L).apply();for(int i=0;i<owned;i++)if(plots[i]>now&&fruitTree(growing[i])&&!p.getBoolean("branch_brace_"+i,false)&&!p.getBoolean("storm_shelter_"+i,false)&&!p.getBoolean("raised_plot_"+i,false)){plots[i]+=5000;p.edit().putBoolean("branch_damage_"+i,true).apply();}save();recordFarmEvent("พายุทำให้โรงเรือน ทางเดิน และไฟฟ้าเสียหาย");}
+void tickFarmDamage(){long now=System.currentTimeMillis();if(now<farmDamageCheck)return;farmDamageCheck=now+10000;spoilLooseLots();expirePacked(now,coldStorage()?7200000L:1800000L);long day=powerDay();if(farmHazard()!=2||p.getLong("storm_damage_day",Long.MIN_VALUE)==day)return;p.edit().putLong("storm_damage_day",day).putBoolean("greenhouse_broken",true).putLong("outage_until",now+60000L).apply();for(int i=0;i<owned;i++)if(plots[i]>now&&fruitTree(growing[i])&&!p.getBoolean("branch_brace_"+i,false)&&!p.getBoolean("storm_shelter_"+i,false)&&!p.getBoolean("raised_plot_"+i,false)){plots[i]+=5000;p.edit().putBoolean("branch_damage_"+i,true).apply();}save();recordFarmEvent("พายุทำให้โรงเรือนและไฟฟ้าเสียหาย");}
 org.json.JSONArray seedLots(int kind){String key="seed_batches_"+kind;String saved=p.getString(key,null);try{if(saved!=null)return new org.json.JSONArray(saved);}catch(org.json.JSONException ignored){}org.json.JSONArray a=new org.json.JSONArray();if(stock[kind]>0)a.put(new org.json.JSONArray().put(0L).put(75).put(stock[kind]));return a;}
 void appendSeedLot(int kind){org.json.JSONArray a=seedLots(kind);a.put(new org.json.JSONArray().put(System.currentTimeMillis()).put(60+java.util.concurrent.ThreadLocalRandom.current().nextInt(36)).put(1));p.edit().putString("seed_batches_"+kind,a.toString()).apply();}
 int consumeSeedLot(int kind){org.json.JSONArray a=seedLots(kind),retained=new org.json.JSONArray();int quality=75;boolean used=false;for(int j=0;j<a.length();j++){org.json.JSONArray row=a.optJSONArray(j);if(row==null||row.optInt(2)<=0)continue;int n=row.optInt(2);if(!used){quality=row.optInt(1,75);n--;used=true;}if(n>0)retained.put(new org.json.JSONArray().put(row.optLong(0)).put(row.optInt(1)).put(n));}p.edit().putString("seed_batches_"+kind,retained.toString()).apply();return quality;}
