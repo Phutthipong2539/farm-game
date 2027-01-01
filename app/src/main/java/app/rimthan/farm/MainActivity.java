@@ -67,7 +67,7 @@ private void playWelcomeOnce(){
   player.prepareAsync();
  }catch(java.io.IOException|RuntimeException ex){welcomePlayer=null;player.release();android.util.Log.w("FarmAudio","Welcome audio unavailable",ex);openAfterSunrise();}
 }
-public void onCreate(Bundle b){setTheme(android.R.style.Theme_Material_NoActionBar);super.onCreate(b);getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));initAudio();p=getSharedPreferences("farm",0);volume=p.getFloat("volume",0.20f);
+public void onCreate(Bundle b){setTheme(android.R.style.Theme_Material_NoActionBar);super.onCreate(b);getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));initAudio();p=getSharedPreferences("farm",0);checkSessionAppVersion();volume=p.getFloat("volume",0.20f);
  
  
  android.widget.FrameLayout cover=new android.widget.FrameLayout(this);cover.setBackgroundColor(0xff000000);
@@ -77,6 +77,18 @@ public void onCreate(Bundle b){setTheme(android.R.style.Theme_Material_NoActionB
  mark.setAlpha(0.12f);setContentView(cover);
  mark.animate().alpha(1f).setDuration(2200).start();
  playWelcomeOnce();
+}
+private void checkSessionAppVersion(){
+ try{
+  android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
+  long version=Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
+  if(p.getLong("session_app_version",-1L)!=version){
+   clearOnline();
+   p.edit().remove("signed_in").putLong("session_app_version",version).commit();
+  }
+ }catch(android.content.pm.PackageManager.NameNotFoundException unavailable){
+  clearOnline();p.edit().remove("signed_in").commit();
+ }
 }
 private void openAfterSunrise(){
  if(sunriseStarted||isFinishing()||isDestroyed())return;
