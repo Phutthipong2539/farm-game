@@ -412,7 +412,7 @@ case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ
 case 1:
 label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
 case 2:
-label("จัดการแปลง");add(root,"แท็กแปลงและจุดโปรด",this::plotTags);add(root,"กลับหน้าฟาร์ม",()->{fx("walk.mp3");navBack();});moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"แก้ปัญหาในฟาร์ม",this::farmProblems);add(root,"แก้ปัญหาฟาร์ม ชุดที่ 2",this::farmProblemsTwo);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
+label("จัดการแปลง");add(root,"แท็กแปลงและจุดโปรด",this::plotTags);add(root,"กลับหน้าฟาร์ม",this::navBack);moistureControls();add(root,"เทคโนโลยีฟาร์ม",this::farmTech);add(root,"แก้ปัญหาในฟาร์ม",this::farmProblems);add(root,"แก้ปัญหาฟาร์ม ชุดที่ 2",this::farmProblemsTwo);add(root,"โดรนสำรวจแปลง",this::surveyDrone);add(root,"เปิด/ปิดหุ่นยนต์เก็บเกี่ยว",()->{boolean enabled=!harvestRobot();p.edit().putBoolean("harvest_robot",enabled).apply();notice(enabled?"เปิดหุ่นยนต์เก็บเกี่ยวแล้ว":"ปิดหุ่นยนต์เก็บเกี่ยวแล้ว");});label("จำนวนแปลงที่มี: "+owned);
 
 LinearLayout r=row();add(r,"ปลูกทุกแปลง",()->{if(plantableCount()==0){notice("ไม่มีแปลงพร้อมปลูก");return;}browse(5,-1,0);});add(r,"รดน้ำทั้งหมด",this::waterAll);add(root,"เก็บเกี่ยวทั้งหมด",this::harvestAll);add(root,"เตรียมดินด้วยรถไถ",this::tractorMenu);add(root,"ใส่ปุ๋ยอัตโนมัติ",()->{for(int i=0;i<owned;i++)if(plots[i]!=0&&!ready(i)&&!fertilized[i]){pos=i;fertilize();return;}notice("ไม่มีแปลงที่ต้องใส่ปุ๋ย");});add(root,"ถอนวัชพืชอัตโนมัติ",()->autoRemoveThreat(1));add(root,"กำจัดแมลงอัตโนมัติ",()->autoRemoveThreat(2));break;
 case 21: orchardPage();break;
@@ -446,7 +446,7 @@ void claimGoal(boolean festival){if(festival?(!festOpen||festCount<FEST_TARGET[f
 void vol(float delta){volume=Math.max(0f,Math.min(1f,volume+delta));p.edit().putFloat("volume",volume).apply();notice("ระดับเสียงเกม "+Math.round(volume*100)+" เปอร์เซ็นต์");}
 String plotLabel(int i){return plotBaseLabel(i)+(i<owned&&plots[i]>0?(p.getBoolean("leaf_scorch_"+i,false)?" · ใบไหม้":"")+(p.getBoolean("branch_damage_"+i,false)?" · กิ่งหัก":""):"");}
 String plotBaseLabel(int i){if(i>=owned)return "แปลง "+(i+1)+" แถว 3 ช่อง "+(1+i%3)+" ซื้อ "+plotCost(i)+" บาทในเกม ต้องเลเวล "+plotLevel(i)+(i>owned?" และต้องซื้อแปลงก่อนหน้า":"");return "แปลง "+(i+1)+" แถว "+(1+i/3)+" ช่อง "+(1+i%3)+(i==pos?" เลือกอยู่":"")+(plots[i]==0?"":" "+plants[growing[i]])+" "+(plots[i]==0?soilLabel(i):plots[i]==1?"รอน้ำ":ready(i)?"เก็บได้":"กำลังโต")+(fertilized[i]?" ใส่ปุ๋ยแล้ว":"")+threatLabel(i);}
-@Override public void onBackPressed(){if(inFarm&&section!=0){fx("walk.mp3");navBack();}else if(!inFarm&&keypad!=null&&keypad.getVisibility()==View.VISIBLE){fx("phone-tap.wav");keypad.setVisibility(View.GONE);}else if(!inFarm&&pinStage){fx("phone-tap.wav");pin="";showLoginStep(false);}else super.onBackPressed();}
+@Override public void onBackPressed(){if(inFarm&&section!=0){navBack();}else if(!inFarm&&keypad!=null&&keypad.getVisibility()==View.VISIBLE){fx("phone-tap.wav");keypad.setVisibility(View.GONE);}else if(!inFarm&&pinStage){fx("phone-tap.wav");pin="";showLoginStep(false);}else super.onBackPressed();}
 int fertilizer;
 TextView incident;
 final java.util.Random farmRandom=new java.util.Random();
