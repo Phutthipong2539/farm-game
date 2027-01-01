@@ -105,7 +105,10 @@ private static final class BlackDialogBuilder extends android.app.AlertDialog.Bu
 void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(0xff000000);root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(0xff000000);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm&&section!=4)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setTextColor(0xffffffff);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setFilterTouchesWhenObscured(true);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(darkFarm()?0xff425744:0xffd7dfc1));b.setTextColor(darkFarm()?0xfff8f3e6:0xff203624);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("phone-tap.wav");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
 String hash(String code,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(code.toCharArray(),salt,210000,256);try{return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),2);}finally{spec.clearPassword();}}
 LinearLayout keypad; boolean pinStage, newUser; Button input; TextView loginError;
-void login(){phone="";pin="";showLoginStep(false);}
+void login(){phone="";pin="";pinStage=false;keypad=null;inFarm=false;screen();
+ add(root,"เข้าสู่ระบบ",()->onlineLoginForm(false));
+ add(root,"สมัครสมาชิก",()->onlineLoginForm(true));
+}
 
 // Online accounts and balances are independent of this device's offline save.
 private String onlineSession;
@@ -157,8 +160,8 @@ private String savedOnline(){
  catch(Exception ignored){forgetOnline();return null;}
 }
 private void restoreOnline(){
- String token=savedOnline();if(token==null){onlinePanel();return;}
- runOnline(()->onlineRpc("farm_my_credit_v2",new org.json.JSONObject().put("p_session",token)),value->{if(Boolean.FALSE.equals(value)){clearOnline();onlinePanel();return;}if(value!=null)onlineSession=token;});
+ String token=savedOnline();if(token==null)return;
+ runOnline(()->onlineRpc("farm_my_credit_v2",new org.json.JSONObject().put("p_session",token)),value->{if(Boolean.FALSE.equals(value)){clearOnline();return;}if(value!=null)onlineSession=token;});
 }
 private void clearOnline(){forgetOnline();onlineEpoch++;onlineSession=null;onlineRows=java.util.Collections.emptyList();if(onlineMapDialog!=null)onlineMapDialog.dismiss();}
 private final OnlineFriendPresence onlinePlayers=onlineFriendPresence(new OnlineFriendPresence.Feed(){
