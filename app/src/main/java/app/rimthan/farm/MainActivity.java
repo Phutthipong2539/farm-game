@@ -193,7 +193,9 @@ private void onlineLoginForm(boolean signup){onlineLoginForm(signup,"");}
 private void onlineLoginForm(boolean signup,String initialPhone){
  LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(20),0,dp(20),0);
  EditText ph=new EditText(this),pw=new EditText(this);ph.setHint("เบอร์โทร 10 หลัก");ph.setInputType(3);ph.setSingleLine(true);
- pw.setHint("รหัสผ่านตัวเลข 6 หลัก");pw.setInputType(18);pw.setSingleLine(true);ph.setText(initialPhone);form.addView(ph);form.addView(pw);
+ pw.setHint("รหัสผ่านตัวเลข 6 หลัก");pw.setInputType(18);pw.setSingleLine(true);ph.setText(initialPhone);
+ ph.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(10)});pw.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+ for(EditText field:new EditText[]{ph,pw}){android.graphics.drawable.GradientDrawable frame=new android.graphics.drawable.GradientDrawable();frame.setColor(0xff1c1c1c);frame.setCornerRadius(dp(14));frame.setStroke(dp(1),0xff767676);field.setBackground(frame);field.setTextColor(0xffffffff);field.setHintTextColor(0xffcccccc);field.setPadding(dp(14),dp(12),dp(14),dp(12));LinearLayout.LayoutParams fieldSize=new LinearLayout.LayoutParams(-1,-2);fieldSize.bottomMargin=dp(10);form.addView(field,fieldSize);}
  AlertDialog dialog=new BlackDialogBuilder(this).setTitle(signup?"สมัครบัญชีออนไลน์":"เข้าสู่ระบบออนไลน์").setView(new ScrollView(this){{addView(form);setBackgroundColor(android.graphics.Color.BLACK);}}).setNegativeButton("ยกเลิก",this::playDialogClose).setPositiveButton(signup?"สมัครและเข้าสู่ระบบ":"เข้าสู่ระบบ",null).create();
  dialog.setOnShowListener(d->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
   String phoneNumber=ph.getText().toString().trim(),pass=pw.getText().toString();
