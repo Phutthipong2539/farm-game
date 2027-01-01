@@ -817,8 +817,8 @@ SharedPreferences adminStore(){return getSharedPreferences("farm_local_admin",MO
 boolean adminConfigured(){return adminStore().contains("verifier");}
 void localAdminMenu(){
  if(!adminConfigured()){resetLocalAdminPassword();return;}
- new BlackDialogBuilder(this).setTitle("แอดมินในเครื่อง · ต้องยืนยันรหัสแยก").setItems(new String[]{"อนุมัติเงินตั้งต้น "+START+" บาท","เหตุการณ์ความปลอดภัย","เครดิตเงินบาทในเครื่อง","ตั้งรหัสแอดมินใหม่"},(d,i)->{
-  if(i==0)adminPassword(false,this::approveStarter);else if(i==1)adminPassword(false,()->incidentPanel(false));else if(i==2)adminPassword(false,this::creditDraftPanel);else resetLocalAdminPassword();
+ new BlackDialogBuilder(this).setTitle("แอดมินในเครื่อง").setItems(new String[]{"ตั้งรหัสแอดมินใหม่ (ไม่ต้องใช้รหัสเดิม)","อนุมัติเงินตั้งต้น "+START+" บาท","เหตุการณ์ความปลอดภัย","เครดิตเงินบาทในเครื่อง"},(d,i)->{
+  if(i==0)resetLocalAdminPassword();else if(i==1)adminPassword(false,this::approveStarter);else if(i==2)adminPassword(false,()->incidentPanel(false));else adminPassword(false,this::creditDraftPanel);
  }).setNegativeButton("ปิด",this::playDialogClose).show();
 }
 void resetLocalAdminPassword(){
@@ -841,7 +841,7 @@ void resetLocalAdminPassword(){
    if(!Boolean.TRUE.equals(result)){field.setError(Boolean.FALSE.equals(result)?"บัญชีนี้ไม่มีสิทธิ์แอดมิน":"ตรวจสิทธิ์กับเซิร์ฟเวอร์ไม่ได้");return;}
    try{
     SharedPreferences admin=adminStore();byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);
-    if(!admin.edit().putString("salt",Base64.encodeToString(salt,2)).putString("verifier",hash(code,salt)).commit()){field.setError("บันทึกไม่สำเร็จ");return;}
+    if(!admin.edit().putString("salt",Base64.encodeToString(salt,2)).putString("verifier",hash(code,salt)).remove("locked_until").commit()){field.setError("บันทึกไม่สำเร็จ");return;}
     field.setText("");dialog.dismiss();notice("ตั้งรหัสแอดมินใหม่แล้ว");
    }catch(Exception ex){field.setError("บันทึกรหัสแอดมินไม่ได้");}
   });
@@ -849,7 +849,7 @@ void resetLocalAdminPassword(){
 }
 void adminPassword(boolean setup,Runnable action){
  EditText field=new EditText(this);field.setSingleLine(true);field.setInputType(129);field.setHint("รหัสแอดมิน อย่างน้อย 10 ตัวอักษร");field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(128)});
- AlertDialog dialog=new BlackDialogBuilder(this).setTitle(setup?"สร้างรหัสบัญชีแอดมิน":"ยืนยันรหัสบัญชีแอดมิน").setView(field).setPositiveButton(setup?"สร้างบัญชีแอดมิน":"ยืนยันสิทธิ์แอดมิน",null).setNegativeButton("ยกเลิก",this::playDialogClose).create();
+ AlertDialog dialog=new BlackDialogBuilder(this).setTitle(setup?"สร้างรหัสบัญชีแอดมิน":"ยืนยันรหัสบัญชีแอดมิน").setView(field).setPositiveButton(setup?"สร้างบัญชีแอดมิน":"ยืนยันสิทธิ์แอดมิน",null).setNeutralButton("ลืมรหัส / ตั้งใหม่",(d,w)->resetLocalAdminPassword()).setNegativeButton("ยกเลิก",this::playDialogClose).create();
  dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
   if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false)){dialog.dismiss();return;}
   SharedPreferences admin=adminStore();String code=field.getText().toString();
@@ -860,7 +860,7 @@ void adminPassword(boolean setup,Runnable action){
    }else{
     if(System.currentTimeMillis()<admin.getLong("locked_until",0)){field.setError("กรุณารอ 1 นาทีหลังใส่รหัสผิด");return;}
     String expected=admin.getString("verifier","");String actual=hash(code,Base64.decode(admin.getString("salt",""),2));
-    if(expected.isEmpty()||!MessageDigest.isEqual(expected.getBytes(java.nio.charset.StandardCharsets.UTF_8),actual.getBytes(java.nio.charset.StandardCharsets.UTF_8))){admin.edit().putLong("locked_until",System.currentTimeMillis()+60000).commit();field.setError("รหัสแอดมินไม่ถูกต้อง");return;}
+    if(expected.isEmpty()||!MessageDigest.isEqual(expected.getBytes(java.nio.charset.StandardCharsets.UTF_8),actual.getBytes(java.nio.charset.StandardCharsets.UTF_8))){admin.edit().putLong("locked_until",System.currentTimeMillis()+60000).commit();field.setError("รหัสแอดมินไม่ถูกต้อง หากลืมให้เลือก ลืมรหัส / ตั้งใหม่");return;}
    }
    field.setText("");dialog.dismiss();if(setup)notice("สร้างบัญชีแอดมินแล้ว");else if(action!=null)action.run();
   }catch(Exception e){field.setError("ยืนยันแอดมินไม่สำเร็จ");}
