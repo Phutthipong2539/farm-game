@@ -238,14 +238,40 @@ private void openOnlineFarm(){
   add(root,"บัญชีส่วนตัว",this::onlineAccountV19);add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"ออกจากระบบ",this::signOut);
  });
 }
+private void openOnlineShopV19(){
+ final String session=onlineSession;if(session==null||onlineBusy)return;
+ runOnline(()->onlineRpc("farm_shop_prices_v19",new org.json.JSONObject().put("p_session",session)),value->{
+  if(!session.equals(onlineSession))return;
+  if(!(value instanceof org.json.JSONObject)){shopNoticeV19("ยังโหลดราคาจากเซิร์ฟเวอร์ไม่ได้");return;}
+  org.json.JSONObject prices=(org.json.JSONObject)value;
+  FarmShopV19.open(this,id->prices.optInt(id,-1),(id,quantity,price)->onlineBuyV19(session,id,quantity,price));
+ });
+}
+private void onlineBuyV19(String session,String id,int quantity,int quote){
+ if(!session.equals(onlineSession)||onlineBusy)return;
+ runOnline(()->onlineRpc("farm_shop_buy_v19",new org.json.JSONObject().put("p_session",session).put("p_id",id).put("p_quantity",quantity).put("p_quote",quote)),value->{
+  if(!session.equals(onlineSession))return;
+  org.json.JSONObject response=value instanceof org.json.JSONObject?(org.json.JSONObject)value:null;
+  String status=response==null?"":response.optString("status");
+  if("signed_out".equals(status)){signOut();return;}
+  org.json.JSONObject state=response==null?null:response.optJSONObject("state");
+  if("ok".equals(status)&&state!=null){onlineWorkMenu(state);shopNoticeV19("ซื้อสำเร็จ · เงินเหลือ "+state.optInt("money")+" บาทในเกม");}
+  else if("price_changed".equals(status))shopNoticeV19("ราคาเปลี่ยนแล้ว เปิดร้านอีกครั้งเพื่อดูราคาใหม่");
+  else if("insufficient_funds".equals(status))shopNoticeV19("เงินในเกมไม่พอ");
+  else shopNoticeV19("ยังยืนยันการซื้อไม่ได้ กรุณาตรวจสถานะก่อนซื้อซ้ำ");
+ });
+}
+private void shopNoticeV19(String message){
+ new BlackDialogBuilder(this).setTitle("ร้านค้า").setMessage(message).setPositiveButton("ปิด",this::playDialogClose).show();
+}
 private void onlineWorkMenu(org.json.JSONObject state){
  if(onlineSession==null)return;
  screen();TextView title=label("หน้าทำงาน");if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
  if(state.optLong("revision")==0)add(root,"เริ่มฟาร์ม",()->onlineWorkCommand("start",-1));
  else{
-  add(root,"ซื้อเมล็ด 3 บาท",()->onlineWorkCommand("buy_seed",-1));add(root,"ขายผลผลิต",()->onlineWorkCommand("sell_crop",-1));
+  add(root,"ร้านค้า",this::openOnlineShopV19);add(root,"ขายผลผลิต",()->onlineWorkCommand("sell_crop",-1));
   label("ปุ๋ย "+state.optInt("fertilizer")+" หน่วย");
-  add(root,"ซื้อปุ๋ย 5 บาท",()->onlineWorkCommand("buy_fertilizer",-1));
+  // Fertilizer is purchased from the catalog shop.
   org.json.JSONObject timing=state.optJSONObject("plot_timing");
   org.json.JSONArray plotsOnline=state.optJSONArray("plots");
   if(plotsOnline!=null)for(int i=0;i<plotsOnline.length();i++){
