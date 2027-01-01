@@ -67,7 +67,7 @@ private void playWelcomeOnce(){
   player.prepareAsync();
  }catch(java.io.IOException|RuntimeException ex){welcomePlayer=null;player.release();android.util.Log.w("FarmAudio","Welcome audio unavailable",ex);openAfterSunrise();}
 }
-public void onCreate(Bundle b){setTheme(android.R.style.Theme_Material_NoActionBar);super.onCreate(b);getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));initAudio();p=getSharedPreferences("farm",0);checkSessionAppVersion();volume=deviceSettingsV19().getFloat("volume",0.20f);
+public void onCreate(Bundle b){setTheme(android.R.style.Theme_Material_NoActionBar);super.onCreate(b);getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));initAudio();p=new NoLocalProgressV19();checkSessionAppVersion();volume=deviceSettingsV19().getFloat("volume",0.20f);
  
  
  android.widget.FrameLayout cover=new android.widget.FrameLayout(this);cover.setBackgroundColor(0xff000000);
@@ -78,7 +78,7 @@ public void onCreate(Bundle b){setTheme(android.R.style.Theme_Material_NoActionB
  mark.animate().alpha(1f).setDuration(2200).start();
  playWelcomeOnce();
 }
-private void checkSessionAppVersion(){
+private static final class NoLocalProgressV19 implements android.content.SharedPreferences,android.content.SharedPreferences.Editor { public java.util.Map<String,?> getAll(){return java.util.Collections.emptyMap();} public String getString(String k,String d){return d;} public java.util.Set<String> getStringSet(String k,java.util.Set<String> d){return d;} public int getInt(String k,int d){return d;} public long getLong(String k,long d){return d;} public float getFloat(String k,float d){return d;} public boolean getBoolean(String k,boolean d){return d;} public boolean contains(String k){return false;} public android.content.SharedPreferences.Editor edit(){return this;} public void registerOnSharedPreferenceChangeListener(android.content.SharedPreferences.OnSharedPreferenceChangeListener l){} public void unregisterOnSharedPreferenceChangeListener(android.content.SharedPreferences.OnSharedPreferenceChangeListener l){} public android.content.SharedPreferences.Editor putString(String k,String v){return this;} public android.content.SharedPreferences.Editor putStringSet(String k,java.util.Set<String> v){return this;} public android.content.SharedPreferences.Editor putInt(String k,int v){return this;} public android.content.SharedPreferences.Editor putLong(String k,long v){return this;} public android.content.SharedPreferences.Editor putFloat(String k,float v){return this;} public android.content.SharedPreferences.Editor putBoolean(String k,boolean v){return this;} public android.content.SharedPreferences.Editor remove(String k){return this;} public android.content.SharedPreferences.Editor clear(){return this;} public boolean commit(){return false;} public void apply(){} } private void checkSessionAppVersion(){
  try{
   android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
   long version=Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
