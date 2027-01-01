@@ -235,8 +235,33 @@ private void openOnlineFarm(){
   add(root,"กระเป๋าเงิน",()->new BlackDialogBuilder(this).setTitle("กระเป๋าเงิน").setMessage("เงิน "+state.optInt("money")+" บาท").setPositiveButton("ปิด",this::playDialogClose).show());
   org.json.JSONArray savedPlots=state.optJSONArray("plots");label("แปลงในเซฟ: "+(savedPlots==null?0:savedPlots.length()));
   label("ดูสถานะจากเซิร์ฟเวอร์เท่านั้น ยังไม่เปิดการเล่นในหน้านี้");
-  add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"ออกจากระบบ",this::signOut);
+  add(root,"บัญชีส่วนตัว",this::onlineAccountV19);add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"ออกจากระบบ",this::signOut);
  });
+}
+private void onlineAccountV19(){
+ if(onlineSession==null)return;
+ new BlackDialogBuilder(this).setTitle("บัญชีส่วนตัว").setItems(new String[]{"เปลี่ยนรหัสหกหลัก"},(dialog,index)->changeOnlinePinV19()).setNegativeButton("ปิด",this::playDialogClose).show();
+}
+private void changeOnlinePinV19(){
+ final String session=onlineSession;if(session==null)return;
+ LinearLayout fields=new LinearLayout(this);fields.setOrientation(LinearLayout.VERTICAL);fields.setPadding(dp(20),0,dp(20),0);
+ EditText oldPin=new EditText(this),newPin=new EditText(this),confirm=new EditText(this);
+ oldPin.setHint("รหัสปัจจุบัน");newPin.setHint("รหัสใหม่");confirm.setHint("ยืนยันรหัสใหม่");
+ for(EditText field:new EditText[]{oldPin,newPin,confirm}){field.setInputType(18);field.setSingleLine(true);field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});fields.addView(field);}
+ AlertDialog dialog=new BlackDialogBuilder(this).setTitle("เปลี่ยนรหัสหกหลัก").setView(fields).setNegativeButton("ยกเลิก",this::playDialogClose).setPositiveButton("บันทึก",null).create();
+ dialog.setOnShowListener(d->{if(dialog.getWindow()!=null)dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+ dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+  if(onlineBusy||!session.equals(onlineSession))return;
+  String oldValue=oldPin.getText().toString(),nextValue=newPin.getText().toString();
+  if(!oldValue.matches("[0-9]{6}")){oldPin.setError("กรอกรหัสปัจจุบัน 6 หลัก");return;}
+  if(!nextValue.matches("[0-9]{6}")||nextValue.equals(oldValue)){newPin.setError("ตั้งรหัสใหม่ 6 หลักที่ต่างจากรหัสเดิม");return;}
+  if(!nextValue.contentEquals(confirm.getText())){confirm.setError("รหัสใหม่ทั้งสองช่องไม่ตรงกัน");return;}
+  oldPin.setText("");newPin.setText("");confirm.setText("");dialog.dismiss();
+  runOnline(()->onlineRpc("farm_change_pin_v19",new org.json.JSONObject().put("p_session",session).put("p_old_pin",oldValue).put("p_new_pin",nextValue)),value->{
+   if(!session.equals(onlineSession))return;
+   new BlackDialogBuilder(this).setTitle(Boolean.TRUE.equals(value)?"เปลี่ยนรหัสแล้ว":"เปลี่ยนรหัสไม่สำเร็จ").setMessage(Boolean.TRUE.equals(value)?"ใช้รหัสใหม่ในการเข้าสู่ระบบครั้งถัดไป":"ตรวจรหัสปัจจุบันหรือการเชื่อมต่อ แล้วลองอีกครั้ง").setPositiveButton("ปิด",this::playDialogClose).show();
+  });
+ });});dialog.show();
 }
 private void onlineMap(){
  TextView status=new TextView(this);status.setPadding(dp(18),dp(8),dp(18),dp(8));status.setText("กำลังโหลดตำแหน่งผู้เล่น");status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
