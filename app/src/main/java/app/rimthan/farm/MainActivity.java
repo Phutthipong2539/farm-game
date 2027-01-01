@@ -244,8 +244,17 @@ private void onlineWorkMenu(org.json.JSONObject state){
  if(state.optLong("revision")==0)add(root,"เริ่มฟาร์ม",()->onlineWorkCommand("start",-1));
  else{
   add(root,"ซื้อเมล็ด 3 บาท",()->onlineWorkCommand("buy_seed",-1));add(root,"ขายผลผลิต",()->onlineWorkCommand("sell_crop",-1));
+  label("ปุ๋ย "+state.optInt("fertilizer")+" หน่วย");
+  add(root,"ซื้อปุ๋ย 5 บาท",()->onlineWorkCommand("buy_fertilizer",-1));
+  org.json.JSONObject timing=state.optJSONObject("plot_timing");
   org.json.JSONArray plotsOnline=state.optJSONArray("plots");
-  if(plotsOnline!=null)for(int i=0;i<plotsOnline.length();i++){final int plot=i;boolean planted=plotsOnline.optLong(i)>0;add(root,(planted?"เก็บเกี่ยวแปลง ":"ปลูกแปลง ")+(i+1),()->onlineWorkCommand(planted?"harvest":"plant",plot));}
+  if(plotsOnline!=null)for(int i=0;i<plotsOnline.length();i++){
+   final int plot=i;long plantedAt=plotsOnline.optLong(i);boolean planted=plantedAt>0;
+   org.json.JSONObject info=timing==null?null:timing.optJSONObject(String.valueOf(i));
+   boolean fertilized=info!=null&&info.optBoolean("fertilized");
+   add(root,(planted?"เก็บเกี่ยวแปลง ":"ปลูกแปลง ")+(i+1),()->onlineWorkCommand(planted?"harvest":"plant",plot));
+   if(planted&&!fertilized) add(root,"ใส่ปุ๋ยแปลง "+(i+1),()->onlineWorkCommand("fertilize",plot));
+  }
  }
  add(root,"กลับหน้าฟาร์ม",this::openOnlineFarm);
 }
@@ -254,12 +263,27 @@ private void onlineWorkCommand(String action,int plot){
  runOnline(()->onlineRpc("farm_work_v19",new org.json.JSONObject().put("p_session",session).put("p_action",action).put("p_plot",plot)),result->{
   if(!session.equals(onlineSession))return;
   if(result instanceof org.json.JSONObject){org.json.JSONObject response=(org.json.JSONObject)result;org.json.JSONObject state=response.optJSONObject("state");if("ok".equals(response.optString("status"))&&state!=null){onlineWorkMenu(state);return;}if("signed_out".equals(response.optString("status"))){signOut();return;}}
-  new BlackDialogBuilder(this).setTitle("ยังทำงานนี้ไม่ได้").setMessage("ตรวจเมล็ด ยอดเงิน หรือเวลาเก็บเกี่ยว แล้วลองใหม่").setPositiveButton("ปิด",this::playDialogClose).show();
+  new BlackDialogBuilder(this).setTitle("ยังทำงานนี้ไม่ได้").setMessage("ตรวจเมล็ด ปุ๋ย ยอดเงิน หรือเวลาเก็บเกี่ยว แล้วลองใหม่").setPositiveButton("ปิด",this::playDialogClose).show();
  });
 }
 private void onlineAccountV19(){
  if(onlineSession==null)return;
- new BlackDialogBuilder(this).setTitle("บัญชีส่วนตัว").setItems(new String[]{"เปลี่ยนรหัสหกหลัก"},(dialog,index)->changeOnlinePinV19()).setNegativeButton("ปิด",this::playDialogClose).show();
+ new BlackDialogBuilder(this).setTitle("บัญชีส่วนตัว").setItems(new String[]{"เปลี่ยนรหัสหกหลัก","เปลี่ยนชื่อที่แสดง"},(dialog,index)->{if(index==0)changeOnlinePinV19();else changeOnlineNameV19();}).setNegativeButton("ปิด",this::playDialogClose).show();
+}
+private void changeOnlineNameV19(){
+ final String session=onlineSession;if(session==null||onlineBusy)return;
+ EditText name=new EditText(this);name.setSingleLine(true);name.setHint("ชื่อผู้เล่นใหม่");
+ AlertDialog dialog=new BlackDialogBuilder(this).setTitle("เปลี่ยนชื่อที่แสดง").setView(name).setNegativeButton("ยกเลิก",this::playDialogClose).setPositiveButton("บันทึก",null).create();
+ dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+  if(onlineBusy||!session.equals(onlineSession))return;
+  String next=name.getText().toString().trim();int length=next.codePointCount(0,next.length());
+  if(length<1||length>32){name.setError("ใส่ชื่อ 1–32 ตัวอักษร");return;}
+  dialog.dismiss();
+  runOnline(()->onlineRpc("farm_change_name_v19",new org.json.JSONObject().put("p_session",session).put("p_name",next)),result->{
+   if(!session.equals(onlineSession))return;
+   notice(Boolean.TRUE.equals(result)?"เปลี่ยนชื่อที่แสดงแล้ว":"เปลี่ยนชื่อไม่สำเร็จ ตรวจชื่อหรือการเชื่อมต่อ แล้วลองใหม่");
+  });
+ }));dialog.show();
 }
 private void changeOnlinePinV19(){
  final String session=onlineSession;if(session==null)return;
