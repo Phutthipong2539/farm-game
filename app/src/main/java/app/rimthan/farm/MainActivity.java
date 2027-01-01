@@ -816,17 +816,36 @@ static final int ADMIN_SETUP=4122;
 SharedPreferences adminStore(){return getSharedPreferences("farm_local_admin",MODE_PRIVATE);}
 boolean adminConfigured(){return adminStore().contains("verifier");}
 void localAdminMenu(){
- if(!adminConfigured()){
-  new BlackDialogBuilder(this).setTitle("ตั้งบัญชีแอดมินในเครื่อง").setMessage("เจ้าของเครื่องยืนยันตัวตนเพียงครั้งแรก แล้วตั้งรหัสแอดมินแยกจากผู้เล่น ผู้เล่นสมัครแล้วไม่ได้รับสิทธิ์แอดมิน").setPositiveButton("ตั้งบัญชีแอดมิน",(d,w)->{
-   KeyguardManager manager=(KeyguardManager)getSystemService(KEYGUARD_SERVICE);
-   Intent i=manager!=null&&manager.isDeviceSecure()?manager.createConfirmDeviceCredentialIntent("ตั้งบัญชีแอดมิน","เจ้าของเครื่องยืนยันก่อนสร้างบัญชีแอดมิน"):null;
-   if(i==null){notice("กรุณาตั้งล็อกหน้าจอ Android ก่อนสร้างบัญชีแอดมิน");return;}
-   try{startActivityForResult(i,ADMIN_SETUP);}catch(ActivityNotFoundException e){notice("เปิดการยืนยัน Android ไม่ได้");}
-  }).setNegativeButton("ปิด",this::playDialogClose).show();return;
- }
- new BlackDialogBuilder(this).setTitle("แอดมินในเครื่อง · ต้องยืนยันรหัสแยก").setItems(new String[]{"อนุมัติเงินตั้งต้น "+START+" บาท","เหตุการณ์ความปลอดภัย","เครดิตเงินบาทในเครื่อง"},(d,i)->{
-  if(i==0)adminPassword(false,this::approveStarter);else if(i==1)adminPassword(false,()->incidentPanel(false));else adminPassword(false,this::creditDraftPanel);
+ if(!adminConfigured()){resetLocalAdminPassword();return;}
+ new BlackDialogBuilder(this).setTitle("แอดมินในเครื่อง · ต้องยืนยันรหัสแยก").setItems(new String[]{"อนุมัติเงินตั้งต้น "+START+" บาท","เหตุการณ์ความปลอดภัย","เครดิตเงินบาทในเครื่อง","ตั้งรหัสแอดมินใหม่"},(d,i)->{
+  if(i==0)adminPassword(false,this::approveStarter);else if(i==1)adminPassword(false,()->incidentPanel(false));else if(i==2)adminPassword(false,this::creditDraftPanel);else resetLocalAdminPassword();
  }).setNegativeButton("ปิด",this::playDialogClose).show();
+}
+void resetLocalAdminPassword(){
+ final String session=onlineSession;
+ if(session==null||session.isEmpty()){notice("เข้าสู่ระบบออนไลน์ด้วยบัญชีแอดมินก่อนตั้งรหัสใหม่");return;}
+ EditText field=new EditText(this);field.setSingleLine(true);field.setInputType(129);
+ field.setHint("รหัสแอดมินใหม่ อย่างน้อย 10 ตัวอักษร");
+ field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(128)});
+ AlertDialog dialog=new BlackDialogBuilder(this).setTitle("ตั้งรหัสแอดมินใหม่").setView(field)
+  .setPositiveButton("ตรวจสิทธิ์และบันทึก",null).setNegativeButton("ยกเลิก",this::playDialogClose).create();
+ dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+  if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false)){dialog.dismiss();return;}
+  if(!session.equals(onlineSession)){dialog.dismiss();return;}
+  String code=field.getText().toString();
+  if(code.codePointCount(0,code.length())<10||code.equals(pin)){field.setError("ใช้รหัสอย่างน้อย 10 ตัวอักษรและไม่ใช้รหัสเข้าเกม");return;}
+  if(onlineBusy){field.setError("กำลังติดต่อเซิร์ฟเวอร์ กรุณาลองอีกครั้ง");return;}
+  runOnline(()->onlineRpc("farm_admin_reset_allowed_v1",new org.json.JSONObject().put("p_session",session)),result->{
+   if(!dialog.isShowing()||!session.equals(onlineSession))return;
+   if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false)){dialog.dismiss();return;}
+   if(!Boolean.TRUE.equals(result)){field.setError(Boolean.FALSE.equals(result)?"บัญชีนี้ไม่มีสิทธิ์แอดมิน":"ตรวจสิทธิ์กับเซิร์ฟเวอร์ไม่ได้");return;}
+   try{
+    SharedPreferences admin=adminStore();byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);
+    if(!admin.edit().putString("salt",Base64.encodeToString(salt,2)).putString("verifier",hash(code,salt)).commit()){field.setError("บันทึกไม่สำเร็จ");return;}
+    field.setText("");dialog.dismiss();notice("ตั้งรหัสแอดมินใหม่แล้ว");
+   }catch(Exception ex){field.setError("บันทึกรหัสแอดมินไม่ได้");}
+  });
+ }));dialog.show();
 }
 void adminPassword(boolean setup,Runnable action){
  EditText field=new EditText(this);field.setSingleLine(true);field.setInputType(129);field.setHint("รหัสแอดมิน อย่างน้อย 10 ตัวอักษร");field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(128)});
