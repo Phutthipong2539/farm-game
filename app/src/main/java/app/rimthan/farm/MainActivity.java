@@ -223,19 +223,19 @@ private void onlineLoginForm(boolean signup,String initialPhone){
   public void afterTextChanged(android.text.Editable entered){if(entered.length()!=6)return;pw.post(()->{if(dialog.isShowing()&&!onlineBusy&&ph.getText().toString().trim().matches("0[0-9]{9}")&&pw.getText().toString().matches("[0-9]{6}"))formSubmit.performClick();});}
  });}
 }
-private void openOnlineFarm(){
+private long resumeRevisionV19=-1; private String resumeSessionV19, resumeLocationV19="farm", exitRequestV19, exitLocationV19; private void exitOnlineFarmV19(){ final String session=onlineSession; if(session==null){finish();return;} if(onlineBusy){notice("กำลังบันทึกคำสั่งล่าสุด กรุณาลองออกอีกครั้ง");return;} if(!session.equals(resumeSessionV19)||resumeRevisionV19<0){notice("ยังโหลดตำแหน่งออนไลน์ไม่ได้ กรุณาลองโหลดใหม่");openOnlineFarm();return;} final String location=resumeLocationV19; if(exitRequestV19==null||!location.equals(exitLocationV19)){exitRequestV19=java.util.UUID.randomUUID().toString();exitLocationV19=location;} final String request=exitRequestV19; final long revision=resumeRevisionV19; runOnline(()->onlineRpc("farm_save_resume_v19",new org.json.JSONObject().put("p_session",session).put("p_location",location).put("p_expected",revision).put("p_request",request)),value->{if(!session.equals(onlineSession))return; if(value instanceof org.json.JSONObject){org.json.JSONObject reply=(org.json.JSONObject)value; if("ok".equals(reply.optString("status"))){exitRequestV19=null;finish();return;} if("conflict".equals(reply.optString("status"))){resumeRevisionV19=-1;exitRequestV19=null;notice("มีตำแหน่งจากอีกเครื่อง กำลังโหลดเซฟล่าสุด");openOnlineFarm();return;}} notice("ยังบันทึกตำแหน่งไม่ได้ กรุณาลองออกอีกครั้ง");}); } private void openOnlineFarm(){
  final String session=onlineSession;if(session==null)return;
- runOnline(()->onlineRpc("farm_load_state_v19",new org.json.JSONObject().put("p_session",session)),value->{
+ final boolean restore=!session.equals(resumeSessionV19)||resumeRevisionV19<0; final org.json.JSONObject[] resume={null}; runOnline(()->{org.json.JSONObject args=new org.json.JSONObject().put("p_session",session); Object state=onlineRpc("farm_load_state_v19",args); if(restore && state instanceof org.json.JSONObject){try{Object position=onlineRpc("farm_load_resume_v19",args);if(position instanceof org.json.JSONObject)resume[0]=(org.json.JSONObject)position;}catch(Exception ignored){}} return state;},value->{
   if(!session.equals(onlineSession)||inFarm)return;
   if(!(value instanceof org.json.JSONObject)){
    new BlackDialogBuilder(this).setTitle("โหลดฟาร์มไม่สำเร็จ").setMessage("ยังเปิดเซฟออนไลน์ไม่ได้ กรุณาลองใหม่").setPositiveButton("ลองใหม่",(d,w)->openOnlineFarm()).setNegativeButton("ออกจากระบบ",(d,w)->signOut()).show();return;
   }
-  org.json.JSONObject state=(org.json.JSONObject)value;screen();TextView title=label("ฟาร์มออนไลน์");brand(title);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
+  org.json.JSONObject state=(org.json.JSONObject)value; if(restore){exitRequestV19=null; resumeSessionV19=session; resumeRevisionV19=resume[0]!=null&&"ok".equals(resume[0].optString("status"))?resume[0].optLong("revision",-1):-1; String location=resumeRevisionV19>=0?resume[0].optString("location"):"farm"; if(state.optLong("revision")>0){switch(location){case "work":onlineWorkMenu(state);return;case "field":catalogAreaV19(state,"field","ไร่",FarmCatalogV19.Area.FIELD);return;case "vegetable":catalogAreaV19(state,"vegetable","แปลงผัก",FarmCatalogV19.Area.VEGETABLE);return;case "orchard":catalogAreaV19(state,"orchard","สวน",FarmCatalogV19.Area.ORCHARD);return;case "shop":openOnlineShopV19();return;default:break;}}} resumeLocationV19="farm";screen();TextView title=label("ฟาร์มออนไลน์");brand(title);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
   label("เมล็ด "+state.optInt("seeds")+" · ผลผลิต "+state.optInt("crop"));
   add(root,"กระเป๋าเงิน",()->new BlackDialogBuilder(this).setTitle("กระเป๋าเงิน").setMessage("เงิน "+state.optInt("money")+" บาท").setPositiveButton("ปิด",this::playDialogClose).show());
   org.json.JSONArray savedPlots=state.optJSONArray("plots");label("แปลงในเซฟ: "+(savedPlots==null?0:savedPlots.length()));
   add(root,"หน้าทำงาน",()->onlineWorkMenu(state));
-  add(root,"บัญชีส่วนตัว",this::onlineAccountV19);add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"ออกจากระบบ",this::signOut);
+  add(root,"บัญชีส่วนตัว",this::onlineAccountV19);add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"บันทึกและออกจากเกม",this::exitOnlineFarmV19);add(root,"ออกจากระบบ",this::signOut);
   final LinearLayout landing=root;
   runOnline(()->onlineRpc("farm_shop_can_edit_v19",new org.json.JSONObject().put("p_session",session)),allowed->{
    if(session.equals(onlineSession)&&root==landing&&Boolean.TRUE.equals(allowed))add(landing,"เมนูแอดมิน",this::onlinePriceAdminV19);
@@ -266,7 +266,7 @@ private void onlinePriceAdminV19(){
   }
  });
 }
-private void openOnlineShopV19(){
+private void openOnlineShopV19(){resumeLocationV19="shop";
  final String session=onlineSession;if(session==null||onlineBusy)return;
  runOnline(()->onlineRpc("farm_shop_prices_v19",new org.json.JSONObject().put("p_session",session)),value->{
   if(!session.equals(onlineSession))return;
@@ -292,7 +292,7 @@ private void onlineBuyV19(String session,String id,int quantity,int quote){
 private void shopNoticeV19(String message){
  new BlackDialogBuilder(this).setTitle("ร้านค้า").setMessage(message).setPositiveButton("ปิด",this::playDialogClose).show();
 }
-private void catalogAreaV19(org.json.JSONObject state,String area,String title,FarmCatalogV19.Area kind){
+private void catalogAreaV19(org.json.JSONObject state,String area,String title,FarmCatalogV19.Area kind){resumeLocationV19=area;
  if(onlineSession==null)return;
  screen();label(title);add(root,"กลับหน้าทำงาน",()->onlineWorkMenu(state));
  label("ปุ๋ย "+state.optInt("fertilizer")+" ถุง");
@@ -330,7 +330,7 @@ private void catalogCommandV19(org.json.JSONObject previous,String area,String t
   else shopNoticeV19("no_stock".equals(status)?"ไม่มีเมล็ดหรือต้นพันธุ์ชนิดนี้":"ยังทำรายการในแปลงไม่ได้ โปรดตรวจเวลาและสต็อก");
  });
 }
-private void onlineWorkMenu(org.json.JSONObject state){
+private void onlineWorkMenu(org.json.JSONObject state){resumeLocationV19="work";
  if(onlineSession==null)return;
  screen();TextView title=label("หน้าทำงาน");if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
  if(state.optLong("revision")==0)add(root,"เริ่มฟาร์ม",()->onlineWorkCommand("start",-1));
@@ -614,7 +614,7 @@ void claimGoal(boolean festival){if(festival?(!festOpen||festCount<FEST_TARGET[f
 void vol(float delta){volume=Math.max(0f,Math.min(1f,volume+delta));deviceSettingsV19().edit().putFloat("volume",volume).apply();notice("ระดับเสียงเกม "+Math.round(volume*100)+" เปอร์เซ็นต์");}
 String plotLabel(int i){return plotBaseLabel(i)+(i<owned&&plots[i]>0?(p.getBoolean("leaf_scorch_"+i,false)?" · ใบไหม้":"")+(p.getBoolean("branch_damage_"+i,false)?" · กิ่งหัก":""):"");}
 String plotBaseLabel(int i){if(i>=owned)return "แปลง "+(i+1)+" แถว 3 ช่อง "+(1+i%3)+" ซื้อ "+plotCost(i)+" บาทในเกม ต้องเลเวล "+plotLevel(i)+(i>owned?" และต้องซื้อแปลงก่อนหน้า":"");return "แปลง "+(i+1)+" แถว "+(1+i/3)+" ช่อง "+(1+i%3)+(i==pos?" เลือกอยู่":"")+(plots[i]==0?"":" "+plants[growing[i]])+" "+(plots[i]==0?soilLabel(i):plots[i]==1?"รอน้ำ":ready(i)?"เก็บได้":"กำลังโต")+(fertilized[i]?" ใส่ปุ๋ยแล้ว":"")+threatLabel(i);}
-@Override public void onBackPressed(){if(inFarm&&section!=0)navBack();else super.onBackPressed();}
+@Override public void onBackPressed(){if(inFarm&&section!=0)navBack();else if(onlineSession!=null)exitOnlineFarmV19();else super.onBackPressed();}
 int fertilizer;
 TextView incident;
 final java.util.Random farmRandom=new java.util.Random();
