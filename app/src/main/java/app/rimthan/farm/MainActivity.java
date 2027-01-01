@@ -266,25 +266,25 @@ private void onlinePriceAdminV19(){
   }
  });
 }
-private void openOnlineShopV19(){resumeLocationV19="shop";
+private String pendingPurchaseV19, pendingPurchaseSessionV19, pendingPurchaseItemV19; private int pendingPurchaseQuantityV19,pendingPurchaseQuoteV19; private long pendingPurchaseRevisionV19; private void openOnlineShopV19(){resumeLocationV19="shop";
  final String session=onlineSession;if(session==null||onlineBusy)return;
  runOnline(()->onlineRpc("farm_shop_prices_v19",new org.json.JSONObject().put("p_session",session)),value->{
   if(!session.equals(onlineSession))return;
   if(!(value instanceof org.json.JSONObject)){shopNoticeV19("ยังโหลดราคาจากเซิร์ฟเวอร์ไม่ได้");return;}
   org.json.JSONObject prices=(org.json.JSONObject)value;
-  FarmShopV19.open(this,id->prices.optInt(id,-1),(id,quantity,price)->onlineBuyV19(session,id,quantity,price));
+  runOnline(()->onlineRpc("farm_load_state_v19",new org.json.JSONObject().put("p_session",session)),loaded->{if(!session.equals(onlineSession))return; long revision=loaded instanceof org.json.JSONObject?((org.json.JSONObject)loaded).optLong("revision",0):0; if(revision<=0){shopNoticeV19("ยังโหลดคลังไม่ได้ กรุณาเปิดฟาร์มก่อนซื้อ");return;} FarmShopV19.open(this,id->prices.optInt(id,-1),(id,quantity,price)->onlineBuyV19(session,id,quantity,price,revision));});
  });
 }
-private void onlineBuyV19(String session,String id,int quantity,int quote){
+private void onlineBuyV19(String session,String id,int quantity,int quote,long revision){
  if(!session.equals(onlineSession)||onlineBusy)return;
- runOnline(()->onlineRpc("farm_shop_buy_v19",new org.json.JSONObject().put("p_session",session).put("p_id",id).put("p_quantity",quantity).put("p_quote",quote)),value->{
+ if(!session.equals(pendingPurchaseSessionV19))pendingPurchaseV19=null; if(pendingPurchaseV19!=null&&(!id.equals(pendingPurchaseItemV19)||quantity!=pendingPurchaseQuantityV19||quote!=pendingPurchaseQuoteV19)){shopNoticeV19("ยังมีรายการซื้อที่ไม่ทราบผล กรุณาลองส่งรายการเดิมก่อน");return;} if(pendingPurchaseV19==null){pendingPurchaseV19=java.util.UUID.randomUUID().toString();pendingPurchaseSessionV19=session;pendingPurchaseItemV19=id;pendingPurchaseQuantityV19=quantity;pendingPurchaseQuoteV19=quote;pendingPurchaseRevisionV19=revision;} final String request=pendingPurchaseV19; final long expected=pendingPurchaseRevisionV19; runOnline(()->onlineRpc("farm_inventory_buy_v19",new org.json.JSONObject().put("p_session",session).put("p_id",id).put("p_quantity",quantity).put("p_quote",quote).put("p_expected",expected).put("p_request",request)),value->{
   if(!session.equals(onlineSession))return;
   org.json.JSONObject response=value instanceof org.json.JSONObject?(org.json.JSONObject)value:null;
   String status=response==null?"":response.optString("status");
   if("signed_out".equals(status)){signOut();return;}
   org.json.JSONObject state=response==null?null:response.optJSONObject("state");
-  if("ok".equals(status)&&state!=null){onlineWorkMenu(state);shopNoticeV19("ซื้อสำเร็จ · เงินเหลือ "+state.optInt("money")+" บาทในเกม");}
-  else if("price_changed".equals(status))shopNoticeV19("ราคาเปลี่ยนแล้ว เปิดร้านอีกครั้งเพื่อดูราคาใหม่");
+  if(!status.isEmpty())pendingPurchaseV19=null; if("ok".equals(status)&&state!=null){onlineWorkMenu(state);shopNoticeV19("ซื้อสำเร็จ · เงินเหลือ "+state.optInt("money")+" บาทในเกม");}
+  else if("conflict".equals(status)||("ok".equals(status)&&response.optBoolean("replayed"))){openOnlineFarm();notice("โหลดคลังล่าสุดจากเซิร์ฟเวอร์แล้วหรือกำลังโหลด");} else if("price_changed".equals(status))shopNoticeV19("ราคาเปลี่ยนแล้ว เปิดร้านอีกครั้งเพื่อดูราคาใหม่");
   else if("insufficient_funds".equals(status))shopNoticeV19("เงินในเกมไม่พอ");
   else shopNoticeV19("ยังยืนยันการซื้อไม่ได้ กรุณาตรวจสถานะก่อนซื้อซ้ำ");
  });
