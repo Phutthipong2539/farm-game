@@ -96,7 +96,7 @@ private void openAfterSunrise(){
  View cover=findViewById(android.R.id.content);
  cover.animate().alpha(0f).setDuration(240).withEndAction(()->{
   if(isFinishing()||isDestroyed())return;
-  if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();
+  login();
   restoreOnline();h.post(tick);
   cover.animate().alpha(1f).setDuration(320).start();
  }).start();
@@ -234,8 +234,27 @@ private void openOnlineFarm(){
   label("เมล็ด "+state.optInt("seeds")+" · ผลผลิต "+state.optInt("crop"));
   add(root,"กระเป๋าเงิน",()->new BlackDialogBuilder(this).setTitle("กระเป๋าเงิน").setMessage("เงิน "+state.optInt("money")+" บาท").setPositiveButton("ปิด",this::playDialogClose).show());
   org.json.JSONArray savedPlots=state.optJSONArray("plots");label("แปลงในเซฟ: "+(savedPlots==null?0:savedPlots.length()));
-  label("ดูสถานะจากเซิร์ฟเวอร์เท่านั้น ยังไม่เปิดการเล่นในหน้านี้");
+  add(root,"หน้าทำงาน",()->onlineWorkMenu(state));
   add(root,"บัญชีส่วนตัว",this::onlineAccountV19);add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"ออกจากระบบ",this::signOut);
+ });
+}
+private void onlineWorkMenu(org.json.JSONObject state){
+ if(onlineSession==null)return;
+ screen();TextView title=label("หน้าทำงาน");if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
+ if(state.optLong("revision")==0)add(root,"เริ่มฟาร์ม",()->onlineWorkCommand("start",-1));
+ else{
+  add(root,"ซื้อเมล็ด 3 บาท",()->onlineWorkCommand("buy_seed",-1));add(root,"ขายผลผลิต",()->onlineWorkCommand("sell_crop",-1));
+  org.json.JSONArray plotsOnline=state.optJSONArray("plots");
+  if(plotsOnline!=null)for(int i=0;i<plotsOnline.length();i++){final int plot=i;boolean planted=plotsOnline.optLong(i)>0;add(root,(planted?"เก็บเกี่ยวแปลง ":"ปลูกแปลง ")+(i+1),()->onlineWorkCommand(planted?"harvest":"plant",plot));}
+ }
+ add(root,"กลับหน้าฟาร์ม",this::openOnlineFarm);
+}
+private void onlineWorkCommand(String action,int plot){
+ final String session=onlineSession;if(session==null||onlineBusy)return;
+ runOnline(()->onlineRpc("farm_work_v19",new org.json.JSONObject().put("p_session",session).put("p_action",action).put("p_plot",plot)),result->{
+  if(!session.equals(onlineSession))return;
+  if(result instanceof org.json.JSONObject){org.json.JSONObject response=(org.json.JSONObject)result;org.json.JSONObject state=response.optJSONObject("state");if("ok".equals(response.optString("status"))&&state!=null){onlineWorkMenu(state);return;}if("signed_out".equals(response.optString("status"))){signOut();return;}}
+  new BlackDialogBuilder(this).setTitle("ยังทำงานนี้ไม่ได้").setMessage("ตรวจเมล็ด ยอดเงิน หรือเวลาเก็บเกี่ยว แล้วลองใหม่").setPositiveButton("ปิด",this::playDialogClose).show();
  });
 }
 private void onlineAccountV19(){
