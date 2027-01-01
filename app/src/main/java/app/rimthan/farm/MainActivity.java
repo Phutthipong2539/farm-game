@@ -104,8 +104,8 @@ private void openAfterSunrise(){
 private static final class BlackDialogBuilder extends android.app.AlertDialog.Builder { BlackDialogBuilder(android.content.Context context){super(context,android.R.style.Theme_Material_Dialog_Alert);} @Override public android.app.AlertDialog create(){android.app.AlertDialog dialog=super.create();android.view.Window w=dialog.getWindow();if(w!=null)w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));return dialog;} }
 void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(0xff000000);root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(0xff000000);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm&&section!=4)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setTextColor(0xffffffff);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setFilterTouchesWhenObscured(true);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(darkFarm()?0xff425744:0xffd7dfc1));b.setTextColor(darkFarm()?0xfff8f3e6:0xff203624);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("phone-tap.wav");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
 String hash(String code,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(code.toCharArray(),salt,210000,256);try{return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),2);}finally{spec.clearPassword();}}
-LinearLayout keypad; boolean pinStage, newUser; Button input; TextView loginError;
-void login(){phone="";pin="";pinStage=false;keypad=null;inFarm=false;screen();
+TextView loginError;
+void login(){phone="";pin="";inFarm=false;screen();
  add(root,"เข้าสู่ระบบ",()->onlineLoginForm(false));
  add(root,"สมัครสมาชิก",()->onlineLoginForm(true));
 }
@@ -314,52 +314,6 @@ private void onlineGrant(){
 }
 
 void signOut(){clearOnline();p.edit().remove("signed_in").commit();login();}
-void showLoginStep(boolean pass){
-// Protect the PIN screen from ordinary capture; this is not memory-dump protection.
-getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
-if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}inFarm=false;releaseAmbience();stats=null;pinStage=pass;newUser=!p.contains("key");
-LinearLayout frame=new LinearLayout(this);frame.setOrientation(LinearLayout.VERTICAL);
-ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(20,20,20,20);scroll.addView(root);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-TextView title=label("Sunrise Valley Farm");brand(title);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
-TextView step=label(pass?(newUser?"ตั้งรหัสผ่าน 6 หลัก":"ใส่รหัสผ่าน 6 หลัก"):(newUser?"สมัครด้วยเบอร์โทร 10 หลัก":"เข้าสู่เกมด้วยเบอร์โทร 10 หลัก"));if(Build.VERSION.SDK_INT>=28)step.setAccessibilityHeading(true);
-input=add(root,"",()->{keypad.setVisibility(View.VISIBLE);inputLabel();});
-loginError=label("");loginError.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);showLoginHold();
-if(p.getLong("local_login_hold",0L)>System.currentTimeMillis())add(root,"อนุมัติปลดล็อกในเครื่อง",this::requestDeviceUnlock);
-if(p.getBoolean("local_quarantine",false))add(root,"ดูสถานะการกักกัน",()->incidentPanel(true));
-if(pass){add(root,newUser?"สมัครและเข้าเกม":"เข้าสู่เกม",this::submitLogin);add(root,"กลับไปแก้เบอร์โทร",()->{pin="";showLoginStep(false);});}
-keypad=new LinearLayout(this);keypad.setOrientation(LinearLayout.VERTICAL);keypad.setPadding(12,4,12,8);keypad.setBackgroundColor(0xff000000);
-for(int i=0;i<12;i+=3){LinearLayout rr=new LinearLayout(this);rr.setOrientation(LinearLayout.HORIZONTAL);keypad.addView(rr,new LinearLayout.LayoutParams(-1,-2));for(int j=i;j<i+3;j++){final String d=j<9?""+(j+1):j==9?"ลบ":j==10?"0":"ซ่อนแป้น";Button key=add(rr,d,()->loginDigit(d));key.setMinHeight(dp(64));key.setTextSize(j<9||j==10?25:16);key.setTextColor(0xffffffff);key.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff272727));}}
-frame.addView(keypad,new LinearLayout.LayoutParams(-1,-2));keypad.setVisibility(View.GONE);setContentView(frame);inputLabel();
-if(pass){step.setFocusableInTouchMode(true);step.requestFocus();step.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED);}
-}
-void inputLabel(){String display=pinStage?(pin.isEmpty()?"แตะเพื่อใส่รหัสผ่าน":"••••••".substring(0,pin.length())):(phone.isEmpty()?"แตะเพื่อใส่เบอร์โทร":phone);input.setText(display);input.setContentDescription(pinStage?"ช่องรหัสผ่าน กรอก "+pin.length()+" จาก 6 หลัก แตะเพื่อเปิดแป้นตัวเลข":"ช่องเบอร์โทร "+(phone.isEmpty()?"ยังไม่กรอก":phone)+" แตะเพื่อเปิดแป้นตัวเลข");}
-boolean showLoginHold(){long left=p.getLong("local_login_hold",0L)-System.currentTimeMillis();if(left<=0)return false;loginError.setText("รหัสถูกล็อกอีก "+((left+999)/1000)+" วินาที กรุณาส่งข้อความหาแอดมินทันทีเพื่อขอปลดล็อก โดยไม่ส่งรหัสผ่าน");return true;}
-// Future admin approval must be authenticated externally; offline mode never clears the hold on request.
-static final int LOCAL_UNLOCK_AUTH=4122;
-long pendingUnlockUntil;
-void requestDeviceUnlock(){
- long until=p.getLong("local_login_hold",0L);
- if(until<=System.currentTimeMillis()){showLoginStep(pinStage);return;}
- if(pendingUnlockUntil!=0||p.getBoolean("local_quarantine",false))return;
- android.app.KeyguardManager guard=(android.app.KeyguardManager)getSystemService(KEYGUARD_SERVICE);
- android.content.Intent prompt=guard!=null&&guard.isDeviceSecure()?guard.createConfirmDeviceCredentialIntent("อนุมัติปลดล็อกในเครื่อง","ยืนยันการล็อกหน้าจอ Android เพื่อยกเลิกการพักรหัสครั้งนี้"):null;
- if(prompt==null){loginError.append(" · ต้องรอครบเวลา หากเครื่องไม่มีการล็อกหน้าจอ");fx("phone-tap.wav");return;}
- pendingUnlockUntil=until;
- try{startActivityForResult(prompt,LOCAL_UNLOCK_AUTH);}catch(android.content.ActivityNotFoundException ex){pendingUnlockUntil=0;loginError.append(" · เปิดการยืนยันไม่ได้");fx("phone-tap.wav");}
-}
-void applyDeviceUnlock(int result){
- long until=pendingUnlockUntil;pendingUnlockUntil=0;
- if(result!=RESULT_OK||inFarm||p.getBoolean("local_quarantine",false)||until<=System.currentTimeMillis()||p.getLong("local_login_hold",0L)!=until){if(!inFarm){showLoginStep(pinStage);fx("phone-tap.wav");}return;}
- if(!p.edit().remove("local_login_hold").remove("local_login_failures").commit()){loginError.append(" · บันทึกการปลดล็อกไม่ได้");fx("phone-tap.wav");return;}
- logIncident("LOCAL_LOCK_DEVICE_APPROVED","local_login","device_credential");pin="";showLoginStep(pinStage);loginError.setText("ยกเลิกการพักรหัสแล้ว กรุณากรอกรหัสเกมเพื่อเข้าสู่ระบบ");fx("phone-tap.wav");
-}
-void loginDigit(String d){if(showLoginHold())return;if(d.equals("ซ่อนแป้น")){keypad.setVisibility(View.GONE);input.requestFocus();return;}loginError.setText("");if(pinStage){pin=edit(pin,d,6);}else{phone=edit(phone,d,10);if(phone.length()==10&&!d.equals("ลบ")){showLoginStep(true);return;}}inputLabel();}
-void submitLogin(){if(showLoginHold())return;if(phone.length()!=10||pin.length()!=6){loginError.setText("กรุณาใส่รหัสตัวเลขให้ครบ 6 หลัก");fx("phone-tap.wav");return;}
-try{android.content.SharedPreferences.Editor out=p.edit();if(newUser){byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);out.putBoolean("starter_pending",true).putInt("money",0).putString("phone",phone).putString("salt",Base64.encodeToString(salt,2)).putString("key",hash(pin,salt));}
-else if(!phone.equals(p.getString("phone",""))||!MessageDigest.isEqual(hash(pin,Base64.decode(p.getString("salt",""),2)).getBytes(java.nio.charset.StandardCharsets.UTF_8),p.getString("key","").getBytes(java.nio.charset.StandardCharsets.UTF_8))){pin="";inputLabel();localAuthDenied();return;}
-if(!out.remove("local_login_failures").remove("local_login_hold").putBoolean("signed_in",true).commit()){loginError.setText("บันทึกการเข้าสู่ระบบไม่ได้");playFarmFeedbackCue();return;}pin="";phone="";if(p.getBoolean("local_quarantine",false)){p.edit().remove("signed_in").commit();restoreIncidentCheckpoint();return;}farm();}
-catch(Exception ex){loginError.setText("เข้าเกมไม่ได้");fx("phone-tap.wav");}finally{pin="";if(!inFarm&&input!=null)inputLabel();}}
-String edit(String s,String d,int max){return d.equals("ลบ")?s.substring(0,Math.max(0,s.length()-1)):s.length()<max?s+d:s;}
 final String[] categories={"ผัก","ผลไม้","ดอกไม้","สมุนไพร"};
 final String[] plants={"ข้าวโพด","คะน้า","ผักบุ้ง","กวางตุ้ง","ผักกาดขาว","ผักกาดหอม","บรอกโคลี","กะหล่ำปลี","กะหล่ำดอก","แครอต","หัวไชเท้า","บีตรูต","แตงกวา","บวบ","ฟักทอง","มะเขือเปราะ","มะเขือยาว","พริกหวาน","มะเขือเทศ","ถั่วฝักยาว","ถั่วลันเตา","กระเจี๊ยบเขียว","หน่อไม้ฝรั่ง","ปวยเล้ง","ขึ้นฉ่าย","แตงโม","แคนตาลูป","มะละกอ","กล้วยน้ำว้า","สับปะรด","มะม่วง","ชมพู่","ฝรั่ง","ส้มเขียวหวาน","ส้มโอ","มะนาว","แก้วมังกร","เสาวรส","ทับทิม","หม่อน","สตรอว์เบอร์รี","บลูเบอร์รี","ราสป์เบอร์รี","องุ่น","ลิ้นจี่","ลำไย","เงาะ","มังคุด","ลองกอง","มะเฟือง","ดาวเรือง","ทานตะวัน","บานชื่น","คอสมอส","บานไม่รู้โรย","หงอนไก่","แพงพวย","บานเย็น","พุด","มะลิ","กุหลาบ","ดาวกระจายเหลือง","เบญจมาศ","พิทูเนีย","เวอร์บีนา","เดซี่","คาร์เนชัน","แอสเตอร์","ลิลลี่","ทิวลิป","ไอริส","ไฮเดรนเยีย","กล้วยไม้","บัว","อัญชัน","กะเพรา","โหระพา","แมงลัก","สะระแหน่","ตะไคร้","ข่า","ขิง","ขมิ้น","กระชาย","ฟ้าทะลายโจร","บัวบก","ว่านหางจระเข้","เตยหอม","ใบมะกรูด","โรสแมรี","ไทม์","ออริกาโน","เสจ","ดิลล์","ผักชี","ผักชีฝรั่ง","ยี่หร่า","เลมอนบาล์ม","คาโมมายล์","ลาเวนเดอร์"};
 final int[] stock=new int[plants.length], goods=new int[plants.length], growing=new int[9];
@@ -543,7 +497,7 @@ void claimGoal(boolean festival){if(festival?(!festOpen||festCount<FEST_TARGET[f
 void vol(float delta){volume=Math.max(0f,Math.min(1f,volume+delta));p.edit().putFloat("volume",volume).apply();notice("ระดับเสียงเกม "+Math.round(volume*100)+" เปอร์เซ็นต์");}
 String plotLabel(int i){return plotBaseLabel(i)+(i<owned&&plots[i]>0?(p.getBoolean("leaf_scorch_"+i,false)?" · ใบไหม้":"")+(p.getBoolean("branch_damage_"+i,false)?" · กิ่งหัก":""):"");}
 String plotBaseLabel(int i){if(i>=owned)return "แปลง "+(i+1)+" แถว 3 ช่อง "+(1+i%3)+" ซื้อ "+plotCost(i)+" บาทในเกม ต้องเลเวล "+plotLevel(i)+(i>owned?" และต้องซื้อแปลงก่อนหน้า":"");return "แปลง "+(i+1)+" แถว "+(1+i/3)+" ช่อง "+(1+i%3)+(i==pos?" เลือกอยู่":"")+(plots[i]==0?"":" "+plants[growing[i]])+" "+(plots[i]==0?soilLabel(i):plots[i]==1?"รอน้ำ":ready(i)?"เก็บได้":"กำลังโต")+(fertilized[i]?" ใส่ปุ๋ยแล้ว":"")+threatLabel(i);}
-@Override public void onBackPressed(){if(inFarm&&section!=0){navBack();}else if(!inFarm&&keypad!=null&&keypad.getVisibility()==View.VISIBLE){fx("phone-tap.wav");keypad.setVisibility(View.GONE);}else if(!inFarm&&pinStage){fx("phone-tap.wav");pin="";showLoginStep(false);}else super.onBackPressed();}
+@Override public void onBackPressed(){if(inFarm&&section!=0)navBack();else super.onBackPressed();}
 int fertilizer;
 TextView incident;
 final java.util.Random farmRandom=new java.util.Random();
@@ -571,7 +525,7 @@ void refreshTractorSound(){
  Integer id=sample.get(tillPlot!=-1?"tractor-plow.mp3":"tractor-engine.wav");
  float v=soundLevel(tillPlot!=-1?"tractor-plow.mp3":"tractor-engine.wav");if(tractorOn&&id!=null&&v>0)tractorStream=audio.play(id,v,v,1,-1,1f);
 }
-@Override protected void onPause(){if(!inFarm&&!pin.isEmpty()){pin="";if(input!=null)inputLabel();}eyeStarted=0;if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}super.onPause();}
+@Override protected void onPause(){pin="";eyeStarted=0;if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}super.onPause();}
 @Override protected void onResume(){super.onResume();eyeStarted=android.os.SystemClock.elapsedRealtime();if(inFarm)refreshTractorSound();}
 static final String[] SOIL_LABEL={"พร้อมปลูก","ต้องไถพรวนดิน","ต้องไถยกร่อง","ต้องปล่อยน้ำเข้าแปลง"};
 boolean canPlant(int i){return !autoTilling&&i>=0&&i<owned&&plots[i]==0&&soil[i]==0;}
@@ -843,20 +797,6 @@ void logIncident(String code,String area,String method){
  store.edit().putString("event_"+seq,row.toString()).putLong("last_id",seq).commit();
  }catch(org.json.JSONException ignored){}
 }
-void notifyLocalAdminLock(){
- long until=p.getLong("local_login_hold",0L);
- incidentStore().edit().putLong("admin_lock_notice_until",until).apply();
- OnlineAdminGateway.OFFLINE.relayLockNotice("local-lock-"+until,until);
- // Future authenticated transport may relay this local notice; none is configured offline.
- for(int bell=0;bell<3;bell++)h.postDelayed(()->fx("tractor-done.ogg"),bell*1000L);
-}
-void localAuthDenied(){
- int failures=p.getInt("local_login_failures",0)+1;boolean hold=failures>=5;
- android.content.SharedPreferences.Editor edit=p.edit().putInt("local_login_failures",hold?0:failures);
- if(hold)edit.putLong("local_login_hold",System.currentTimeMillis()+120000L).remove("signed_in");if(!edit.commit()){loginError.setText("บันทึกสถานะการล็อกไม่ได้");return;}
- logIncident(hold?"LOCAL_LOGIN_PAUSED":"LOCAL_LOGIN_REJECTED","local_login","invalid_entry");
- pin="";inputLabel();if(hold){showLoginStep(pinStage);notifyLocalAdminLock();}else{loginError.setText("เบอร์โทรหรือรหัสไม่ถูกต้อง");fx("phone-tap.wav");}
-}
 String localStateProblem(java.util.Map<String,?> state){
  for(String k:new String[]{"money","seeds","crop","player_xp","owned_plots"}){Object v=state.get(k);if(v!=null&&(!(v instanceof Integer)||(Integer)v<0||k.equals("owned_plots")&&((Integer)v<6||(Integer)v>9)))return k;}
  for(int i=0;i<9;i++){Object v=state.get("plot"+i),kind=state.get("growing_"+i);if(v!=null&&(!(v instanceof Long)||(Long)v<0))return "plot"+i;if(kind!=null&&(!(kind instanceof Integer)||(Integer)kind<0||(Integer)kind>=plants.length))return "growing_"+i;}
@@ -981,7 +921,7 @@ void authorizeLocalCredit(long satang,String account){
  try{startActivityForResult(prompt,LOCAL_CREDIT_AUTH);}catch(android.content.ActivityNotFoundException ex){pendingCreditAccount=null;pendingCreditSatang=0;notice("เปิดการยืนยัน Android ไม่ได้");}
 }
 @Override protected void onActivityResult(int request,int result,android.content.Intent data){
- super.onActivityResult(request,result,data);if(request==LOCAL_UNLOCK_AUTH){applyDeviceUnlock(result);return;}if(request!=LOCAL_CREDIT_AUTH)return;
+ super.onActivityResult(request,result,data);if(request!=LOCAL_CREDIT_AUTH)return;
  long grant=pendingCreditSatang;String account=pendingCreditAccount;pendingCreditSatang=0;pendingCreditAccount=null;
  if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false))return;
  if(result!=RESULT_OK||grant<=0||account==null||!account.equals(p.getString("phone",""))){notice("ไม่ได้อนุมัติเครดิต");return;}
@@ -1013,7 +953,7 @@ void applyIncidentCheckpoint(){
  String issue=localStateProblem(values);if(!issue.isEmpty()||!assetIntegrityIssue().isEmpty()){logIncident("RESTORE_CHECK_FAILED","base_farm","validation");incidentStatus("จุดกู้คืนหรือไฟล์เสียงไม่ผ่านการตรวจ");return;}
  android.content.SharedPreferences.Editor edit=p.edit();for(String k:p.getAll().keySet())if(checkpointKey(k))edit.remove(k);
  for(java.util.Map.Entry<String,Object> row:values.entrySet()){String k=row.getKey();Object v=row.getValue();if(v instanceof Integer)edit.putInt(k,(Integer)v);else if(v instanceof Long)edit.putLong(k,(Long)v);else if(v instanceof Boolean)edit.putBoolean(k,(Boolean)v);else if(v instanceof String)edit.putString(k,(String)v);else throw new org.json.JSONException("unsupported type");}
- if(!edit.remove("local_quarantine").remove("signed_in").commit()){incidentStatus("บันทึกการกู้คืนไม่สำเร็จ");return;}logIncident("CHECKPOINT_RESTORED","base_farm","verified_types_and_assets");playFarmFeedbackCue();inFarm=false;login();loginError.setText("กู้ข้อมูลพื้นฐานแล้ว กรุณาเข้าสู่ระบบใหม่");
+ if(!edit.remove("local_quarantine").remove("signed_in").commit()){incidentStatus("บันทึกการกู้คืนไม่สำเร็จ");return;}logIncident("CHECKPOINT_RESTORED","base_farm","verified_types_and_assets");playFarmFeedbackCue();inFarm=false;login();Toast.makeText(this,"กู้ข้อมูลพื้นฐานแล้ว กรุณาเข้าสู่ระบบใหม่",Toast.LENGTH_LONG).show();
  }catch(org.json.JSONException ex){logIncident("RESTORE_CHECK_FAILED","base_farm","invalid_snapshot");incidentStatus("อ่านจุดกู้คืนไม่ได้");}
 }
 void incidentStatus(String message){if(inFarm&&feedback!=null)notice(message);else if(loginError!=null){playFarmFeedbackCue();loginError.setText(message);}}
