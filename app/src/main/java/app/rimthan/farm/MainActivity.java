@@ -78,7 +78,17 @@ public void onCreate(Bundle b){setTheme(android.R.style.Theme_Material_NoActionB
  mark.animate().alpha(1f).setDuration(2200).start();
  playWelcomeOnce();
 }
-private void openAfterSunrise(){if(sunriseStarted||isFinishing()||isDestroyed())return;sunriseStarted=true;if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();restoreOnline();h.post(tick);} protected void onDestroy(){pin="";if(welcomePlayer!=null){welcomePlayer.release();welcomePlayer=null;}h.removeCallbacksAndMessages(null);if(audio!=null)audio.release();super.onDestroy();}
+private void openAfterSunrise(){
+ if(sunriseStarted||isFinishing()||isDestroyed())return;
+ sunriseStarted=true;
+ View cover=findViewById(android.R.id.content);
+ cover.animate().alpha(0f).setDuration(240).withEndAction(()->{
+  if(isFinishing()||isDestroyed())return;
+  if(p.contains("key")&&p.getBoolean("signed_in",false))farm();else login();
+  restoreOnline();h.post(tick);
+  cover.animate().alpha(1f).setDuration(320).start();
+ }).start();
+} protected void onDestroy(){pin="";if(welcomePlayer!=null){welcomePlayer.release();welcomePlayer=null;}h.removeCallbacksAndMessages(null);if(audio!=null)audio.release();super.onDestroy();}
 private static final class BlackDialogBuilder extends android.app.AlertDialog.Builder { BlackDialogBuilder(android.content.Context context){super(context,android.R.style.Theme_Material_Dialog_Alert);} @Override public android.app.AlertDialog create(){android.app.AlertDialog dialog=super.create();android.view.Window w=dialog.getWindow();if(w!=null)w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));return dialog;} }
 void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(0xff000000);root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(0xff000000);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setTextColor(0xffffffff);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setFilterTouchesWhenObscured(true);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(darkFarm()?0xff425744:0xffd7dfc1));b.setTextColor(darkFarm()?0xfff8f3e6:0xff203624);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("phone-tap.wav");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
 String hash(String code,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(code.toCharArray(),salt,210000,256);try{return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),2);}finally{spec.clearPassword();}}
