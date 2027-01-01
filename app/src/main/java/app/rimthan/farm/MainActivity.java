@@ -481,7 +481,7 @@ void takeItem(int i,int n){int k=i-plants.length;if(k<0){moveLots(i,n,false,null
 
 
 
-void updateOrderStatus(){if(orderStatus==null)return;StringBuilder text=new StringBuilder();if(order[0]<0){text.append("รอออเดอร์ใหม่ ").append(Math.max(0,(nextOrder-System.currentTimeMillis()+999)/1000)).append(" วินาที");}else{for(int n=0;n<3;n++)if(order[n]>=0)text.append(itemName(order[n])).append(" ต้องการ ").append(units[n]).append(" มี ").append(itemStock(order[n])).append(" ชิ้น\n");text.append("รางวัล ").append(orderCoins()).append(" บาทในเกม และ ").append(orderXp()).append(" XP");if(orderReady())text.append(" · พร้อมส่ง");}if(!text.toString().contentEquals(orderStatus.getText()))orderStatus.setText(text);}
+
 void marketStall(){label("แผงตลาด · ผลผลิตจากแปลง สัตว์ และอาคารแปรรูป");boolean any=false;for(int i=0;i<itemCount();i++){final int id=i;if(itemStock(i)<=0)continue;any=true;add(root,"ขาย"+itemName(i)+" หนึ่งชิ้น "+itemPrice(i)+" บาทในเกม · มี "+itemStock(i),()->{int price=itemPrice(id);if(itemStock(id)<=0){page(3);notice("ไม่มี"+itemName(id)+"ให้ขายแล้ว");return;}if(money>Integer.MAX_VALUE-price){notice("บาทในเกมเต็ม");return;}takeItem(id,1);farmMoney((price));if(id<plants.length)earn(5);save();page(3);fx("sell.ogg");notice("ขาย"+itemName(id)+"แล้ว");});}if(!any)label("ยังไม่มีสินค้าให้ขาย");add(root,"กลับลานค้าขาย",()->page(11));}
 
 void loadFactories(){for(int i=0;i<3;i++){factoryOwned[i]=p.getBoolean("factory_owned_"+i,false);factoryDue[i]=p.getLong("factory_due_"+i,0);processed[i]=p.getInt("processed_"+i,0);}}
