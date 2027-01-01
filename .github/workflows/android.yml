@@ -4,11 +4,15 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      publish_update_019:
+        description: Publish verified 0.19 to the existing in-game updater channel
+        type: boolean
+        default: false
       sign_release:
         type: boolean
         default: false
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: farm-android-${{ github.ref }}
   cancel-in-progress: false
@@ -17,6 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.publish_update_019 && 'e5d708a19dd54d48fbaef29f9b50850981a8b45b' || github.sha }}
+      - name: Validate updater dispatch
+        if: inputs.publish_update_019
+        run: test "${{ inputs.sign_release }}" = true && test "$(git rev-parse HEAD)" = e5d708a19dd54d48fbaef29f9b50850981a8b45b
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,8 +49,8 @@ jobs:
               applicationId 'app.rimthan.farm'
               minSdk 26
               targetSdk 35
-              versionCode 14
-              versionName '0.14'
+              versionCode 19
+              versionName '0.19'
             }
             buildTypes {
               release {
@@ -100,8 +109,8 @@ jobs:
           trap 'rm -f "$jks"' EXIT
           printf '%s' "$FARM_KEYSTORE_B64" | base64 --decode > "$jks"
           apktool="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.13.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$apktool" verify --verbose --print-certs farm-game-0.13.apk > "$RUNNER_TEMP/farm-verify.txt"
+          "$apktool" sign --ks "$jks" --ks-key-alias farm --ks-pass env:FARM_STORE_PASSWORD --key-pass env:FARM_KEY_PASSWORD --out farm-game-0.19-dev.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$apktool" verify --verbose --print-certs farm-game-0.19-dev.apk > "$RUNNER_TEMP/farm-verify.txt"
           actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/farm-verify.txt")
           expected=$(printf '%s' "$FARM_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$expected"
@@ -109,6 +118,38 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.sign_release
         uses: actions/upload-artifact@v4
         with:
-          name: farm-game-0.13-signed
-          path: farm-game-0.13.apk
+          name: farm-game-0.19-signed
+          path: farm-game-0.19-dev.apk
           if-no-files-found: error
+      - name: Verify compatibility and publish updater files
+        if: inputs.publish_update_019 && inputs.sign_release
+        run: |
+          set -euo pipefail
+          apk=farm-game-0.19-dev.apk
+          root=https://raw.githubusercontent.com/Phutthipong2539/farm-game/release
+          tool="$ANDROID_HOME/build-tools/35.0.0"
+          test "$(stat -c %s "$apk")" -le 67108864
+          "$tool/aapt" dump badging "$apk" | grep -q "package: name='app.rimthan.farm' versionCode='19' versionName='0.19'"
+          curl -fsS --max-time 120 "$root/farm-game-0.18-dev.apk" -o "$RUNNER_TEMP/farm-previous.apk"
+          signer() { "$tool/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
+          old=$(signer "$RUNNER_TEMP/farm-previous.apk")
+          new=$(signer "$apk")
+          test -n "$old" && test "$old" = "$new"
+          export APK_SHA=$(sha256sum "$apk" | cut -d ' ' -f1)
+          git fetch origin refs/heads/release
+          git worktree add --detach "$RUNNER_TEMP/farm-update" FETCH_HEAD
+          cd "$RUNNER_TEMP/farm-update"
+          jq -e '.versionCode == 18' version.json >/dev/null
+          cp "$GITHUB_WORKSPACE/$apk" "$apk"
+          jq -nc --arg name "$apk" --arg sha "$APK_SHA" '{versionCode:19,versionName:"0.19",apk:$name,sha256:$sha}' > version.json
+          git add -- "$apk" version.json
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Update in-game channel to 0.19'
+          git push origin HEAD:refs/heads/release
+          git rev-parse HEAD > "$RUNNER_TEMP/farm-update-commit"
+          curl -fsS --retry 5 --retry-all-errors "$root/$apk" -o "$RUNNER_TEMP/farm-update-check.apk"
+          cmp "$apk" "$RUNNER_TEMP/farm-update-check.apk"
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS "$root/version.json" -o "$RUNNER_TEMP/farm-update-check.json" && cmp -s version.json "$RUNNER_TEMP/farm-update-check.json"; then exit 0; fi
+            sleep 10
+          done
+          exit 1
