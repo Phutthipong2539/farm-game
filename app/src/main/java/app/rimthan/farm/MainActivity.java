@@ -236,6 +236,34 @@ private void openOnlineFarm(){
   org.json.JSONArray savedPlots=state.optJSONArray("plots");label("แปลงในเซฟ: "+(savedPlots==null?0:savedPlots.length()));
   add(root,"หน้าทำงาน",()->onlineWorkMenu(state));
   add(root,"บัญชีส่วนตัว",this::onlineAccountV19);add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"ออกจากระบบ",this::signOut);
+  final LinearLayout landing=root;
+  runOnline(()->onlineRpc("farm_shop_can_edit_v19",new org.json.JSONObject().put("p_session",session)),allowed->{
+   if(session.equals(onlineSession)&&root==landing&&Boolean.TRUE.equals(allowed))add(landing,"เมนูแอดมิน",this::onlinePriceAdminV19);
+  });
+ });
+}
+private void onlinePriceAdminV19(){
+ final String session=onlineSession;if(session==null||onlineBusy)return;
+ runOnline(()->onlineRpc("farm_shop_prices_v19",new org.json.JSONObject().put("p_session",session)),value->{
+  if(!session.equals(onlineSession))return;
+  if(!(value instanceof org.json.JSONObject)){shopNoticeV19("ยังโหลดราคาไม่ได้");return;}
+  org.json.JSONObject prices=(org.json.JSONObject)value;
+  screen();label("แอดมิน · แก้ราคาสินค้า (บาท)");add(root,"กลับหน้าฟาร์ม",this::openOnlineFarm);
+  String category="";
+  for(FarmCatalogV19.Item item:FarmCatalogV19.ITEMS){
+   if(!category.equals(item.category)){category=item.category;label(category);}
+   label(item.name+" · บาท / "+item.unit);
+   EditText price=new EditText(this);price.setSingleLine(true);price.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+   price.setContentDescription("ราคา "+item.name+" เป็นบาท");if(prices.has(item.id))price.setText(prices.optString(item.id));root.addView(price);
+   add(root,"บันทึกราคา "+item.name,()->{
+    if(!session.equals(onlineSession)||onlineBusy)return;
+    int baht;try{baht=Integer.parseInt(price.getText().toString().trim());if(baht<0)throw new NumberFormatException();}
+    catch(NumberFormatException invalid){price.setError("กรอกจำนวนเงินบาทเต็มที่ไม่ติดลบ");return;}
+    runOnline(()->onlineRpc("farm_shop_set_price_v19",new org.json.JSONObject().put("p_session",session).put("p_id",item.id).put("p_baht",baht)),saved->{
+     if(session.equals(onlineSession))shopNoticeV19(Boolean.TRUE.equals(saved)?"บันทึกราคาแล้ว ร้านจะใช้ราคาใหม่":"บันทึกไม่สำเร็จหรือบัญชีนี้ไม่มีสิทธิ์");
+    });
+   });
+  }
  });
 }
 private void openOnlineShopV19(){
