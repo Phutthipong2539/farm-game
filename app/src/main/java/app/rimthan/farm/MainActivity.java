@@ -12,7 +12,7 @@ public class MainActivity extends FarmSound{
  }
  return super.dispatchTouchEvent(event);
 }
-@Override boolean farmPlaying(){return inFarm;}
+@Override boolean farmPlaying(){return inFarm&&p!=null&&p.getBoolean("signed_in",false)&&!p.getBoolean("local_quarantine",false);}
 TextView farmClock, progress;
 int xp, owned;
 int level(){return 1+xp/25;}
@@ -218,7 +218,7 @@ void signOut(){clearOnline();p.edit().remove("signed_in").commit();login();}
 void showLoginStep(boolean pass){
 // Protect the PIN screen from ordinary capture; this is not memory-dump protection.
 getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
-if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}inFarm=false;stats=null;pinStage=pass;newUser=!p.contains("key");
+if(tractorStream!=0){audio.stop(tractorStream);tractorStream=0;}inFarm=false;releaseAmbience();stats=null;pinStage=pass;newUser=!p.contains("key");
 LinearLayout frame=new LinearLayout(this);frame.setOrientation(LinearLayout.VERTICAL);
 ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(20,20,20,20);scroll.addView(root);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 TextView title=label("Sunrise Valley Farm");brand(title);if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
@@ -812,60 +812,58 @@ void creditDraftAmount(String scope,int audience){
    .setNegativeButton("ยกเลิก",this::playDialogClose).show();
  });});form.show();
 }
-static final int ADMIN_SETUP=4122;
-SharedPreferences adminStore(){return getSharedPreferences("farm_local_admin",MODE_PRIVATE);}
-boolean adminConfigured(){return adminStore().contains("verifier");}
+private long adminPinRetryAfter;
+private boolean canConfirmAdmin(){return inFarm&&p.getBoolean("signed_in",false)&&!p.getBoolean("local_quarantine",false);}
 void localAdminMenu(){
- if(!adminConfigured()){resetLocalAdminPassword();return;}
- new BlackDialogBuilder(this).setTitle("แอดมินในเครื่อง").setItems(new String[]{"ตั้งรหัสแอดมินใหม่ (ไม่ต้องใช้รหัสเดิม)","อนุมัติเงินตั้งต้น "+START+" บาท","เหตุการณ์ความปลอดภัย","เครดิตเงินบาทในเครื่อง"},(d,i)->{
-  if(i==0)resetLocalAdminPassword();else if(i==1)adminPassword(false,this::approveStarter);else if(i==2)adminPassword(false,()->incidentPanel(false));else adminPassword(false,this::creditDraftPanel);
- }).setNegativeButton("ปิด",this::playDialogClose).show();
+ new BlackDialogBuilder(this).setTitle("เมนูแอดมิน · ใช้รหัสเข้าเกม")
+  .setItems(new String[]{"อนุมัติเงินตั้งต้น "+START+" บาท","เหตุการณ์ความปลอดภัย","เครดิตเงินบาทในเครื่อง"},(d,i)->{
+   if(i==0)confirmAdminWithPlayerPin(this::approveStarter);
+   else if(i==1)confirmAdminWithPlayerPin(()->incidentPanel(false));
+   else if(i==2)confirmAdminWithPlayerPin(this::creditDraftPanel);
+  }).setNegativeButton("ปิด",this::playDialogClose).show();
 }
-void resetLocalAdminPassword(){
+private boolean matchesPlayerPin(String entered) throws Exception{
+ String expected=p.getString("key","");
+ return entered.matches("[0-9]{6}")&&!expected.isEmpty()&&MessageDigest.isEqual(
+  hash(entered,Base64.decode(p.getString("salt",""),2)).getBytes(java.nio.charset.StandardCharsets.UTF_8),
+  expected.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+}
+void confirmAdminWithPlayerPin(Runnable action){
+ if(!canConfirmAdmin())return;
  final String session=onlineSession;
- if(session==null||session.isEmpty()){notice("เข้าสู่ระบบออนไลน์ด้วยบัญชีแอดมินก่อนตั้งรหัสใหม่");return;}
- EditText field=new EditText(this);field.setSingleLine(true);field.setInputType(129);
- field.setHint("รหัสแอดมินใหม่ อย่างน้อย 10 ตัวอักษร");
- field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(128)});
- AlertDialog dialog=new BlackDialogBuilder(this).setTitle("ตั้งรหัสแอดมินใหม่").setView(field)
-  .setPositiveButton("ตรวจสิทธิ์และบันทึก",null).setNegativeButton("ยกเลิก",this::playDialogClose).create();
- dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-  if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false)){dialog.dismiss();return;}
-  if(!session.equals(onlineSession)){dialog.dismiss();return;}
-  String code=field.getText().toString();
-  if(code.codePointCount(0,code.length())<10||code.equals(pin)){field.setError("ใช้รหัสอย่างน้อย 10 ตัวอักษรและไม่ใช้รหัสเข้าเกม");return;}
-  if(onlineBusy){field.setError("กำลังติดต่อเซิร์ฟเวอร์ กรุณาลองอีกครั้ง");return;}
-  runOnline(()->onlineRpc("farm_admin_reset_allowed_v1",new org.json.JSONObject().put("p_session",session)),result->{
-   if(!dialog.isShowing()||!session.equals(onlineSession))return;
-   if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false)){dialog.dismiss();return;}
-   if(!Boolean.TRUE.equals(result)){field.setError(Boolean.FALSE.equals(result)?"บัญชีนี้ไม่มีสิทธิ์แอดมิน":"ตรวจสิทธิ์กับเซิร์ฟเวอร์ไม่ได้");return;}
+ if(session==null||session.isEmpty()){notice("เข้าสู่ระบบออนไลน์ด้วยบัญชีแอดมินก่อนใช้เมนูนี้");return;}
+ EditText field=new EditText(this);field.setSingleLine(true);
+ field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+ field.setHint("รหัสเข้าเกม 6 หลัก");
+ field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+ AlertDialog dialog=new BlackDialogBuilder(this).setTitle("ยืนยันสิทธิ์แอดมินด้วยรหัสเข้าเกม").setView(field)
+  .setPositiveButton("ยืนยันสิทธิ์แอดมิน",null).setNegativeButton("ยกเลิก",this::playDialogClose).create();
+ dialog.setOnShowListener(d->{
+  if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+  dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+   if(!canConfirmAdmin()||!session.equals(onlineSession)){dialog.dismiss();return;}
+   if(android.os.SystemClock.elapsedRealtime()<adminPinRetryAfter){field.setError("กรุณารอ 1 นาทีแล้วลองอีกครั้ง");return;}
+   String entered=field.getText().toString();
+   if(!entered.matches("[0-9]{6}")){field.setError("กรอกรหัสเข้าเกมเป็นตัวเลข 6 หลัก");return;}
    try{
-    SharedPreferences admin=adminStore();byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);
-    if(!admin.edit().putString("salt",Base64.encodeToString(salt,2)).putString("verifier",hash(code,salt)).remove("locked_until").commit()){field.setError("บันทึกไม่สำเร็จ");return;}
-    field.setText("");dialog.dismiss();notice("ตั้งรหัสแอดมินใหม่แล้ว");
-   }catch(Exception ex){field.setError("บันทึกรหัสแอดมินไม่ได้");}
+    if(!matchesPlayerPin(entered)){
+     adminPinRetryAfter=android.os.SystemClock.elapsedRealtime()+60000;
+     field.setText("");field.setError("รหัสเข้าเกมไม่ถูกต้อง");return;
+    }
+   }catch(Exception ignored){field.setError("ตรวจสอบรหัสเข้าเกมไม่ได้");return;}
+   if(onlineBusy){field.setError("กำลังติดต่อเซิร์ฟเวอร์ กรุณาลองอีกครั้ง");return;}
+   field.setText("");
+   runOnline(()->onlineRpc("farm_admin_reset_allowed_v1",new org.json.JSONObject().put("p_session",session)),result->{
+    if(!dialog.isShowing()||!canConfirmAdmin()||!session.equals(onlineSession))return;
+    if(!Boolean.TRUE.equals(result)){
+     field.setError(Boolean.FALSE.equals(result)?"ไม่มีสิทธิ์แอดมิน หรือเซสชันหมดอายุ กรุณาเข้าสู่ระบบออนไลน์ด้วยบัญชีเดิมอีกครั้ง":"ตรวจสิทธิ์กับเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่");return;
+    }
+    dialog.dismiss();action.run();
+   });
   });
- }));dialog.show();
+ });dialog.show();
 }
-void adminPassword(boolean setup,Runnable action){
- EditText field=new EditText(this);field.setSingleLine(true);field.setInputType(129);field.setHint("รหัสแอดมิน อย่างน้อย 10 ตัวอักษร");field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(128)});
- AlertDialog dialog=new BlackDialogBuilder(this).setTitle(setup?"สร้างรหัสบัญชีแอดมิน":"ยืนยันรหัสบัญชีแอดมิน").setView(field).setPositiveButton(setup?"สร้างบัญชีแอดมิน":"ยืนยันสิทธิ์แอดมิน",null).setNeutralButton("ลืมรหัส / ตั้งใหม่",(d,w)->resetLocalAdminPassword()).setNegativeButton("ยกเลิก",this::playDialogClose).create();
- dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-  if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false)){dialog.dismiss();return;}
-  SharedPreferences admin=adminStore();String code=field.getText().toString();
-  try{
-   if(setup){if(adminConfigured()||code.length()<10||code.equals(pin)){field.setError("ตั้งรหัสแอดมินอย่างน้อย 10 ตัวอักษร");return;}
-    byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);
-    if(!admin.edit().putString("salt",Base64.encodeToString(salt,2)).putString("verifier",hash(code,salt)).commit()){field.setError("บันทึกไม่สำเร็จ");return;}
-   }else{
-    if(System.currentTimeMillis()<admin.getLong("locked_until",0)){field.setError("กรุณารอ 1 นาทีหลังใส่รหัสผิด");return;}
-    String expected=admin.getString("verifier","");String actual=hash(code,Base64.decode(admin.getString("salt",""),2));
-    if(expected.isEmpty()||!MessageDigest.isEqual(expected.getBytes(java.nio.charset.StandardCharsets.UTF_8),actual.getBytes(java.nio.charset.StandardCharsets.UTF_8))){admin.edit().putLong("locked_until",System.currentTimeMillis()+60000).commit();field.setError("รหัสแอดมินไม่ถูกต้อง หากลืมให้เลือก ลืมรหัส / ตั้งใหม่");return;}
-   }
-   field.setText("");dialog.dismiss();if(setup)notice("สร้างบัญชีแอดมินแล้ว");else if(action!=null)action.run();
-  }catch(Exception e){field.setError("ยืนยันแอดมินไม่สำเร็จ");}
- }));dialog.show();
-}
+
 void approveStarter(){
  if(!p.getBoolean("starter_pending",false)||p.getBoolean("starter_approved",false)){notice("ไม่มีคำขอเงินตั้งต้นที่รออนุมัติ");return;}
  if(money>Integer.MAX_VALUE-START){notice("ยอดเงินบาทเต็ม");return;}
@@ -886,7 +884,7 @@ void authorizeLocalCredit(long satang,String account){
  try{startActivityForResult(prompt,LOCAL_CREDIT_AUTH);}catch(android.content.ActivityNotFoundException ex){pendingCreditAccount=null;pendingCreditSatang=0;notice("เปิดการยืนยัน Android ไม่ได้");}
 }
 @Override protected void onActivityResult(int request,int result,android.content.Intent data){
- super.onActivityResult(request,result,data);if(request==ADMIN_SETUP){if(result==RESULT_OK&&!adminConfigured()&&inFarm)adminPassword(true,null);return;}if(request==LOCAL_UNLOCK_AUTH){applyDeviceUnlock(result);return;}if(request!=LOCAL_CREDIT_AUTH)return;
+ super.onActivityResult(request,result,data);if(request==LOCAL_UNLOCK_AUTH){applyDeviceUnlock(result);return;}if(request!=LOCAL_CREDIT_AUTH)return;
  long grant=pendingCreditSatang;String account=pendingCreditAccount;pendingCreditSatang=0;pendingCreditAccount=null;
  if(!inFarm||!p.getBoolean("signed_in",false)||p.getBoolean("local_quarantine",false))return;
  if(result!=RESULT_OK||grant<=0||account==null||!account.equals(p.getString("phone",""))){notice("ไม่ได้อนุมัติเครดิต");return;}
