@@ -238,7 +238,7 @@ private long resumeRevisionV19=-1; private String resumeSessionV19, resumeLocati
   label("เมล็ด "+state.optInt("seeds")+" · ผลผลิต "+state.optInt("crop"));
   add(root,"กระเป๋าเงิน",()->new BlackDialogBuilder(this).setTitle("กระเป๋าเงิน").setMessage("เงิน "+state.optInt("money")+" บาท").setPositiveButton("ปิด",this::playDialogClose).show());
   org.json.JSONArray savedPlots=state.optJSONArray("plots");label("แปลงในเซฟ: "+(savedPlots==null?0:savedPlots.length()));
-  add(root,"แปลงปลูก",()->onlineWorkMenu(state));add(root,"คอกสัตว์",this::onlineAnimalsV19);add(root,"โกดังเก็บของ",()->inventoryHomeV20(true));add(root,"โรงเก็บเครื่องจักร",()->pendingMenuV20("โรงเก็บเครื่องจักร"));add(root,"รถไถ/พาหนะต่าง ๆ",()->pendingMenuV20("รถไถออนไลน์"));
+  add(root,"แปลงปลูก",()->onlineWorkMenu(state));add(root,"คอกสัตว์",this::onlineAnimalsV19);add(root,"โกดังเก็บของ",this::warehouseOnlineV20);add(root,"โรงเก็บเครื่องจักร",()->pendingMenuV20("โรงเก็บเครื่องจักร"));add(root,"รถไถ/พาหนะต่าง ๆ",()->pendingMenuV20("รถไถออนไลน์"));
   add(root,"บัญชีส่วนตัว",this::onlineAccountV19);add(root,"รับคำเชิญแอดมิน",this::onlineAcceptAdminInviteV20);add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"บันทึกและออกจากเกม",this::exitOnlineFarmV19);add(root,"ออกจากระบบ",this::signOut);
   final LinearLayout landing=root;
   runOnline(()->onlineRpc("farm_shop_can_edit_v19",new org.json.JSONObject().put("p_session",session)),allowed->{
@@ -592,6 +592,15 @@ private void showOnlineShopMenuV20(){
  add(root,"ซื้อเมล็ดพันธุ์",()->openOnlineShopV19(false));add(root,"ซื้อปุ๋ย",()->openOnlineShopV19(true));add(root,"ซื้อเครื่องมือ",()->pendingMenuV20("ซื้อเครื่องมือ"));add(root,"ซื้อสัตว์",this::onlineAnimalsV19);
  add(root,"ขายผลผลิต",()->new BlackDialogBuilder(this).setTitle("ขายผลผลิต").setMessage("ขายผลผลิตจากทุ่งนาด้วยระบบเดิมหรือไม่").setPositiveButton("ขายผลผลิต",(d,w)->onlineWorkCommand("sell_crop",-1)).setNegativeButton("ยกเลิก",null).show());
 }
+private void warehouseOnlineV20(){
+ withOnlineStateV20(state->inventoryDetailsV20("โกดังเก็บของ",4,state));
+}
+private void warehouseOfflineV20(){
+ new BlackDialogBuilder(this).setTitle("โกดังเก็บของ")
+  .setItems(new String[]{"ผลผลิตที่ยังไม่บรรจุกล่อง","คลังกล่องผลผลิต"},(dialog,which)->{
+   if(which==0)inventoryDetailsV20("ผลผลิตในโกดัง",4,null);else packPanel();
+  }).setNegativeButton("ปิด",null).show();
+}
 private void inventoryHomeV20(boolean online){
  if(online){onlineDockV20=1;screen();}label("กระเป๋า");String[] labels={"เมล็ดพันธุ์","ปุ๋ย","เครื่องมือ","วัสดุสิ้นเปลือง","ผลผลิต"};
  for(int i=0;i<labels.length;i++){final int kind=i;String title=labels[i];add(root,title,()->{
@@ -741,7 +750,7 @@ private void pendingMenuV20(String title){new BlackDialogBuilder(this).setTitle(
 private void farmHomeV20(){
  label("หน้าฟาร์ม");
  Board preview=new Board(this);preview.setContentDescription("ภาพรวมแปลงปลูก");root.addView(preview,new LinearLayout.LayoutParams(-1,dp(190)));preview.setOnClickListener(v->page(2));
- add(root,"แปลงปลูก",()->page(2));add(root,"คอกสัตว์",()->page(9));add(root,"โกดังเก็บของ",this::packPanel);add(root,"โรงเก็บเครื่องจักร",()->pendingMenuV20("โรงเก็บเครื่องจักร"));add(root,"รถไถ/พาหนะต่าง ๆ",this::tractorMenu);
+ add(root,"แปลงปลูก",()->page(2));add(root,"คอกสัตว์",()->page(9));add(root,"โกดังเก็บของ",this::warehouseOfflineV20);add(root,"โรงเก็บเครื่องจักร",()->pendingMenuV20("โรงเก็บเครื่องจักร"));add(root,"รถไถ/พาหนะต่าง ๆ",this::tractorMenu);
 }
 private void mapHomeV20(){
  label("แผนที่ · เลือกจุดหมาย");for(int i=0;i<AREA_NAMES.length;i++){final int area=i;add(root,AREA_NAMES[i],()->walkArea(area));}
