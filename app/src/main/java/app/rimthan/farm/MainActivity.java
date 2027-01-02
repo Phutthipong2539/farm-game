@@ -12,7 +12,7 @@ public class MainActivity extends FarmSound{
  }
  return super.dispatchTouchEvent(event);
 }
-@Override boolean farmPlaying(){return inFarm&&p!=null&&p.getBoolean("signed_in",false)&&!p.getBoolean("local_quarantine",false);}
+@Override boolean farmPlaying(){return onlineSession!=null&&!onlineSession.isEmpty();}
 TextView farmClock, progress;
 int xp, owned;
 int level(){return 1+xp/25;}
@@ -299,7 +299,7 @@ private void onlineBuyV19(String session,String id,int quantity,int quote,long r
   String status=response==null?"":response.optString("status");
   if("signed_out".equals(status)){signOut();return;}
   org.json.JSONObject state=response==null?null:response.optJSONObject("state");
-  if(!status.isEmpty())pendingPurchaseV19=null; if("ok".equals(status)&&state!=null){onlineWorkMenu(state);shopNoticeV19("ซื้อสำเร็จ · เงินเหลือ "+state.optInt("money")+" บาทในเกม");}
+  if(!status.isEmpty())pendingPurchaseV19=null; if("ok".equals(status)&&state!=null){if(!response.optBoolean("replayed"))fx("buy.ogg");onlineWorkMenu(state);shopNoticeV19("ซื้อสำเร็จ · เงินเหลือ "+state.optInt("money")+" บาทในเกม");}
   else if("conflict".equals(status)||("ok".equals(status)&&response.optBoolean("replayed"))){openOnlineFarm();notice("โหลดคลังล่าสุดจากเซิร์ฟเวอร์แล้วหรือกำลังโหลด");} else if("price_changed".equals(status))shopNoticeV19("ราคาเปลี่ยนแล้ว เปิดร้านอีกครั้งเพื่อดูราคาใหม่");
   else if("insufficient_funds".equals(status))shopNoticeV19("เงินในเกมไม่พอ");
   else shopNoticeV19("ยังยืนยันการซื้อไม่ได้ กรุณาตรวจสถานะก่อนซื้อซ้ำ");
