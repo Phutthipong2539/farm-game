@@ -235,11 +235,72 @@ private long resumeRevisionV19=-1; private String resumeSessionV19, resumeLocati
   add(root,"กระเป๋าเงิน",()->new BlackDialogBuilder(this).setTitle("กระเป๋าเงิน").setMessage("เงิน "+state.optInt("money")+" บาท").setPositiveButton("ปิด",this::playDialogClose).show());
   org.json.JSONArray savedPlots=state.optJSONArray("plots");label("แปลงในเซฟ: "+(savedPlots==null?0:savedPlots.length()));
   add(root,"หน้าทำงาน",()->onlineWorkMenu(state));
-  add(root,"บัญชีส่วนตัว",this::onlineAccountV19);add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"บันทึกและออกจากเกม",this::exitOnlineFarmV19);add(root,"ออกจากระบบ",this::signOut);
+  add(root,"บัญชีส่วนตัว",this::onlineAccountV19);add(root,"รับคำเชิญแอดมิน",this::onlineAcceptAdminInviteV20);add(root,"โหลดสถานะใหม่",this::openOnlineFarm);add(root,"บันทึกและออกจากเกม",this::exitOnlineFarmV19);add(root,"ออกจากระบบ",this::signOut);
   final LinearLayout landing=root;
   runOnline(()->onlineRpc("farm_shop_can_edit_v19",new org.json.JSONObject().put("p_session",session)),allowed->{
-   if(session.equals(onlineSession)&&root==landing&&Boolean.TRUE.equals(allowed))add(landing,"เมนูแอดมิน",this::onlinePriceAdminV19);
+   if(session.equals(onlineSession)&&root==landing&&Boolean.TRUE.equals(allowed))add(landing,"เมนูแอดมิน",this::onlineAdminMenuV20);
   });
+ });
+}
+private void onlineAdminMenuV20(){
+ if(onlineSession==null)return;
+ screen();root.setBackgroundColor(0xff000000);label("เมนูแอดมิน");
+ String[] titles={"ดูบัญชีผู้เล่น","เชิญเป็นแอดมิน","แจกเงินในเกม","บล็อกชั่วคราว","ปลดบล็อก","แก้ราคาสินค้า"};
+ LinearLayout row=null;
+ for(int i=0;i<titles.length;i++){
+  final int mode=i;
+  if(i%2==0){row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);root.addView(row,new LinearLayout.LayoutParams(-1,-2));}
+  Button tile=new Button(this);tile.setText(titles[i]);tile.setContentDescription(titles[i]);tile.setAllCaps(false);tile.setTextColor(0xffffffff);tile.setMinHeight(dp(56));
+  tile.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff272727));
+  tile.setOnClickListener(v->{if(mode==5)onlinePriceAdminV19();else onlineAdminAccountsV20(mode,null);});row.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
+ }
+ add(root,"กลับหน้าฟาร์ม",this::openOnlineFarm);
+}
+private void onlineAdminAccountsV20(int mode,String after){
+ final String session=onlineSession;if(session==null)return;
+ String[] actions={"ดูบัญชีผู้เล่น","เชิญเป็นแอดมิน","แจกเงินในเกม","บล็อกชั่วคราว","ปลดบล็อก"};
+ final String title=actions[mode];
+ runOnline(()->onlineRpc("admin_accounts_v20",new org.json.JSONObject().put("p_session",session).put("p_after",after==null?org.json.JSONObject.NULL:after).put("p_limit",30)),result->{
+  if(!session.equals(onlineSession))return;
+  if(!(result instanceof org.json.JSONArray)){notice("เปิดรายชื่อไม่ได้: ไม่มีสิทธิ์หรือเชื่อมต่อไม่ได้");return;}
+  org.json.JSONArray rows=(org.json.JSONArray)result;
+  screen();root.setBackgroundColor(0xff000000);label(title);add(root,"กลับเมนูแอดมิน",this::onlineAdminMenuV20);
+  if(after!=null)add(root,"กลับหน้าแรกของรายชื่อ",()->onlineAdminAccountsV20(mode,null));
+  String last=null;
+  for(int n=0;n<rows.length();n++){
+   org.json.JSONObject item=rows.optJSONObject(n);if(item==null)continue;
+   final String id=item.optString("id"), name=item.optString("display_name","ผู้เล่น");if(id.isEmpty())continue;last=id;
+   label(name+(item.optBoolean("admin")?" · แอดมิน":""));
+   final int action=mode==0?1:mode;
+   if(action!=1||!item.optBoolean("admin"))add(root,actions[action]+" · "+name,()->onlineAdminConfirmV20(action,id,name,actions[action],session));
+  }
+  final String next=last;if(rows.length()==30&&next!=null)add(root,"ถัดไป",()->onlineAdminAccountsV20(mode,next));
+ });
+}
+private void onlineAdminConfirmV20(int mode,String target,String name,String action,String session){
+ if(!session.equals(onlineSession)||onlineBusy)return;
+ final boolean numeric=mode==2||mode==3;
+ final EditText input=new EditText(this);input.setSingleLine(true);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+ input.setHint(mode==2?"จำนวนเงินบาทเต็ม":"ระยะเวลาบล็อกเป็นนาที (1 ถึง 10080)");input.setContentDescription(input.getHint());
+ BlackDialogBuilder builder=new BlackDialogBuilder(this);builder.setTitle(action+" · "+name);if(numeric)builder.setView(input);
+ AlertDialog dialog=builder.setPositiveButton("ยืนยัน",null).setNegativeButton("ยกเลิก",this::playDialogClose).create();
+ dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+  if(!session.equals(onlineSession)||onlineBusy)return;
+  int amount=0;if(numeric){try{amount=Integer.parseInt(input.getText().toString().trim());if(amount<1||(mode==3&&amount>10080))throw new NumberFormatException();}catch(NumberFormatException invalid){input.setError("กรอกจำนวนเต็มในช่วงที่กำหนด");return;}}
+  final int value=amount;final String request=java.util.UUID.randomUUID().toString();dialog.dismiss();
+  runOnline(()->{
+   org.json.JSONObject body=new org.json.JSONObject().put("p_session",session).put("p_target",target);
+   if(mode==1)return onlineRpc("admin_invite_player_v20",body);
+   if(mode==2)return onlineRpc("admin_grant_v20",body.put("p_baht",value).put("p_request",request));
+   if(mode==3)return onlineRpc("admin_block_player_v20",body.put("p_minutes",value));
+   return onlineRpc("admin_unblock_player_v20",body);
+  },result->{boolean ok=Boolean.TRUE.equals(result)||(mode==2&&result instanceof org.json.JSONObject&&"ok".equals(((org.json.JSONObject)result).optString("status")));notice(ok?"ทำรายการสำเร็จ":"ไม่สำเร็จ: ไม่มีสิทธิ์หรือสถานะบัญชีไม่อนุญาต");});
+ }));dialog.show();
+}
+private void onlineAcceptAdminInviteV20(){
+ final String session=onlineSession;if(session==null)return;
+ runOnline(()->onlineRpc("admin_accept_invite_v20",new org.json.JSONObject().put("p_session",session)),result->{
+  if(Boolean.TRUE.equals(result))notice("รับคำเชิญเป็นแอดมินแล้ว");else if(Boolean.FALSE.equals(result))notice("ไม่มีคำเชิญที่รอรับ หรือบัญชีนี้รับไม่ได้");else notice("ติดต่อเซิร์ฟเวอร์ไม่ได้");
  });
 }
 private void onlinePriceAdminV19(){renderOnlinePriceCategoryV20(null);}
