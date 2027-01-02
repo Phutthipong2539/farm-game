@@ -1,0 +1,41 @@
+name: Publish verified Farm 0.20
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release
+      - run: |
+          set -euo pipefail
+          base=https://bdflysxmmealhaykjofl.supabase.co/storage/v1/object/public/farm-apk-transfer-014
+          apk=farm-game-0.20-dev.apk
+          curl -fsS --max-time 120 "$base/$apk" -o "$apk"
+          jq -e '.versionCode == 19' version.json >/dev/null
+          curl -fsS --max-time 30 "$base/version-020.json" -o version.json
+          sha=c4bd901e296719b03ddf8813127d30d04e6c9323d3cddd141bce81372e5be794
+          jq -e --arg a "$apk" --arg s "$sha" '.versionCode==20 and .versionName=="0.20" and .apk==$a and .sha256==$s' version.json
+          echo "$sha  $apk" | sha256sum -c -
+          tool="$ANDROID_HOME/build-tools/35.0.0"
+          test -x "$tool/apksigner" || sdkmanager 'build-tools;35.0.0'
+          curl -fsS --max-time 120 'https://raw.githubusercontent.com/Phutthipong2539/farm-game/release/farm-game-0.19-dev.apk' -o "$RUNNER_TEMP/farm-previous.apk"
+          signer() { "$tool/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
+          old=$(signer "$RUNNER_TEMP/farm-previous.apk")
+          new=$(signer "$apk")
+          test -n "$old" && test "$old" = "$new"
+          "$tool/aapt" dump badging "$apk" | grep -q "package: name='app.rimthan.farm' versionCode='20' versionName='0.20'"
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$apk" version.json
+          if ! git diff --cached --quiet; then git commit -m 'Publish Sunrise Valley Farm 0.20'; git push origin HEAD:release; fi
+          root=https://raw.githubusercontent.com/Phutthipong2539/farm-game/release
+          curl -fsS --retry 4 --max-time 120 "$root/$apk" -o /tmp/release.apk
+          cmp "$apk" /tmp/release.apk
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 30 "$root/version.json" -o /tmp/release.json && cmp -s version.json /tmp/release.json; then exit 0; fi
+            sleep 10
+          done
+          exit 1
