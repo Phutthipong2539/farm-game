@@ -22,17 +22,8 @@ jobs:
           from uuid import uuid4
           root = 'https://bdflysxmmealhaykjofl.supabase.co/rest/v1/rpc/'
           def key_for_project():
-              keys = set()
-              for file in pathlib.Path('app').rglob('*'):
-                  if file.suffix not in {'.java', '.kt', '.xml', '.properties', '.gradle', '.json'} or 'build' in file.parts:
-                      continue
-                  for token in re.findall(r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', file.read_text(errors='replace')):
-                      try:
-                          claims = json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '==='))
-                          if claims.get('role') == 'anon' and claims.get('ref') == 'bdflysxmmealhaykjofl':
-                              keys.add(token)
-                      except (ValueError, UnicodeError):
-                          pass
+              source = pathlib.Path('app/src/main/java/app/rimthan/farm/MainActivity.java').read_text()
+              keys = set(re.findall(r'\bsb_publishable_[A-Za-z0-9_-]+', source))
               if len(keys) != 1:
                   raise RuntimeError()
               return keys.pop()
