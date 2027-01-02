@@ -102,7 +102,7 @@ private void openAfterSunrise(){
  }).start();
 } protected void onDestroy(){pin="";if(welcomePlayer!=null){welcomePlayer.release();welcomePlayer=null;}h.removeCallbacksAndMessages(null);if(audio!=null)audio.release();super.onDestroy();}
 private static final class BlackDialogBuilder extends android.app.AlertDialog.Builder { BlackDialogBuilder(android.content.Context context){super(context,android.R.style.Theme_Material_Dialog_Alert);} @Override public android.app.AlertDialog create(){android.app.AlertDialog dialog=super.create();android.view.Window w=dialog.getWindow();if(w!=null)w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));return dialog;} }
-void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(0xff000000);root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(0xff000000);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm&&section!=4)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setTextColor(0xffffffff);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setFilterTouchesWhenObscured(true);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(darkFarm()?0xff425744:0xffd7dfc1));b.setTextColor(darkFarm()?0xfff8f3e6:0xff203624);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("phone-tap.wav");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
+void screen(){ScrollView sc=new ScrollView(this);sc.setBackgroundColor(0xff000000);root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(0xff000000);root.setPadding(20,20,20,20);sc.addView(root);if(inFarm||onlineSession!=null)farmDock(sc);else setContentView(sc);} TextView label(String s){TextView v=new TextView(this);v.setTextSize(19);v.setTextColor(0xffffffff);v.setText(s);root.addView(v);return v;} Button add(LinearLayout to,String s,Runnable r){Button b=new Button(this);b.setFilterTouchesWhenObscured(true);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(darkFarm()?0xff425744:0xffd7dfc1));b.setTextColor(darkFarm()?0xfff8f3e6:0xff203624);b.setText(s);b.setContentDescription(s);b.setMinHeight((int)(48*getResources().getDisplayMetrics().density));b.setSoundEffectsEnabled(false);b.setOnClickListener(v->{fx("phone-tap.wav");r.run();});if(to.getOrientation()==0)to.addView(b,new LinearLayout.LayoutParams(0,-2,1));else to.addView(b);return b;} LinearLayout row(){LinearLayout l=new LinearLayout(this);root.addView(l);return l;}
 String hash(String code,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(code.toCharArray(),salt,210000,256);try{return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),2);}finally{spec.clearPassword();}}
 TextView loginError;
 void login(){phone="";pin="";inFarm=false;screen();
@@ -527,9 +527,30 @@ int from=sheet*5;for(int n=from;n<Math.min(from+5,ids.size());n++){final int i=i
 if(sheet>0)add(root,"หน้าก่อน",()->browse(mode,group,sheet-1));if(from+5<ids.size())add(root,"หน้าถัดไป",()->browse(mode,group,sheet+1));
 }
 boolean inFarm; int section; TextView feedback; float volume=0.20f;
+private int onlineDockV20;
 void farmDock(ScrollView scroll){
-FrameLayout frame=new FrameLayout(this);frame.addView(scroll,new FrameLayout.LayoutParams(-1,-1));root.setPadding(20,20,20,dp(124));
-LinearLayout nav=new LinearLayout(this);nav.setOrientation(LinearLayout.VERTICAL);nav.setBackgroundColor(0xff000000);frame.addView(nav,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));String[] names={"กระเป๋า","หน้าฟาร์ม","ร้านค้า","การตั้งค่า"};int[] pages={0,2,6,4};for(int j=0;j<6;j+=3){LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);nav.addView(row,new LinearLayout.LayoutParams(-1,-2));for(int k=j;k<j+3;k++){if(k==3||k==4){row.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));continue;}final int index=k==5?3:k;final int dest=pages[index];Button item=add(row,names[index],()->{group=-1;sheet=0;page(dest);});item.setAllCaps(false);item.setMinWidth(0);item.setMinimumWidth(0);item.setMinHeight(dp(54));item.setTextColor(0xffffffff);item.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff272727));}}setContentView(frame);
+ FrameLayout frame=new FrameLayout(this);frame.addView(scroll,new FrameLayout.LayoutParams(-1,-1));root.setPadding(20,20,20,dp(82));
+ LinearLayout nav=new LinearLayout(this);nav.setBackgroundColor(0xff101810);frame.addView(nav,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+ String[] names={"ฟาร์ม","กระเป๋า","ร้านค้า","แผนที่","การตั้งค่า"};int[] pages={30,31,6,32,4};
+ int[] icons={android.R.drawable.ic_menu_myplaces,android.R.drawable.ic_menu_save,android.R.drawable.ic_menu_agenda,android.R.drawable.ic_menu_mapmode,android.R.drawable.ic_menu_preferences};
+ boolean online=onlineSession!=null&&!inFarm;
+ int active=online?onlineDockV20:section==31||section==0?1:section==6||section==1||section==3||section==33?2:section==32?3:section==4?4:0;
+ int previous=View.NO_ID;
+ for(int i=0;i<names.length;i++){
+  final int tab=i;Button item=add(nav,names[i],()->{if(online){openOnlineDockV20(tab);return;}group=-1;sheet=0;page(pages[tab]);});
+  item.setId(View.generateViewId());if(previous!=View.NO_ID)item.setAccessibilityTraversalAfter(previous);previous=item.getId();
+  item.setAllCaps(false);item.setMinWidth(0);item.setMinimumWidth(0);item.setMinHeight(dp(64));item.setPadding(dp(1),dp(4),dp(1),dp(4));item.setTextSize(10);item.setTextColor(0xffffffff);
+  android.graphics.drawable.Drawable icon=getDrawable(icons[i]);if(icon!=null){icon.setTint(0xffffffff);icon.setBounds(0,0,dp(23),dp(23));item.setCompoundDrawables(null,icon,null,null);}
+  item.setSelected(i==active);item.setContentDescription(names[i]+(i==active?" กำลังเลือกอยู่":""));item.setBackgroundTintList(android.content.res.ColorStateList.valueOf(i==active?0xff205f36:0xff272727));
+ }setContentView(frame);
+}
+private void openOnlineDockV20(int tab){
+ if(onlineBusy){notice("กำลังติดต่อเซิร์ฟเวอร์");return;}
+ onlineDockV20=tab;if(tab==0){openOnlineFarm();return;}if(tab==2){screen();label("ร้านค้า");add(root,"ซื้อเมล็ดพันธุ์ / ซื้อปุ๋ย",this::openOnlineShopV19);add(root,"ซื้อเครื่องมือ",()->pendingMenuV20("ซื้อเครื่องมือ"));add(root,"ซื้อสัตว์",this::onlineAnimalsV19);add(root,"ขายผลผลิต",()->onlineWorkCommand("sell_crop",-1));return;}
+ screen();
+ if(tab==1){label("กระเป๋า");for(String name:new String[]{"เมล็ดพันธุ์","ปุ๋ย","เครื่องมือ","วัสดุสิ้นเปลือง","ผลผลิต"})add(root,name,()->pendingMenuV20(name));}
+ if(tab==3){label("แผนที่");add(root,"ตำแหน่งต่าง ๆ ในฟาร์ม",this::openOnlineFarm);add(root,"แท็กจุดหมาย",()->pendingMenuV20("แท็กจุดหมาย"));}
+ if(tab==4){label("การตั้งค่า");add(root,"เสียง",this::soundSettings);for(String name:new String[]{"กราฟิก","การเข้าถึง","ข้อมูลผู้เล่น"})add(root,name,()->pendingMenuV20(name));}
 }
 int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
 
@@ -586,7 +607,10 @@ void feedAnimal(int i){if(petOwned[i]&&petHealth(i)<50&&p.getLong("feed_fresh_un
 void collectAnimal(int i){if(!gateOpen()){notice("ประตูคอกปิด");return;}if(isolatedPet(i)){notice("สัตว์ยังอยู่คอกพักฟื้น ไม่เก็บผลผลิต");return;}if(!petOwned[i]||!productReady(i)){notice(PRODUCT[i]+"ยังไม่พร้อมเก็บ");return;}if(animalGoods[i]==Integer.MAX_VALUE){notice("กระเป๋าเต็ม");return;}animalGoods[i]++;produceAt[i]=0;if(i==1)goalEvent(5);save();fx("harvest.ogg");notice("เก็บ"+PRODUCT[i]+" 1 ชิ้นแล้ว");}
 void animalMarket(){for(int i=0;i<petOwned.length;i++){final int n=i;add(root,"ขาย"+PRODUCT[i]+" ชิ้นละ "+PRODUCT_PRICE[i]+" บาทในเกม",()->{if(animalGoods[n]==0){notice("ยังไม่มี"+PRODUCT[n]+"ให้ขาย");return;}if(money>Integer.MAX_VALUE-PRODUCT_PRICE[n]){notice("บาทในเกมเต็ม");return;}animalGoods[n]--;farmMoney((PRODUCT_PRICE[n]));save();fx("sell.ogg");notice("ขาย"+PRODUCT[n]+"แล้ว เหลือ "+animalGoods[n]+" ชิ้น");});}}
 
-void notice(String text){feedback.setText(text);recordFarmEvent(text);}
+void notice(String text){
+ if(inFarm&&feedback!=null){feedback.setText(text);recordFarmEvent(text);}
+ else android.widget.Toast.makeText(this,text,android.widget.Toast.LENGTH_SHORT).show();
+}
 void playFarmFeedbackCue(){fx("phone-tap.wav");}
 // Only validated events may use this local audio mapping; no online transport is active.
 OnlineFriendPresence onlineFriendPresence(OnlineFriendPresence.Feed feed, OnlineFriendPresence.Walker walker){
@@ -606,7 +630,7 @@ void playOnlineAudioCue(OnlineAudioEvent event){
  }
 }
 void recordFarmEvent(String text){if(p==null||!inFarm)return;playFarmFeedbackCue();String old=p.getString("farm_notice_log","");if(!p.getBoolean("keep_farm_history",true)){postFarmAlert(text);return;}if(old.startsWith(text+"\n"))return;String log=text+"\n"+old;p.edit().putString("farm_notice_log",log.substring(0,Math.min(2000,log.length()))).apply();postFarmAlert(text); }
-void navBack(){group=-1;sheet=0;page(0);}
+void navBack(){group=-1;sheet=0;page(30); }
 static final int[] AREA_PAGES={2,9,10,11};
 static final String[] AREA_NAMES={"แปลงปลูก","คอกสัตว์","อาคารแปรรูป","ลานค้าขาย"};
 int farmAreaIndex(int page){for(int i=0;i<AREA_PAGES.length;i++)if(AREA_PAGES[i]==page)return i;return -1;}
@@ -650,10 +674,27 @@ private static final int[] CAMERA_AREAS={2,9,10,11,21,22};
 private static final String[][] CAMERA_NEARBY={{"plots","tractor"},{"pens","animals","gate"},{"factory","cold-storage"},{"market"},{"fruit-trees"},{"rice-field","tractor"}};
 private float areaCameraScale=1f;
 private void applyAreaCamera(int area){boolean near=false;for(int i=0;i<CAMERA_AREAS.length;i++)if(CAMERA_AREAS[i]==area){near=CAMERA_NEARBY[i].length>0;break;}float previous=areaCameraScale;areaCameraScale=near?1.035f:1f;final float target=areaCameraScale;final LinearLayout scene=root;scene.post(()->{if(scene!=root)return;scene.setPivotX(scene.getWidth()*.5f);scene.setPivotY(0f);scene.setScaleX(previous);scene.setScaleY(previous);if(previous!=target)scene.animate().scaleX(target).scaleY(target).setDuration(180).start();});}
+private void pendingMenuV20(String title){new BlackDialogBuilder(this).setTitle(title).setMessage("หมวดนี้ยังไม่เปิดใช้งาน").setPositiveButton("ปิด",null).show();}
+private void farmHomeV20(){
+ label("หน้าฟาร์ม");
+ Board preview=new Board(this);preview.setContentDescription("ภาพรวมแปลงปลูก");root.addView(preview,new LinearLayout.LayoutParams(-1,dp(190)));preview.setOnClickListener(v->page(2));
+ add(root,"แปลงปลูก",()->page(2));add(root,"คอกสัตว์",()->page(9));add(root,"โกดังเก็บของ",()->page(31));add(root,"โรงเก็บเครื่องจักร",()->pendingMenuV20("โรงเก็บเครื่องจักร"));add(root,"รถไถ/พาหนะต่าง ๆ",this::tractorMenu);
+}
+private void bagHomeV20(){
+ label("กระเป๋า");add(root,"เมล็ดพันธุ์",()->browse(0,-1,0));add(root,"ปุ๋ย",()->new BlackDialogBuilder(this).setTitle("ปุ๋ย").setMessage("ปุ๋ย "+fertilizer+" หน่วย").setPositiveButton("ปิด",null).show());add(root,"เครื่องมือ",()->pendingMenuV20("เครื่องมือ"));add(root,"วัสดุสิ้นเปลือง",()->pendingMenuV20("วัสดุสิ้นเปลือง"));add(root,"ผลผลิต",()->browse(0,-1,0));
+}
+private void mapHomeV20(){
+ label("แผนที่ · เลือกจุดหมาย");for(int i=0;i<AREA_NAMES.length;i++){final int area=i;add(root,AREA_NAMES[i],()->walkArea(area));}
+ for(int i=0;i<owned;i++){String tag=p.getString("map_plot_tag_"+i,"");if(tag.isEmpty())continue;final int plot=i;add(root,tag+" · แปลง "+(i+1),()->{if(tractorMounted){notice("ต้องลงจากรถไถก่อนเดิน");return;}pos=plot;walkArea(0);});}
+}
 void page(int page){section=page;board=null;moistureStatus=null;screen();applyAreaCamera(page);TextView header=label("Sunrise Valley Farm");brand(header);if(Build.VERSION.SDK_INT>=28)header.setAccessibilityHeading(true);header.setGravity(Gravity.CENTER_VERTICAL);header.setSingleLine(false);farmClock=label("");farmClock.setPadding(0,Math.round(8*getResources().getDisplayMetrics().density),0,0);if(page==2){board=new Board(this);board.setContentDescription("ภาพแปลงเพาะปลูกปัจจุบัน");board.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);root.addView(board,new LinearLayout.LayoutParams(-1,Math.round(240*getResources().getDisplayMetrics().density)));}stats=label("");progress=label("");progress.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);if(farmAreaIndex(page)>=0)farmAreaNav(page);switch(page){
+case 30: farmHomeV20();break;
+case 31: bagHomeV20();break;
+case 32: mapHomeV20();break;
 case 0:
 label("กระเป๋า");add(root,"ฟาร์มออนไลน์",this::onlinePanel);label("เครดิตในเกม: "+localCreditBaht()+" บาท");choose(0);if(seeds+crop==0)label("กระเป๋ายังว่าง");break;
-case 6: label("ร้านค้า");animalShop();add(root,"ซื้อปุ๋ย 5 บาทในเกม",this::buyFertilizer);add(root,"ร้านเมล็ด",()->browse(1,-1,0));add(root,"ขายผลผลิต",()->page(3));break;
+case 6: label("ร้านค้า");add(root,"ซื้อเมล็ดพันธุ์",()->browse(1,-1,0));add(root,"ซื้อปุ๋ย 5 บาทในเกม",this::buyFertilizer);add(root,"ซื้อเครื่องมือ",()->pendingMenuV20("ซื้อเครื่องมือ"));add(root,"ซื้อสัตว์",()->page(33));add(root,"ขายผลผลิต",()->page(3));break;
+case 33: label("ซื้อสัตว์");animalShop();add(root,"กลับร้านค้า",()->page(6));break;
 case 1:
 label("ร้านเมล็ด");choose(1);add(root,"ไปจัดการแปลง",()->page(2));break;
 case 2:
@@ -942,7 +983,7 @@ int soundPercent(String name){int fallback="ttsMP3.com_VoiceText_2026-12-31_14-3
 float soundLevel(String name){if(p==null)return volume;if(!deviceSettingsV19().getBoolean("sound_on_"+name,true))return 0;return volume*soundPercent(name)/100f;}
 @Override float ambienceVolume(){String name=night()?"farm-night.mp3":"farm-day.ogg";return super.ambienceVolume()*soundLevel(name);}
 void settingsHome(){
- label("ตั้งค่า · เก็บในเครื่อง");String profile=p.getString("local_display_name","");if(!profile.isEmpty())label("ผู้เล่น: "+profile);String[] names={"โปรไฟล์","เสียง","แจ้งเตือน","ความเป็นส่วนตัว","บัญชี","หน้าฟาร์ม","กระเป๋า","ร้านค้า","แอดมิน","ผู้เล่น"}; View previous=root.getChildAt(root.getChildCount()-1);previous.setId(View.generateViewId());for(int i=0;i<names.length;i++){if(i==8)continue;final int n=i;Button item=add(root,names[i],()->settingsCategory(n,names[n]));item.setId(View.generateViewId());if(Build.VERSION.SDK_INT>=22)item.setAccessibilityTraversalAfter(previous.getId());previous=item;}
+ label("การตั้งค่า · เก็บในเครื่อง");add(root,"กราฟิก",()->settingsCategory(5,"กราฟิก"));add(root,"การเข้าถึง",()->settingsCategory(2,"การเข้าถึง"));add(root,"ข้อมูลผู้เล่น",()->settingsCategory(9,"ข้อมูลผู้เล่น"));String profile=p.getString("local_display_name","");if(!profile.isEmpty())label("ผู้เล่น: "+profile);String[] names={"โปรไฟล์","เสียง","แจ้งเตือน","ความเป็นส่วนตัว","บัญชี","หน้าฟาร์ม","กระเป๋า","ร้านค้า","แอดมิน","ผู้เล่น"}; View previous=root.getChildAt(root.getChildCount()-1);previous.setId(View.generateViewId());for(int i=0;i<names.length;i++){if(i==8)continue;final int n=i;Button item=add(root,names[i],()->settingsCategory(n,names[n]));item.setId(View.generateViewId());if(Build.VERSION.SDK_INT>=22)item.setAccessibilityTraversalAfter(previous.getId());previous=item;}
 }
 void settingsCategory(int i,String title){switch(i){
  case 0:profileSettings();break;
