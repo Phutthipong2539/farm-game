@@ -1,0 +1,120 @@
+name: Farm RPC integration smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: farm-rpc-production-smoke
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/dev-0.11'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Signup then test admin RPCs
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, pathlib, re, secrets, time, urllib.request
+          from urllib.error import HTTPError
+          from uuid import uuid4
+          root = 'https://bdflysxmmealhaykjofl.supabase.co/rest/v1/rpc/'
+          def key_for_project():
+              keys = set()
+              for file in pathlib.Path('app').rglob('*'):
+                  if file.suffix not in {'.java', '.kt', '.xml', '.properties', '.gradle', '.json'} or 'build' in file.parts:
+                      continue
+                  for token in re.findall(r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', file.read_text(errors='replace')):
+                      try:
+                          claims = json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '==='))
+                          if claims.get('role') == 'anon' and claims.get('ref') == 'bdflysxmmealhaykjofl':
+                              keys.add(token)
+                      except (ValueError, UnicodeError):
+                          pass
+              if len(keys) != 1:
+                  raise RuntimeError()
+              return keys.pop()
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          def rpc(name, **args):
+              req = urllib.request.Request(root + name, data=json.dumps(args).encode(), headers={'apikey':key,'Content-Type':'application/json'}, method='POST')
+              try:
+                  with opener.open(req, timeout=8) as r:
+                      return r.status, json.load(r)
+              except HTTPError as e:
+                  try:
+                      return e.code, json.load(e)
+                  except ValueError:
+                      return e.code, None
+          def ok(reply):
+              status, data = reply
+              if not 200 <= status < 300:
+                  raise RuntimeError()
+              return data
+          phase = 'configuration'
+          def check(label, value):
+              if not value:
+                  raise RuntimeError()
+              print(label + ': PASS', flush=True)
+          try:
+              key = key_for_project()
+              prefix = 'CI-RPC-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
+              phase = 'signup'
+              fixture = {}
+              for role in ('owner', 'target'):
+                  phone = '089' + str(secrets.randbelow(10**7)).zfill(7)
+                  pin = str(secrets.randbelow(10**6)).zfill(6)
+                  session = ok(rpc('farm_signup_v19', p_name=prefix+'-'+role, p_phone=phone, p_pin=pin))
+                  if not isinstance(session, str) or not session:
+                      raise RuntimeError()
+                  fixture[role] = (phone, pin, session)
+              check(phase, True)
+              owner = fixture['owner'][2]
+              phone, pin, target_session = fixture['target']
+              phase = 'no invitation denied'
+              check(phase, ok(rpc('admin_accept_invite_v20', p_session=target_session)) is False)
+              phase = 'list accounts'
+              cursor = None
+              for _ in range(60):
+                  status, data = rpc('admin_accounts_v20', p_session=owner, p_limit=1)
+                  if 200 <= status < 300:
+                      break
+                  if status not in (401, 403):
+                      raise RuntimeError()
+                  time.sleep(8)
+              else:
+                  raise RuntimeError()
+              ids = []
+              for _ in range(100):
+                  rows = ok(rpc('admin_accounts_v20', p_session=owner, p_after=cursor, p_limit=100))
+                  ids.extend(row['id'] for row in rows if row['display_name'] == prefix+'-target')
+                  if len(rows) < 100:
+                      break
+                  cursor = rows[-1]['id']
+              check(phase, len(ids) == 1)
+              target = ids[0]
+              phase = 'invite'
+              check(phase, ok(rpc('admin_invite_player_v20', p_session=owner, p_target=target)) is True)
+              phase = 'accept invite'
+              check(phase, ok(rpc('admin_accept_invite_v20', p_session=target_session)) is True)
+              phase = 'grant and replay'
+              grant = dict(p_session=owner,p_target=target,p_baht=1,p_request=str(uuid4()))
+              check(phase, ok(rpc('admin_grant_v20', **grant)).get('replayed') is False and ok(rpc('admin_grant_v20', **grant)).get('replayed') is True)
+              phase = 'block'
+              check(phase, ok(rpc('admin_block_player_v20', p_session=owner, p_target=target, p_minutes=5)) is True)
+              phase = 'login blocked'
+              status, reply = rpc('farm_phone_login_v2', p_phone=phone, p_pin=pin)
+              check(phase, status in (400, 401, 403) and isinstance(reply, dict) and reply.get('code') == '42501')
+              phase = 'unblock'
+              check(phase, ok(rpc('admin_unblock_player_v20', p_session=owner, p_target=target)) is True)
+              phase = 'login after unblock'
+              fresh = ok(rpc('farm_phone_login_v2', p_phone=phone, p_pin=pin))
+              check(phase, isinstance(fresh, str) and bool(fresh) and fresh != target_session)
+          except Exception:
+              print(phase + ': FAIL', flush=True)
+              raise SystemExit(1) from None
+          PY
