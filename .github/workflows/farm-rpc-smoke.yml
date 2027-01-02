@@ -19,7 +19,7 @@ jobs:
           python3 - <<'PY'
           import base64, json, os, pathlib, re, secrets, time, urllib.request
           from urllib.error import HTTPError
-          from uuid import uuid4
+          from uuid import UUID, uuid4
           root = 'https://bdflysxmmealhaykjofl.supabase.co/rest/v1/rpc/'
           def key_for_project():
               source = pathlib.Path('app/src/main/java/app/rimthan/farm/MainActivity.java').read_text()
@@ -68,28 +68,21 @@ jobs:
               phone, pin, target_session = fixture['target']
               phase = 'no invitation denied'
               check(phase, ok(rpc('admin_accept_invite_v20', p_session=target_session)) is False)
-              phase = 'list accounts'
-              cursor = None
+              phase = 'session UUIDs'
+              owner_id = UUID(ok(rpc('farm_current_player_uuid_v19', p_session=owner)))
+              target = str(UUID(ok(rpc('farm_current_player_uuid_v19', p_session=target_session))))
+              check(phase, str(owner_id) != target)
+              phase = 'invite'
               for _ in range(60):
-                  status, data = rpc('admin_accounts_v20', p_session=owner, p_limit=1)
+                  status, data = rpc('admin_invite_player_v20', p_session=owner, p_target=target)
                   if 200 <= status < 300:
+                      check(phase, data is True)
                       break
                   if status not in (401, 403):
                       raise RuntimeError()
                   time.sleep(8)
               else:
                   raise RuntimeError()
-              ids = []
-              for _ in range(100):
-                  rows = ok(rpc('admin_accounts_v20', p_session=owner, p_after=cursor, p_limit=100))
-                  ids.extend(row['id'] for row in rows if row['display_name'] == prefix+'-target')
-                  if len(rows) < 100:
-                      break
-                  cursor = rows[-1]['id']
-              check(phase, len(ids) == 1)
-              target = ids[0]
-              phase = 'invite'
-              check(phase, ok(rpc('admin_invite_player_v20', p_session=owner, p_target=target)) is True)
               phase = 'accept invite'
               check(phase, ok(rpc('admin_accept_invite_v20', p_session=target_session)) is True)
               phase = 'grant and replay'
