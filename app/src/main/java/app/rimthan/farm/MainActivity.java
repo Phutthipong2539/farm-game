@@ -242,16 +242,32 @@ private long resumeRevisionV19=-1; private String resumeSessionV19, resumeLocati
   });
  });
 }
-private void onlinePriceAdminV19(){
+private void onlinePriceAdminV19(){renderOnlinePriceCategoryV20(null);}
+private void renderOnlinePriceCategoryV20(String selected){
  final String session=onlineSession;if(session==null||onlineBusy)return;
  runOnline(()->onlineRpc("farm_shop_prices_v19",new org.json.JSONObject().put("p_session",session)),value->{
   if(!session.equals(onlineSession))return;
   if(!(value instanceof org.json.JSONObject)){shopNoticeV19("ยังโหลดราคาไม่ได้");return;}
   org.json.JSONObject prices=(org.json.JSONObject)value;
   screen();label("แอดมิน · แก้ราคาสินค้า (บาท)");add(root,"กลับหน้าฟาร์ม",this::openOnlineFarm);
-  String category="";
+  if(selected==null){
+   java.util.LinkedHashSet<String> categories=new java.util.LinkedHashSet<>();
+   for(FarmCatalogV19.Item item:FarmCatalogV19.ITEMS)categories.add(item.category);
+   LinearLayout row=null;int column=0;
+   for(String category:categories){
+    if(column%2==0){row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);root.addView(row,new LinearLayout.LayoutParams(-1,-2));}
+    Button button=new Button(this);button.setText(category);button.setContentDescription(category);
+    button.setAllCaps(false);button.setTextColor(0xffffffff);button.setMinHeight(dp(56));
+    button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff272727));
+    button.setOnClickListener(v->renderOnlinePriceCategoryV20(category));
+    row.addView(button,new LinearLayout.LayoutParams(0,-2,1));column++;
+   }
+   if(column%2!=0&&row!=null)row.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+   return;
+  }
+  add(root,"กลับไปหมวดสินค้า",this::onlinePriceAdminV19);label(selected);
   for(FarmCatalogV19.Item item:FarmCatalogV19.ITEMS){
-   if(!category.equals(item.category)){category=item.category;label(category);}
+   if(!selected.equals(item.category))continue;
    label(item.name+" · บาท / "+item.unit);
    EditText price=new EditText(this);price.setSingleLine(true);price.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
    price.setContentDescription("ราคา "+item.name+" เป็นบาท");if(prices.has(item.id))price.setText(prices.optString(item.id));root.addView(price);
